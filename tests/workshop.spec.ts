@@ -74,6 +74,7 @@ test("a touch caption toggles on and off without opening project details", async
     await page.goto("/");
     const trigger = page.getByRole("button", { name: "Show photo caption", exact: true });
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await expect(trigger).toHaveAccessibleDescription("An illustration study, holding a place for a future photograph. Looking for light, lines, and the in-between.");
     const captionId = await trigger.getAttribute("aria-controls");
     expect(captionId).toBeTruthy();
     const caption = page.locator(`[id="${captionId}"]`);
