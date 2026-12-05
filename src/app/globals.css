@@ -54,15 +54,15 @@ h1, h2, h3, p, figure { margin: 0; }
 .object-topline > span:first-child { text-transform: uppercase; font-size: 9px; letter-spacing: .08em; }
 .object-bottomline { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; position: absolute; bottom: 20px; left: 26px; right: 26px; font-size: 9px; letter-spacing: 0; }
 .object-bottomline > span:last-child:not(:first-child) { font-size: 10px; letter-spacing: .1em; }
-.versus-object { grid-column: 1 / 8; height: 338px; padding: 23px 26px; background: #cc5439; color: #fff0d7; }
-.versus-object .object-topline { color: #fbe4c8; }
+.versus-object { --versus-paper: #bd452e; grid-column: 1 / 8; height: 338px; padding: 23px 26px; background: var(--versus-paper); color: #fff7e8; }
+.versus-object .object-topline { color: inherit; background: var(--versus-paper); padding-bottom: 4px; }
 .status-dot { display: flex; align-items: center; gap: 6px; font-size: 9px; letter-spacing: 0; }
 .status-dot::before { content: ""; height: 4px; width: 4px; background: currentColor; border-radius: 50%; }
 .versus-copy { position: relative; z-index: 1; margin-top: 43px; }
-.versus-copy h3 { font-family: var(--sans); font-size: 83px; font-weight: 700; line-height: 1; letter-spacing: -7px; }
-.versus-copy p { font-size: 12px; line-height: 1.6; margin-top: 11px; max-width: 180px; }
+.versus-copy h3 { width: fit-content; max-width: 100%; padding-right: 12px; background: var(--versus-paper); font-family: var(--sans); font-size: 83px; font-weight: 700; line-height: 1; letter-spacing: -7px; }
+.versus-copy p { width: fit-content; padding: 3px 8px 3px 0; background: var(--versus-paper); font-size: 12px; line-height: 1.6; margin-top: 11px; max-width: 180px; }
 .badminton-art { position: absolute; width: 100%; height: 100%; top: 0; left: 0; }
-.versus-object .object-bottomline { color: #f9dec0; }
+.versus-object .object-bottomline { z-index: 1; color: inherit; background: var(--versus-paper); padding: 6px 0; }
 .photo-object { grid-column: 8 / 13; min-width: 0; padding: 8px 8px 0; }
 .photo-print { background: #faf8ef; padding: 10px 10px 7px; box-shadow: 1px 3px 6px #292b261c; transform: rotate(1.4deg); }
 .photo-print img { display: block; height: 230px; width: 100%; object-fit: cover; }
