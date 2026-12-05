@@ -58,18 +58,18 @@ export const notebookEntries: NotebookEntry[] = [
     id: "three-projects",
     kind: "Reflection",
     title: "Three projects, three ways of building with AI.",
-    excerpt: "Draft — notes on moving from a quick first build toward a more deliberate process.",
+    excerpt: "Notes on moving from a quick first build toward a more deliberate process.",
   },
   {
     id: "putting-things-together",
     kind: "Reflection",
     title: "On the enjoyment of putting things together: LEGO and software engineering.",
-    excerpt: "Draft — a thought about the quiet appeal of assembling small pieces into something whole.",
+    excerpt: "A thought about the quiet appeal of assembling small pieces into something whole.",
   },
   {
     id: "unfinished-things",
     kind: "Build log",
     title: "Making room for unfinished things.",
-    excerpt: "Draft — a few notes on keeping a workshop open to experiments and loose ends.",
+    excerpt: "A few notes on keeping a workshop open to experiments and loose ends.",
   },
 ];

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { projectById } from "../src/content/workshop";
+import { notebookEntries, projectById } from "../src/content/workshop";
 
 test("the workshop introduces its table, notebook, and point of view", async ({ page }) => {
   await page.goto("/");
@@ -122,4 +122,31 @@ test("reduced motion sends the train directly to its destination", async ({ page
   const train = page.getByTestId("train");
   await expect(train).toHaveAttribute("data-arrived", "true");
   expect(await train.evaluate((element) => element.getAnimations().length)).toBe(0);
+});
+
+test("notebook entries reveal draft previews", async ({ page }) => {
+  await page.goto("/");
+  const entries = page.locator("#notebook details");
+  await expect(entries).toHaveCount(3);
+  for (const [index, entry] of notebookEntries.entries()) {
+    await expect(entries.nth(index).locator("summary")).toContainText(entry.title);
+    await expect(entries.nth(index)).not.toHaveAttribute("open");
+  }
+
+  const first = entries.first();
+  const summary = first.locator("summary");
+  await summary.click();
+  await expect(first).toHaveAttribute("open", "");
+  await expect(first.getByText("Draft preview", { exact: true })).toBeVisible();
+  await summary.click();
+  await expect(first).not.toHaveAttribute("open");
+  await expect(first.getByText("Draft preview", { exact: true })).toBeHidden();
+
+  await summary.focus();
+  await page.keyboard.press("Enter");
+  await expect(first).toHaveAttribute("open", "");
+  await entries.nth(1).locator("summary").focus();
+  await page.keyboard.press("Space");
+  await expect(entries.nth(1)).toHaveAttribute("open", "");
+  await expect(first).toHaveAttribute("open", "");
 });

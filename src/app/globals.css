@@ -107,13 +107,30 @@ h1, h2, h3, p, figure { margin: 0; }
 .fragment-note { margin-left: 20px; padding-left: 25px; border-left: 1px solid var(--line); color: var(--muted); font-size: 9px; line-height: 1.6; }
 
 /* The quieter end of the page. */
-.notebook-section { margin-top: 92px; min-height: 90px; }
+.notebook-section { margin-top: 92px; margin-bottom: 80px; }
+.notebook-entries { border-top: 1px solid var(--line); }
+.notebook-entry { border-bottom: 1px solid var(--line); }
+.notebook-entry summary { display: grid; grid-template-columns: 40px 120px minmax(0, 1fr) 20px; gap: 20px; align-items: start; padding: 30px 0; cursor: pointer; list-style: none; }
+.notebook-entry summary::-webkit-details-marker { display: none; }
+.notebook-entry summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
+.notebook-number, .notebook-kind { padding-top: 7px; color: var(--muted); font-size: 10px; line-height: 1.5; letter-spacing: .065em; }
+.notebook-number { font-family: monospace; }
+.notebook-kind { text-transform: uppercase; }
+.notebook-title { position: relative; width: fit-content; max-width: 100%; font: 420 34px/1.2 var(--serif); letter-spacing: -.6px; }
+.notebook-title::after { content: ""; position: absolute; bottom: -5px; left: 0; right: 0; height: 1px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .2s; }
+.notebook-entry[open] .notebook-title::after, .notebook-entry summary:focus-visible .notebook-title::after { transform: scaleX(1); }
+.notebook-indicator { padding-top: 5px; text-align: center; font-size: 20px; line-height: 1.4; color: var(--muted); }
+.notebook-minus, .notebook-entry[open] .notebook-plus { display: none; }
+.notebook-entry[open] .notebook-minus { display: inline; }
+.notebook-preview { max-width: 650px; margin-left: 200px; padding: 0 40px 32px 0; }
+.notebook-preview .eyebrow { margin-bottom: 10px; }
+.notebook-preview > p:last-child { color: var(--muted); font-size: 15px; line-height: 1.8; }
 .about-section { border-top: 1px solid var(--line); padding: 51px 0 65px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px 65px; }
 .about-section > .eyebrow { grid-column: 1 / -1; font-size: 9px; }
 .about-section h2 { font: 420 42px/1.1 var(--serif); letter-spacing: -1.3px; }
 .about-section h2 em { color: var(--muted); font-weight: 400; }
 .about-copy { max-width: 440px; padding-top: 3px; }
-.about-copy p { color: var(--muted); font-size: 12px; line-height: 1.8; }
+.about-copy p { color: var(--muted); font-size: 14px; line-height: 1.8; }
 .about-copy p + p { margin-top: 12px; }
 .site-footer { min-height: 96px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 27px; }
 .footer-wordmark { font: 450 22px var(--serif); letter-spacing: -.6px; }
@@ -173,10 +190,13 @@ h1, h2, h3, p, figure { margin: 0; }
   .website-object h3 { font-size: 37px; margin-top: 22px; width: 50%; }
   .website-object > p { width: 43%; }
   .website-object .object-bottomline { left: 25px; bottom: 20px; }
-  .notebook-section { margin-top: 65px; }
+  .notebook-section { margin-top: 65px; margin-bottom: 60px; }
+  .notebook-entry summary { grid-template-columns: 30px 85px minmax(0, 1fr) 20px; gap: 14px; }
+  .notebook-title { font-size: 29px; }
+  .notebook-preview { margin-left: 143px; }
   .about-section { gap: 15px 30px; padding-bottom: 42px; }
   .about-section h2 { font-size: 33px; }
-  .about-copy p { font-size: 11px; }
+  .about-copy p { font-size: 14px; }
 }
 @media (max-width: 540px) {
   .workshop-shell { width: calc(100% - 40px); }
@@ -233,12 +253,22 @@ h1, h2, h3, p, figure { margin: 0; }
   .website-object h3 { font-size: 34px; margin-top: 142px; width: 100%; }
   .website-object > p { font-size: 11px; width: 100%; margin-top: 6px; }
   .website-object .object-bottomline { left: 22px; bottom: 16px; }
-  .notebook-section { margin-top: 57px; min-height: 93px; }
+  .notebook-section { margin-top: 57px; margin-bottom: 45px; }
+  .notebook-section .section-heading { flex-wrap: wrap; row-gap: 10px; }
+  .notebook-section .section-heading .eyebrow { flex-basis: 100%; max-width: none; }
+  .notebook-entry summary { grid-template-columns: 26px minmax(0, 1fr) 18px; gap: 9px 12px; padding: 24px 0; }
+  .notebook-number, .notebook-kind { padding-top: 0; }
+  .notebook-number { grid-column: 1; grid-row: 1; }
+  .notebook-kind { grid-column: 2; grid-row: 1; }
+  .notebook-title { grid-column: 2; grid-row: 2; font-size: 28px; }
+  .notebook-indicator { grid-column: 3; grid-row: 1 / 3; align-self: center; padding-top: 0; }
+  .notebook-preview { margin-left: 38px; padding-right: 0; padding-bottom: 26px; }
+  .notebook-preview > p:last-child { font-size: 14px; }
   .about-section { display: block; padding: 33px 0 36px; }
   .about-section > .eyebrow { font-size: 8px; margin-bottom: 18px; }
   .about-section h2 { font-size: 34px; }
   .about-copy { margin-top: 22px; }
-  .about-copy p { font-size: 12px; line-height: 1.75; }
+  .about-copy p { font-size: 14px; line-height: 1.75; }
   .site-footer { min-height: 118px; gap: 4px 20px; flex-wrap: wrap; align-content: center; }
   .footer-wordmark { font-size: 22px; }
   .site-footer p { order: 3; width: 100%; font-size: 8px; }
