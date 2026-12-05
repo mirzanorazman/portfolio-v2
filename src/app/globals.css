@@ -59,10 +59,12 @@ h1, h2, h3, p, figure { margin: 0; }
 .status-dot { display: flex; align-items: center; gap: 6px; font-size: 9px; letter-spacing: 0; }
 .status-dot::before { content: ""; height: 4px; width: 4px; background: currentColor; border-radius: 50%; }
 .versus-copy { position: relative; z-index: 1; margin-top: 43px; }
-.versus-copy h3 { width: fit-content; max-width: 100%; padding-right: 12px; background: var(--versus-paper); font-family: var(--sans); font-size: 83px; font-weight: 700; line-height: 1; letter-spacing: -7px; }
+.versus-copy h3 { width: fit-content; max-width: 100%; font-family: var(--sans); font-size: 83px; font-weight: 700; line-height: 1; letter-spacing: -7px; }
 .versus-copy p { width: fit-content; padding: 3px 8px 3px 0; background: var(--versus-paper); font-size: 12px; line-height: 1.6; margin-top: 11px; max-width: 180px; }
 .badminton-art { position: absolute; width: 100%; height: 100%; top: 0; left: 0; }
-.versus-object .object-bottomline { z-index: 1; color: inherit; background: var(--versus-paper); padding: 6px 0; }
+.badminton-court { transform: translate(20px, 20px); }
+.badminton-shuttle, .badminton-trail { transform: translate(55px, 40px); }
+.versus-object .object-bottomline { z-index: 1; left: 0; right: 0; bottom: 0; color: inherit; background: var(--versus-paper); padding: 14px 26px; }
 .photo-object { grid-column: 8 / 13; min-width: 0; padding: 8px 8px 0; }
 .photo-print { background: #faf8ef; padding: 10px 10px 7px; box-shadow: 1px 3px 6px #292b261c; transform: rotate(1.4deg); }
 .photo-print img { display: block; height: 230px; width: 100%; object-fit: cover; }
@@ -197,9 +199,12 @@ h1, h2, h3, p, figure { margin: 0; }
   .versus-copy h3 { font-size: 71px; letter-spacing: -5px; }
   .versus-copy p { font-size: 11px; max-width: 140px; margin-top: 12px; }
   .badminton-art { width: 600px; max-width: none; left: -123px; transform: rotate(-5deg); }
+  .badminton-court { transform: translate(140px, 34px); }
+  .badminton-shuttle, .badminton-trail { transform: translate(180px, 40px); }
   .object-bottomline { bottom: 17px; left: 21px; right: 21px; font-size: 8px; }
   .object-bottomline > span:last-child:not(:first-child) { font-size: 10px; }
   .versus-object .object-bottomline > span:first-child { max-width: 140px; }
+  .versus-object .object-bottomline { padding: 12px 21px; }
   .photo-object { padding: 5px 6px 0; margin: 0 0 10px; }
   .photo-print { padding: 8px 8px 7px; transform: rotate(1.6deg); }
   .photo-print img { height: 218px; }

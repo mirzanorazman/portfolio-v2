@@ -1,21 +1,21 @@
 export function BadmintonArt() {
   return (
     <svg className="badminton-art" viewBox="0 0 620 330" fill="none" aria-hidden="true">
-      <g transform="translate(300 28) rotate(17)">
+      <g className="badminton-court"><g transform="translate(300 28) rotate(17)">
         <path d="M0 0H230V360H0z" fill="#df7650" />
         <g stroke="#fae7c6" strokeWidth="1.7" opacity=".8">
           <path d="M14 14H216V346H14zM14 180H216M0 145H230M0 215H230M115 14V145M115 215V346M0 40H230M0 320H230" />
         </g>
         <path d="M-12 180H242" stroke="#292b26" strokeWidth="3" />
         <path d="M-12 180H242" stroke="#f9edd8" strokeDasharray="2 4" />
-      </g>
-      <g transform="translate(226 101) rotate(-22)">
+      </g></g>
+      <g className="badminton-shuttle"><g transform="translate(226 101) rotate(-22)">
         <path d="M0 0L-38-71Q-8-86 23-66L13 9" fill="#f6f1dc" stroke="#292b26" strokeWidth="1.5" />
         <path d="M0 0L-22-76M5 4L-6-77M10 6L9-73M-31-58L20-53M-22-39L17-34M-12-20L15-16" stroke="#b9b6a2" strokeWidth="1.2" />
         <path d="M0 0Q-9 14 1 23Q12 29 20 17L13 9Z" fill="#292b26" />
         <path d="M0 2L14 10" stroke="#f6f1dc" strokeWidth="2" />
-      </g>
-      <path d="M158 134Q120 155 137 195" stroke="#f3dfbd" strokeWidth="1.5" strokeDasharray="3 5" />
+      </g></g>
+      <path className="badminton-trail" d="M158 134Q120 155 137 195" stroke="#f3dfbd" strokeWidth="1.5" strokeDasharray="3 5" />
     </svg>
   );
 }
