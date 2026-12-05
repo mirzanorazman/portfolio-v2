@@ -44,7 +44,7 @@ h1, h2, h3, p, figure { margin: 0; }
 .section-heading h2 { font: 450 27px/1.1 var(--serif); letter-spacing: -.65px; white-space: nowrap; }
 .heading-rule { align-self: center; height: 1px; background: var(--line); flex: 1; }
 .section-heading .eyebrow { font-size: 9px; letter-spacing: .065em; }
-.section-index { color: var(--muted); margin-left: 16px; font: 9px monospace; }
+.section-index { color: var(--muted); margin-left: 16px; font: 10px monospace; }
 
 /* Objects with their own character, on one shared table. */
 .worktable-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 26px; }
@@ -53,7 +53,7 @@ h1, h2, h3, p, figure { margin: 0; }
 .object-topline { display: flex; align-items: center; justify-content: space-between; gap: 12px; position: relative; z-index: 1; }
 .object-topline > span:first-child { text-transform: uppercase; font-size: 9px; letter-spacing: .08em; }
 .object-bottomline { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; position: absolute; bottom: 20px; left: 26px; right: 26px; font-size: 9px; letter-spacing: 0; }
-.object-bottomline > span:last-child:not(:first-child) { font-size: 7px; letter-spacing: .1em; }
+.object-bottomline > span:last-child:not(:first-child) { font-size: 10px; letter-spacing: .1em; }
 .versus-object { grid-column: 1 / 8; height: 338px; padding: 23px 26px; background: #cc5439; color: #fff0d7; }
 .versus-object .object-topline { color: #fbe4c8; }
 .status-dot { display: flex; align-items: center; gap: 6px; font-size: 9px; letter-spacing: 0; }
@@ -66,7 +66,7 @@ h1, h2, h3, p, figure { margin: 0; }
 .photo-object { grid-column: 8 / 13; min-width: 0; padding: 8px 8px 0; }
 .photo-print { background: #faf8ef; padding: 10px 10px 7px; box-shadow: 1px 3px 6px #292b261c; transform: rotate(1.4deg); }
 .photo-print img { display: block; height: 230px; width: 100%; object-fit: cover; }
-.photo-print-label { display: block; text-align: center; font-size: 7px; letter-spacing: .18em; margin-top: 8px; color: #737366; }
+.photo-print-label { display: block; text-align: center; font-size: 10px; letter-spacing: .18em; margin-top: 8px; color: #737366; }
 .photo-object figcaption { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 22px 5px 0; }
 .photo-object figcaption .eyebrow { font-size: 8px; letter-spacing: .08em; }
 .photo-object h3 { font: 450 25px/1.1 var(--serif); letter-spacing: -.5px; margin-top: 5px; }
@@ -90,7 +90,7 @@ h1, h2, h3, p, figure { margin: 0; }
 .rail-three { border-color: #c3ab87; width: 110%; height: 150px; left: 57%; top: 8px; transform: rotate(-23deg); }
 .station { position: absolute; border: 2px solid #72858a; height: 9px; width: 9px; border-radius: 50%; background: var(--blue); }
 .station-one { top: 33px; left: 31%; }.station-two { top: 57px; left: 60%; }.station-three { top: 23px; left: 82%; }
-.station-name { position: absolute; top: 55px; left: 9%; font: 8px monospace; color: #5b6b70; transform: rotate(-23deg); }
+.station-name { position: absolute; top: 55px; left: 9%; font: 10px monospace; color: #5b6b70; transform: rotate(-23deg); }
 .metro-object .object-bottomline { bottom: 16px; padding-top: 8px; background: var(--blue); font-size: 8px; }
 .website-object { grid-column: 10 / 13; grid-row: 2; height: 345px; padding: 23px 20px; background: var(--lavender); }
 .website-object .object-topline { font-size: 20px; }
@@ -198,12 +198,12 @@ h1, h2, h3, p, figure { margin: 0; }
   .versus-copy p { font-size: 11px; max-width: 140px; margin-top: 12px; }
   .badminton-art { width: 600px; max-width: none; left: -123px; transform: rotate(-5deg); }
   .object-bottomline { bottom: 17px; left: 21px; right: 21px; font-size: 8px; }
-  .object-bottomline > span:last-child:not(:first-child) { font-size: 6px; }
+  .object-bottomline > span:last-child:not(:first-child) { font-size: 10px; }
   .versus-object .object-bottomline > span:first-child { max-width: 140px; }
   .photo-object { padding: 5px 6px 0; margin: 0 0 10px; }
   .photo-print { padding: 8px 8px 7px; transform: rotate(1.6deg); }
   .photo-print img { height: 218px; }
-  .photo-print-label { font-size: 6px; letter-spacing: .17em; }
+  .photo-print-label { font-size: 10px; letter-spacing: .17em; }
   .photo-object figcaption { margin: 22px 2px 0; }
   .photo-object h3 { font-size: 25px; }
   .photo-disclosure { font-size: 7px; }
