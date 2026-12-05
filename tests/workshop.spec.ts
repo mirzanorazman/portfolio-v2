@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { projectById } from "../src/content/workshop";
 
 test("the workshop introduces its table, notebook, and point of view", async ({ page }) => {
   await page.goto("/");
@@ -22,4 +23,102 @@ test("the table arrives early and the mobile page fits its viewport", async ({ p
 
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("project details close with Escape and return focus to their trigger", async ({ page }) => {
+  await page.goto("/");
+  const trigger = page.getByRole("button", { name: "Explore Versus", exact: true });
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "Versus", exact: true });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText("Making note", { exact: true })).toBeVisible();
+  const close = dialog.getByRole("button", { name: "Close details", exact: true });
+  await expect(close).toBeFocused();
+  for (const key of ["Tab", "Tab", "Shift+Tab", "Shift+Tab"]) {
+    await page.keyboard.press(key);
+    // Native dialogs may briefly put focus on the browser boundary (body).
+    // The page behind the modal must remain unreachable.
+    expect(await page.evaluate(() => document.activeElement === document.body || !!document.activeElement?.closest("dialog[open]"))).toBe(true);
+  }
+  await trigger.evaluate((element) => element.focus());
+  await expect(trigger).not.toBeFocused();
+  await close.focus();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
+test("each project opens its own content and the close button restores focus", async ({ page }) => {
+  await page.goto("/");
+  for (const project of Object.values(projectById)) {
+    const trigger = page.getByRole("button", { name: `Explore ${project.title}`, exact: true });
+    await trigger.click();
+    const dialog = page.getByRole("dialog", { name: project.title, exact: true });
+    await expect(dialog).toBeVisible();
+    for (const text of [project.summary, project.status, project.makingNote]) {
+      await expect(dialog.getByText(text, { exact: true })).toBeVisible();
+    }
+    await dialog.getByRole("button", { name: "Close details", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+  }
+});
+
+test("a touch caption toggles on and off without opening project details", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    baseURL: "http://127.0.0.1:3000",
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto("/");
+    const trigger = page.getByRole("button", { name: "Show photo caption", exact: true });
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    const captionId = await trigger.getAttribute("aria-controls");
+    expect(captionId).toBeTruthy();
+    const caption = page.locator(`[id="${captionId}"]`);
+    await expect(caption).toBeHidden();
+    await trigger.tap();
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await expect(caption).toBeVisible();
+    await trigger.tap();
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await expect(caption).toBeHidden();
+    await page.getByRole("button", { name: "Send a train", exact: true }).tap();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
+test("repeated train sends leave one active trip and one arrival", async ({ page }) => {
+  await page.goto("/");
+  const train = page.getByTestId("train");
+  await expect(train).toHaveAttribute("data-arrived", "false");
+  await train.evaluate((element) => {
+    const tracked = Object.assign(element, { arrivals: 0 });
+    new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        if (mutation.oldValue === "false" && tracked.getAttribute("data-arrived") === "true") tracked.arrivals++;
+      }
+    }).observe(tracked, { attributes: true, attributeFilter: ["data-arrived"], attributeOldValue: true });
+  });
+  const send = page.getByRole("button", { name: "Send a train", exact: true });
+  await send.click();
+  await send.click();
+  await send.click();
+  await expect(train).toHaveAttribute("data-arrived", "false");
+  expect(await train.evaluate((element) => element.getAnimations().length)).toBe(1);
+  await expect(train).toHaveAttribute("data-arrived", "true");
+  expect(await train.evaluate((element) => "arrivals" in element ? element.arrivals : 0)).toBe(1);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("reduced motion sends the train directly to its destination", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Send a train", exact: true }).click();
+  const train = page.getByTestId("train");
+  await expect(train).toHaveAttribute("data-arrived", "true");
+  expect(await train.evaluate((element) => element.getAnimations().length)).toBe(0);
 });

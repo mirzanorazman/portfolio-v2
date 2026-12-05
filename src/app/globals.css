@@ -257,7 +257,7 @@ h1, h2, h3, p, figure { margin: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
 /* Keep useful labels readable, even when the arrangement gets smaller. */
@@ -269,6 +269,44 @@ h1, h2, h3, p, figure { margin: 0; }
   font-size: 10px;
 }
 .photo-disclosure { max-width: 102px; font-size: 10px; }
+
+/* Small invitations, with room for a finger or a keyboard. */
+.project-trigger { position: absolute; inset: 0; z-index: 2; width: 100%; border: 0; padding: 0; background: transparent; cursor: pointer; text-align: right; border-radius: inherit; }
+.project-trigger > span { position: absolute; bottom: 5px; right: 19px; min-height: 44px; display: inline-flex; align-items: center; gap: 10px; font-size: 11px; }
+.project-trigger > span > span { font-size: 18px; }
+.project-trigger:focus-visible { outline-offset: -5px; }
+.versus-object .project-trigger:focus-visible { outline-color: #fff7e8; }
+.project-trigger:hover > span { text-decoration: underline; text-underline-offset: 4px; }
+.project-object .object-bottomline { padding-right: 80px; }
+.versus-object .object-bottomline { padding-right: 100px; }
+.metro-object .object-bottomline { max-width: calc(100% - 110px); padding-right: 0; line-height: 1.4; }
+.website-object .object-bottomline { padding-right: 60px; }
+.train-trigger { position: absolute; top: 144px; right: 22px; z-index: 3; min-height: 44px; border: 0; border-bottom: 1px solid #7c929f; padding: 0 2px; background: var(--blue); font-size: 11px; color: #385362; cursor: pointer; }
+.train-trigger > span { margin-left: 8px; }
+.metro-route { display: block; width: 100%; height: 100%; overflow: visible; }
+.metro-train { transform-box: view-box; }
+.metro-map .station-name { top: 70px; left: 8%; transform: rotate(-11deg); font-size: 9px; }
+
+/* A caption can be discovered with a hover, focus, or a tap. */
+.photo-print { position: relative; display: block; width: 100%; border: 0; color: inherit; cursor: pointer; }
+.photo-caption { position: absolute; left: 18px; right: 18px; bottom: 42px; padding: 14px; background: #faf8eff5; color: var(--ink); font-size: 12px; line-height: 1.6; text-align: left; visibility: hidden; }
+.photo-print[aria-expanded="true"] .photo-caption, .photo-print:focus-visible .photo-caption { visibility: visible; }
+@media (hover: hover) { .photo-print:hover .photo-caption { visibility: visible; } }
+
+/* One compact, native modal for the stories behind the projects. */
+.project-dialog { width: min(560px, calc(100% - 32px)); max-height: min(720px, calc(100dvh - 40px)); margin: auto; padding: 28px 32px 34px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid #aaa999; border-radius: 4px; background: var(--paper); color: var(--ink); box-shadow: 0 18px 80px #292b2633; }
+.project-dialog::backdrop { background: #292b2675; }
+.dialog-topline { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+.dialog-topline .eyebrow { font-size: 10px; }
+.dialog-close { display: inline-flex; align-items: center; justify-content: center; gap: 12px; flex-shrink: 0; min-height: 44px; border: 0; padding: 0 8px; background: transparent; font-size: 12px; cursor: pointer; }
+.dialog-close > span { font-size: 24px; }
+.project-dialog h2 { font: 450 44px/1.1 var(--serif); letter-spacing: -1px; }
+.dialog-status { margin-top: 12px; font-size: 11px; color: var(--muted); }
+.dialog-summary { margin-top: 28px; font-size: 16px; line-height: 1.7; }
+.dialog-making-note { border-top: 1px solid var(--line); margin-top: 28px; padding-top: 24px; }
+.dialog-making-note h3 { font: 450 25px var(--serif); }
+.dialog-making-note p { margin-top: 12px; font-size: 14px; line-height: 1.8; color: #55594f; }
+
 @media (max-width: 540px) {
   .masthead nav { font-size: 11px; }
   .masthead nav a { min-height: 44px; }
@@ -276,4 +314,12 @@ h1, h2, h3, p, figure { margin: 0; }
   .photo-disclosure { display: block; max-width: none; text-align: left; margin-top: 9px; }
   .photo-disclosure > span { margin: 0 3px; }
   .finance-art { height: 190px; bottom: 27px; }
+  .project-dialog { padding: 20px 24px 28px; }
+  .dialog-topline { margin-bottom: 22px; gap: 8px; }
+  .project-dialog h2 { font-size: 36px; }
+  .dialog-summary { font-size: 15px; }
+}
+@media (max-width: 360px) {
+  .train-trigger { top: 191px; right: 21px; min-height: 44px; }
+  .metro-object > p { max-width: 155px; }
 }
