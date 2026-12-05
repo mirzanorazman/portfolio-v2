@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import "@fontsource-variable/newsreader";
+import "@fontsource-variable/newsreader/standard-italic.css";
+import "@fontsource-variable/dm-sans";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Personal Workshop",
-  description: "A personal workshop for ideas and projects.",
+  title: "The workshop — A few things, in the making",
+  description: "A personal space for projects, small observations, and unfinished thoughts. Made with curiosity, kept with care.",
 };
 
 export default function RootLayout({
