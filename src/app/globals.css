@@ -67,7 +67,9 @@ h1, h2, h3, p, figure { margin: 0; }
 .versus-object .object-bottomline { z-index: 1; left: 0; right: 0; bottom: 0; color: inherit; background: var(--versus-paper); padding: 14px 26px; }
 .photo-object { grid-column: 8 / 13; min-width: 0; padding: 8px 8px 0; }
 .photo-print { background: #faf8ef; padding: 10px 10px 7px; box-shadow: 1px 3px 6px #292b261c; transform: rotate(1.4deg); }
-.photo-print img { display: block; height: 230px; width: 100%; object-fit: cover; }
+.photo-print img, .photo-fallback { display: block; height: 230px; width: 100%; object-fit: cover; }
+.photo-fallback { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: #e5e7dc; color: #525c50; font: italic 23px var(--serif); }
+.photo-fallback svg { width: 80px; height: 62px; }
 .photo-print-label { display: block; text-align: center; font-size: 10px; letter-spacing: .18em; margin-top: 8px; color: #737366; }
 .photo-object figcaption { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 22px 5px 0; }
 .photo-object figcaption .eyebrow { font-size: 8px; letter-spacing: .08em; }
@@ -157,7 +159,7 @@ h1, h2, h3, p, figure { margin: 0; }
 .entrance-annotation-dot { color: var(--accent); }
 .entrance-skip { position: absolute; bottom: max(28px, env(safe-area-inset-bottom)); right: max(32px, env(safe-area-inset-right)); z-index: 1; display: flex; align-items: center; justify-content: center; gap: 18px; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-size: 11px; cursor: pointer; pointer-events: auto; }
 .entrance-skip:hover { border-color: var(--accent); }
-.entrance-replay { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--muted); font-size: 9px; cursor: pointer; }
+.entrance-replay { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--muted); font-size: 10px; cursor: pointer; }
 .entrance-replay:hover { color: var(--accent); }
 @media (max-width: 540px) {
   .entrance-replay { padding-left: 0; }
@@ -178,7 +180,7 @@ h1, h2, h3, p, figure { margin: 0; }
   .status-dot { font-size: 8px; }
   .object-bottomline { left: 20px; right: 20px; }
   .project-object { padding-left: 20px; padding-right: 20px; }
-  .photo-print img { height: 224px; }
+  .photo-print img, .photo-fallback { height: 224px; }
   .photo-object h3 { font-size: 22px; }
   .photo-disclosure { font-size: 7px; }
   .salaread-object h3 { font-size: 36px; }
@@ -203,7 +205,7 @@ h1, h2, h3, p, figure { margin: 0; }
   .versus-copy h3 { font-size: 83px; }
   .versus-copy p { max-width: 200px; }
   .photo-object { grid-column: 1 / 3; padding: 7px 15px 0; margin: 0 6px 8px; }
-  .photo-print img { height: 300px; }
+  .photo-print img, .photo-fallback { height: 300px; }
   .photo-object figcaption { margin-top: 24px; }
   .photo-object h3 { font-size: 27px; }
   .photo-disclosure { font-size: 9px; }
@@ -256,7 +258,7 @@ h1, h2, h3, p, figure { margin: 0; }
   .versus-object .object-bottomline { padding: 12px 21px; }
   .photo-object { padding: 5px 6px 0; margin: 0 0 10px; }
   .photo-print { padding: 8px 8px 7px; transform: rotate(1.6deg); }
-  .photo-print img { height: 218px; }
+  .photo-print img, .photo-fallback { height: 218px; }
   .photo-print-label { font-size: 10px; letter-spacing: .17em; }
   .photo-object figcaption { margin: 22px 2px 0; }
   .photo-object h3 { font-size: 25px; }

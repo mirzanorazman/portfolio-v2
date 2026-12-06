@@ -64,10 +64,10 @@ test("each project opens its own content and the close button restores focus", a
   }
 });
 
-test("a touch caption toggles on and off without opening project details", async ({ browser }) => {
+test("a touch caption toggles on and off without opening project details", async ({ browser, baseURL }) => {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
-    baseURL: "http://127.0.0.1:3000",
+    baseURL,
   });
   try {
     const page = await context.newPage();
@@ -149,4 +149,30 @@ test("notebook entries reveal draft previews", async ({ page }) => {
   await page.keyboard.press("Space");
   await expect(entries.nth(1)).toHaveAttribute("open", "");
   await expect(first).toHaveAttribute("open", "");
+});
+
+test("a missing illustration keeps a readable photograph placeholder", async ({ page }) => {
+  await page.route("**/images/photo-study.svg", (route) => route.abort());
+  await page.goto("/");
+  await expect(page.getByRole("img", { name: "Photo placeholder", exact: true })).toBeVisible();
+  await expect(page.getByText("Room for a photograph.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Show photo caption", exact: true })).toBeEnabled();
+});
+
+test("content and notebook previews remain usable without JavaScript", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+  try {
+    const page = await context.newPage();
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "On the table.", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Skip entrance", exact: true })).toBeHidden();
+    const entry = page.locator("#notebook details").first();
+    await entry.locator("summary").click();
+    await expect(entry.getByText("Draft preview", { exact: true })).toBeVisible();
+    for (const object of await page.locator("#table [data-assemble]").all()) {
+      await expect(object).toHaveCSS("opacity", "1");
+    }
+  } finally {
+    await context.close();
+  }
 });

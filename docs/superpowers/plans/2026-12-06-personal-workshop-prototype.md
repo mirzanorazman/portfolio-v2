@@ -1,6 +1,6 @@
 # Personal Workshop Prototype Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Build a locally reviewable, high-fidelity personal workshop homepage with a mixed editorial table, notebook previews and an original SVG entrance.
 
@@ -48,7 +48,7 @@ Do not add a shared component framework, icon package, CMS, MDX pipeline or seco
 
 **Files:** Create the root configuration files and `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/globals.css`.
 
-- [ ] **Step 1: Scaffold Next.js into the current feature workspace.** Use npm, App Router, TypeScript, Tailwind, ESLint, a `src` directory and the `@/*` alias. Keep existing `docs` files. If the CLI rejects the nonempty directory, generate into a temporary directory and copy only its generated application files, excluding `.git` and `node_modules`.
+- [x] **Step 1: Scaffold Next.js into the current feature workspace.** Use npm, App Router, TypeScript, Tailwind, ESLint, a `src` directory and the `@/*` alias. Keep existing `docs` files. If the CLI rejects the nonempty directory, generate into a temporary directory and copy only its generated application files, excluding `.git` and `node_modules`.
 
 ```bash
 npx create-next-app@latest . --ts --tailwind --eslint --app --src-dir --import-alias '@/*' --use-npm --yes
@@ -58,7 +58,7 @@ npm install --save-dev @playwright/test
 
 Expected: a Next application with a committed lockfile. Confirm Node satisfies the installed Next version's engine requirement before continuing; the initial environment reports Node 20.11.1.
 
-- [ ] **Step 2: Configure verification scripts and Playwright.** Retain the generated application scripts and add:
+- [x] **Step 2: Configure verification scripts and Playwright.** Retain the generated application scripts and add:
 
 ```json
 {
@@ -94,7 +94,7 @@ export default defineConfig({
 
 Exclude `.next/`, `node_modules/`, `playwright-report/`, `test-results/` and local worktrees from Git. Keep configuration free of environment secrets.
 
-- [ ] **Step 3: Verify the generated baseline.**
+- [x] **Step 3: Verify the generated baseline.**
 
 ```bash
 npm run lint
@@ -105,7 +105,7 @@ npx playwright install chromium
 
 Expected: all three application checks exit zero; Chromium installs or is already available. Dependency or browser downloads blocked by the sandbox require normal escalation, not a workaround.
 
-- [ ] **Step 4: Commit the application foundation.**
+- [x] **Step 4: Commit the application foundation.**
 
 ```bash
 git add package.json package-lock.json tsconfig.json next-env.d.ts next.config.ts postcss.config.mjs eslint.config.mjs .gitignore playwright.config.ts src public
@@ -116,7 +116,7 @@ git commit -m "chore: establish workshop prototype application"
 
 **Files:** Create `src/content/workshop.ts`, `src/components/worktable/worktable.tsx`, `src/components/worktable/project-art.tsx`, `src/components/worktable/photo-fragment.tsx`, `public/images/photo-study.svg`, `tests/workshop.spec.ts`; modify the app files.
 
-- [ ] **Step 1: Write and run the first behavior checks before adding the page content.**
+- [x] **Step 1: Write and run the first behavior checks before adding the page content.**
 
 ```ts
 import { expect, test } from '@playwright/test';
@@ -147,7 +147,7 @@ test('keeps the table early and the mobile page within its viewport', async ({ p
 
 Run `npm test -- tests/workshop.spec.ts`. Expected: assertions fail because the generated page does not contain the workshop, rather than because the server cannot start.
 
-- [ ] **Step 2: Define the local content contract and records.**
+- [x] **Step 2: Define the local content contract and records.**
 
 ```ts
 export type ProjectId = 'versus' | 'salaread' | 'metro' | 'website';
@@ -171,7 +171,7 @@ export type NotebookEntry = {
 
 Populate an array of `Project` records for Versus, Salaread, KL Metro Typing and This website, and an array of three `NotebookEntry` records. Use only facts and subjects in the approved specification. Keep all interface studies and notebook excerpts visibly identified as studies/drafts. Keep professional URLs absent until real values exist.
 
-- [ ] **Step 3: Establish the shell and design tokens.** Begin with these CSS tokens and adjust only when browser inspection demonstrates a clearer result:
+- [x] **Step 3: Establish the shell and design tokens.** Begin with these CSS tokens and adjust only when browser inspection demonstrates a clearer result:
 
 ```css
 @import 'tailwindcss';
@@ -204,15 +204,15 @@ section[id] { scroll-margin-top: 24px; }
 
 Use an expressive serif such as Newsreader for display text, a plain sans-serif for body text and a restrained monospace for annotations. Prefer local font files when available; keep fallbacks usable and avoid making build success depend on a runtime font network request. A nameplate, visible main navigation, skip-to-content link and modest introductory copy precede the table. The server page owns the introduction and About.
 
-- [ ] **Step 4: Compose the six table objects and original artwork.** Use a 12-column grid on desktop, with Versus spanning seven columns and photography five in the first row. The second group gives Salaread four columns, Metro five and This website three. Place the plain-text fragment as a light, unboxed strip. In the DOM, keep fragment before This website so the mobile reading order matches the specification; assign desktop placement explicitly.
+- [x] **Step 4: Compose the six table objects and original artwork.** Use a 12-column grid on desktop, with Versus spanning seven columns and photography five in the first row. The second group gives Salaread four columns, Metro five and This website three. Place the plain-text fragment as a light, unboxed strip. In the DOM, keep fragment before This website so the mobile reading order matches the specification; assign desktop placement explicitly.
 
 The badminton study should use a graphic court, boundary lines and shuttlecock rather than a product screenshot. The finance study uses a small stylized device with abstract content and a visible “Interface study” label, without invented balances. The website study uses the same offset-frame motif as the entrance. Create a framed architectural SVG study for the photograph stand-in; label it “Photo placeholder / illustration study,” include useful alternative text, and never call it the user's photograph.
 
 Use fine borders, a faint paper texture, selective drafting grids and varied typography. Keep decorative patterns pointer-transparent and hidden from assistive technology. Use `data-assemble` on table objects for the later entrance timeline; do not hide them with default CSS.
 
-- [ ] **Step 5: Verify desktop and mobile composition.** Run the two checks from Step 1 until they pass. Inspect the page at 1440×900 and 390×844. Check the introduction does not crowd out the table and the two largest objects feel visually balanced. Also inspect at 768 px and 320 px, including long titles and 200% browser zoom.
+- [x] **Step 5: Verify desktop and mobile composition.** Run the two checks from Step 1 until they pass. Inspect the page at 1440×900 and 390×844. Check the introduction does not crowd out the table and the two largest objects feel visually balanced. Also inspect at 768 px and 320 px, including long titles and 200% browser zoom.
 
-- [ ] **Step 6: Commit the static composition.**
+- [x] **Step 6: Commit the static composition.**
 
 ```bash
 git add src public tests/workshop.spec.ts
@@ -223,7 +223,7 @@ git commit -m "feat: compose the personal workshop homepage"
 
 **Files:** Create `src/components/worktable/project-dialog.tsx` and `src/components/worktable/metro-toy.tsx`; modify `worktable.tsx`, `photo-fragment.tsx`, `globals.css` and `tests/workshop.spec.ts`.
 
-- [ ] **Step 1: Add meaningful interaction tests and run them red.**
+- [x] **Step 1: Add meaningful interaction tests and run them red.**
 
 ```ts
 test('project details close with Escape and restore trigger focus', async ({ page }) => {
@@ -253,7 +253,7 @@ test('photo caption toggles on touch and train has its own control', async ({ pa
 
 Run `npm test -- tests/workshop.spec.ts`. Expected: missing controls produce assertion failures while static composition checks still pass.
 
-- [ ] **Step 2: Implement the shared dialog with native modal behavior.** The component interface is:
+- [x] **Step 2: Implement the shared dialog with native modal behavior.** The component interface is:
 
 ```ts
 type ProjectDialogProps = {
@@ -264,11 +264,11 @@ type ProjectDialogProps = {
 
 Use a `<dialog>` labelled by its project heading. Synchronize `project` with `showModal()` and `close()` in an effect. Save the active trigger before opening and restore its focus on the native close event. A visible Close button calls `close()`. Escape uses the browser's native cancel/close behavior, which must clear parent selection. Use the native modal's focus containment and inert background; do not write a second competing focus trap. Constrain height to the viewport and let the panel content scroll. Render summary, status and making note from the selected typed record.
 
-- [ ] **Step 3: Add the caption control and independent train animation.** Keep photo caption state local. Pointer hover and focus reveal it; a button toggles a persistent `aria-expanded` state on tap. Preserve the stable accessible name “Show photo caption” so the state is communicated through `aria-expanded`.
+- [x] **Step 3: Add the caption control and independent train animation.** Keep photo caption state local. Pointer hover and focus reveal it; a button toggles a persistent `aria-expanded` state on tap. Preserve the stable accessible name “Show photo caption” so the state is communicated through `aria-expanded`.
 
 For the train, use an SVG route and a group with `data-testid="train"`. Use the Web Animations API for one active transform animation stored in a ref; cancel it before restarting and on unmount. On completion set `data-arrived="true"`; reset it when another trip starts. Under reduced motion, update the final position and arrived state immediately. Keep the “Explore KL Metro Typing” and “Send a train” buttons as siblings, never nested.
 
-- [ ] **Step 4: Verify keyboard behavior and commit.** Run all current tests. Manually open every project, Tab through the dialog, close via button and Escape, and verify focus restoration. Confirm photo caption works without hover and repeated train activation does not create multiple overlapping trips.
+- [x] **Step 4: Verify keyboard behavior and commit.** Run all current tests. Manually open every project, Tab through the dialog, close via button and Escape, and verify focus restoration. Confirm photo caption works without hover and repeated train activation does not create multiple overlapping trips.
 
 ```bash
 git add src/components/worktable src/app/globals.css tests/workshop.spec.ts
@@ -279,7 +279,7 @@ git commit -m "feat: add accessible worktable interactions"
 
 **Files:** Create `src/components/notebook.tsx`; modify `src/app/page.tsx`, `src/app/globals.css` and `tests/workshop.spec.ts`.
 
-- [ ] **Step 1: Add a disclosure test and observe the missing feature.**
+- [x] **Step 1: Add a disclosure test and observe the missing feature.**
 
 ```ts
 test('notebook entries reveal honestly labelled draft previews', async ({ page }) => {
@@ -295,11 +295,11 @@ test('notebook entries reveal honestly labelled draft previews', async ({ page }
 
 Run `npm test -- tests/workshop.spec.ts`. Expected: the new test fails on the missing notebook disclosure.
 
-- [ ] **Step 2: Implement three native disclosures from content records.** Each row contains a number, type annotation, serif title and small expansion indicator. Use `<details>` and `<summary>` for keyboard and announced state without another state library. Expanded content shows “Draft preview” followed by the short excerpt. Keep all three subject titles in the content module; avoid invented long-form essays. Add a decorative underline draw that disables with reduced motion.
+- [x] **Step 2: Implement three native disclosures from content records.** Each row contains a number, type annotation, serif title and small expansion indicator. Use `<details>` and `<summary>` for keyboard and announced state without another state library. Expanded content shows “Draft preview” followed by the short excerpt. Keep all three subject titles in the content module; avoid invented long-form essays. Add a decorative underline draw that disables with reduced motion.
 
-- [ ] **Step 3: Finish the About section and footer.** Use the supplied workshop philosophy for the short introduction. Include the provisional “The workshop” naming and an honest “Always a work in progress” footer. Render external professional links only if real URLs are later supplied; do not add inactive buttons or invented handles. Reserve a real button for replaying the entrance in Task 5.
+- [x] **Step 3: Finish the About section and footer.** Use the supplied workshop philosophy for the short introduction. Include the provisional “The workshop” naming and an honest “Always a work in progress” footer. Render external professional links only if real URLs are later supplied; do not add inactive buttons or invented handles. Reserve a real button for replaying the entrance in Task 5.
 
-- [ ] **Step 4: Verify the reading experience and commit.** Run the updated tests, then follow Table, Notebook and About links by keyboard. Inspect the visual change from the spatial table to ruled, generously spaced notebook rows.
+- [x] **Step 4: Verify the reading experience and commit.** Run the updated tests, then follow Table, Notebook and About links by keyboard. Inspect the visual change from the spatial table to ruled, generously spaced notebook rows.
 
 ```bash
 git add src tests/workshop.spec.ts
@@ -310,7 +310,7 @@ git commit -m "feat: add notebook draft previews and about section"
 
 **Files:** Create `src/components/entrance.tsx` and `tests/motion.spec.ts`; modify `src/app/page.tsx` and `src/app/globals.css`.
 
-- [ ] **Step 1: Add the entrance, motion-preference and train behavior checks.**
+- [x] **Step 1: Add the entrance, motion-preference and train behavior checks.**
 
 ```ts
 import { expect, test } from '@playwright/test';
@@ -350,13 +350,13 @@ test('blocked session storage does not block content or replay', async ({ page }
 
 Run `npm test -- tests/motion.spec.ts`. Expected: missing entrance controls cause failures, rather than test infrastructure errors.
 
-- [ ] **Step 2: Implement a scoped, cleaned-up GSAP timeline.** Use one original offset-frame SVG, `pathLength="1"` on its paths and the same motif as the website object. Target only the entrance root and `[data-assemble]` elements within the page's main content. Draw the strokes over approximately 0.8 seconds, dissolve the entrance graphic as the table assembles, and finish around 1.5 seconds. Use GSAP context cleanup on unmount and explicitly cancel any active timeline before replay.
+- [x] **Step 2: Implement a scoped, cleaned-up GSAP timeline.** Use one original offset-frame SVG, `pathLength="1"` on its paths and the same motif as the website object. Target only the entrance root and `[data-assemble]` elements within the page's main content. Draw the strokes over approximately 0.8 seconds, dissolve the entrance graphic as the table assembles, and finish around 1.5 seconds. Use GSAP context cleanup on unmount and explicitly cancel any active timeline before replay.
 
 The stable page is visible in base HTML/CSS. Apply temporary transforms and opacity only after a working timeline is initialized. Resolve the final state in a `finally`/cleanup path so failure cannot strand content. The entrance layer is pointer-transparent except its Skip control, never inerting the page or trapping focus. Any main navigation or content interaction skips the timeline immediately.
 
-- [ ] **Step 3: Handle session and preference state.** Use the session key `workshop:entrance-seen:v1`. Wrap reads and writes in try/catch with a module-level in-memory fallback. Strict Mode setup/cleanup must not suppress the first usable sequence or leave an invisible overlay. Read `matchMedia('(prefers-reduced-motion: reduce)')`, listen for changes while active, and finish immediately if reduced motion becomes enabled. Replay must preserve the same preference and skip semantics. If Skip had focus, move focus to the main content when the control disappears; do not move focus automatically at natural completion.
+- [x] **Step 3: Handle session and preference state.** Use the session key `workshop:entrance-seen:v1`. Wrap reads and writes in try/catch with a module-level in-memory fallback. Strict Mode setup/cleanup must not suppress the first usable sequence or leave an invisible overlay. Read `matchMedia('(prefers-reduced-motion: reduce)')`, listen for changes while active, and finish immediately if reduced motion becomes enabled. Replay must preserve the same preference and skip semantics. If Skip had focus, move focus to the main content when the control disappears; do not move focus automatically at natural completion.
 
-- [ ] **Step 4: Verify every entrance path and commit.** Run the full suite. Visually review first load, skip, replay and same-session refresh; then inspect reduced motion. Confirm no flashes of a blank hidden page and no decorative animation running indefinitely.
+- [x] **Step 4: Verify every entrance path and commit.** Run the full suite. Visually review first load, skip, replay and same-session refresh; then inspect reduced motion. Confirm no flashes of a blank hidden page and no decorative animation running indefinitely.
 
 ```bash
 git add src tests/motion.spec.ts
@@ -367,11 +367,11 @@ git commit -m "feat: add the workshop drawing and assembly entrance"
 
 **Files:** Modify visual components and styles only as review requires; create `README.md`.
 
-- [ ] **Step 1: Perform a visual review at 1440×900, 768×1024, 390×844 and 320×740.** Capture screenshots to a temporary output directory for inspection. Check the table is the main visual experience, photography has substantial presence, labels remain readable, and grain/grid are quiet. Tune spacing, typography, illustration proportions and color contrast based on the rendered result. Do not add new features during polish.
+- [x] **Step 1: Perform a visual review at 1440×900, 768×1024, 390×844 and 320×740.** Capture screenshots to a temporary output directory for inspection. Check the table is the main visual experience, photography has substantial presence, labels remain readable, and grain/grid are quiet. Tune spacing, typography, illustration proportions and color contrast based on the rendered result. Do not add new features during polish.
 
-- [ ] **Step 2: Exercise remaining failure and access paths.** Test focus containment and restoration, 200% zoom, touch captions, multiple train activations, blocked session storage, JavaScript disabled, and reduced motion. With JavaScript disabled the content and native notebook disclosures must still be available; client-only controls need not operate. Ensure the page is not covered by a persistent entrance layer. Decorative illustrations require no network access and have a legible fallback; if any raster image is introduced, test its error fallback.
+- [x] **Step 2: Exercise remaining failure and access paths.** Test focus containment and restoration, 200% zoom, touch captions, multiple train activations, blocked session storage, JavaScript disabled, and reduced motion. With JavaScript disabled the content and native notebook disclosures must still be available; client-only controls need not operate. Ensure the page is not covered by a persistent entrance layer. Decorative illustrations require no network access and have a legible fallback; if any raster image is introduced, test its error fallback.
 
-- [ ] **Step 3: Write concise run and content-editing instructions.** `README.md` must include these commands, the typed content file location, the provisional nameplate and asset disclosures, and the fact that the notebook contains previews rather than full articles:
+- [x] **Step 3: Write concise run and content-editing instructions.** `README.md` must include these commands, the typed content file location, the provisional nameplate and asset disclosures, and the fact that the notebook contains previews rather than full articles:
 
 ```bash
 npm install
@@ -385,7 +385,7 @@ npm start
 
 Record significant implementation assumptions and any verification limitations. No deployment is included.
 
-- [ ] **Step 4: Run final verification and inspect its actual output.** Run lint and typecheck, the full browser suite, then a production build. Start the production server on an available port and inspect the built page; do not assume the development server proves production behavior. Run `git diff --check`. Address failures before claiming readiness.
+- [x] **Step 4: Run final verification and inspect its actual output.** Run lint and typecheck, the full browser suite, then a production build. Start the production server on an available port and inspect the built page; do not assume the development server proves production behavior. Run `git diff --check`. Address failures before claiming readiness.
 
 ```bash
 npm run lint
@@ -397,7 +397,7 @@ git diff --check
 
 Expected: all commands exit zero. If environment restrictions prevent a required check, report exactly what was not run and why instead of claiming it passed.
 
-- [ ] **Step 5: Commit the reviewed prototype and provide a local preview.**
+- [x] **Step 5: Commit the reviewed prototype and provide a local preview.**
 
 ```bash
 git add src public tests README.md
@@ -413,3 +413,27 @@ Use the finishing-a-development-branch workflow for integration. Provide the act
 - Type consistency: the four project identifiers, `Project`, `NotebookEntry`, dialog props, `data-assemble`, test control names and storage key are specified once and used consistently.
 - Scope: one local homepage with representative content; no backend, complete articles, project routes, real typing game or deployment.
 - Intentional provisional assets and draft copy are product requirements, not unresolved implementation requirements.
+
+
+## Execution record — 2026-12-06
+
+All six implementation tasks are complete. The prototype remains on `feat/workshop-prototype` in the project-local worktree, ready for the user's integration choice. No remote repository or deployment was created.
+
+Environment adjustments:
+
+- Used the already installed Node 24.14.0, pinned in `.nvmrc`, because the active Node 20.11.1 could not load the current Tailwind ESM dependency chain.
+- Used Next.js's supported Webpack compiler for development/build after Turbopack's internal process/port operations failed in this environment, including an elevated retry.
+- Packaged Newsreader and DM Sans locally so font downloads are not required during builds or visits.
+- Added a production target option to Playwright and a same-sized image-error fallback.
+
+Verification evidence:
+
+- `npm run lint`, `npm run typecheck`, `npm run build`, and `git diff --check` passed.
+- All 18 Chromium checks passed against both development and production servers. Cases include real touch emulation, modal focus/close behavior, native disclosures, one active train animation, entrance completion/skip/replay/session persistence, blocked session storage, changing reduced-motion preferences, Tab/Escape interruption, missing imagery, and JavaScript-disabled content.
+- Production captures at 1440×900, 768×1024, 390×844, and 320×740 returned HTTP 200, no page errors, and no horizontal overflow. Desktop/mobile panels and sampled entrance frames were inspected.
+- Magnification was reviewed using a 720×450 CSS viewport at double pixel density, equivalent to the layout dimensions of a 1440×900 display at 200% browser zoom. This was browser emulation rather than a manual zoom check on a physical device.
+- Browser coverage is Chromium; touch and magnification checks are emulated. Safari, Firefox, and physical mobile devices were not tested.
+
+Review provenance: application foundation, composition, table interactions, and notebook passed separate subagent specification and quality reviews. The entrance was implemented by a subagent; after that agent hit its usage limit, the primary agent completed the entrance review, keyboard/image fallbacks, documentation and final verification inline. No independent final subagent review is claimed.
+
+Intentional provisional content: public nameplate, photography/interface illustrations and short draft excerpts remain clearly identified. There are no invented professional URLs or complete articles.
