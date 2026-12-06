@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
+import { useWorkshopMode } from "@/components/xray/workshop-mode";
 
 const sessionKey = "workshop:entrance-seen:v1";
 let seenInMemory = false;
@@ -25,6 +26,9 @@ function rememberEntrance() {
 }
 
 export function Entrance() {
+  const { mode, isTransitioning } = useWorkshopMode();
+  const modeRef = useRef(mode);
+  const transitioningRef = useRef(isTransitioning);
   const stageRef = useRef<HTMLDivElement>(null);
   const drawingRef = useRef<SVGSVGElement>(null);
   const skipRef = useRef<HTMLButtonElement>(null);
@@ -32,14 +36,20 @@ export function Entrance() {
   const finishRef = useRef<() => void>(() => {});
 
   useEffect(() => {
+    modeRef.current = mode;
+    transitioningRef.current = isTransitioning;
+    if (mode === "xray" || isTransitioning) {
+      finishRef.current();
+    }
+  }, [mode, isTransitioning]);
+
+  useEffect(() => {
     const stage = stageRef.current;
     const drawing = drawingRef.current;
     const main = document.getElementById("main-content");
-    const table = document.getElementById("table");
-    if (!stage || !drawing || !main || !table) return;
+    if (!stage || !drawing || !main) return;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const objects = Array.from(table.querySelectorAll<HTMLElement>("[data-assemble]"));
     const strokes = Array.from(drawing.querySelectorAll<SVGPathElement>("[data-draw]"));
     let context: gsap.Context | undefined;
     let timeline: gsap.core.Timeline | undefined;
@@ -65,10 +75,16 @@ export function Entrance() {
 
     function start() {
       restore();
+      if (modeRef.current === "xray" || transitioningRef.current) return;
       if (reducedMotion.matches) {
         rememberEntrance();
         return;
       }
+
+      const table = document.getElementById("table");
+      if (!table) return;
+      const objects = Array.from(table.querySelectorAll<HTMLElement>("[data-assemble]"));
+      if (objects.length === 0) return;
 
       try {
         // Keep setup paused and the default-hidden stage out of the way until
@@ -168,7 +184,9 @@ export function Entrance() {
         </div>
         <button ref={skipRef} className="entrance-skip" type="button" data-entrance-control="" onClick={() => finishRef.current()}>Skip entrance <span aria-hidden="true">↗</span></button>
       </div>
-      <button className="entrance-replay" type="button" data-entrance-control="" onClick={() => replayRef.current()}>Replay entrance <span aria-hidden="true">↺</span></button>
+      {mode === "editorial" && (
+        <button className="entrance-replay" type="button" data-entrance-control="" onClick={() => replayRef.current()}>Replay entrance <span aria-hidden="true">↺</span></button>
+      )}
     </>
   );
 }

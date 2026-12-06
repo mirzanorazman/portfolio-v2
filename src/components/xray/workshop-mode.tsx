@@ -1,0 +1,354 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import type { Project, ProjectId } from "@/content/workshop";
+import { MOTION_PROFILE } from "@/components/xray/motion-profile";
+import { Worktable } from "@/components/worktable/worktable";
+import { Entrance } from "@/components/entrance";
+
+export type WorkshopMode = "editorial" | "xray";
+
+export type WorkshopModeContextValue = {
+  mode: WorkshopMode;
+  isTransitioning: boolean;
+  enterXRay: () => void;
+  exitXRay: () => void;
+};
+
+type ControlOrigin = "masthead" | "footer";
+type VeilPhase = "idle" | "covering" | "revealing";
+type PendingScroll =
+  | { kind: "top" }
+  | { kind: "anchor"; notebookTopBefore: number };
+
+const WorkshopModeContext = createContext<WorkshopModeContextValue | null>(null);
+
+export function useWorkshopMode(): WorkshopModeContextValue {
+  const value = useContext(WorkshopModeContext);
+  if (!value) {
+    throw new Error("useWorkshopMode must be used within WorkshopShell");
+  }
+  return value;
+}
+
+const emptySubscribe = () => () => {};
+
+function useHydrated(): boolean {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+}
+
+export function WorkshopShell({
+  projects,
+  projectList,
+  notebookSlot,
+  aboutSlot,
+}: {
+  projects: Record<ProjectId, Project>;
+  projectList: Project[];
+  notebookSlot: React.ReactNode;
+  aboutSlot: React.ReactNode;
+}): React.JSX.Element {
+  const hydrated = useHydrated();
+  const [mode, setMode] = useState<WorkshopMode>("editorial");
+  const [veilPhase, setVeilPhase] = useState<VeilPhase>("idle");
+
+  const modeRef = useRef<WorkshopMode>("editorial");
+  const veilPhaseRef = useRef<VeilPhase>("idle");
+  const timersRef = useRef<number[]>([]);
+  const pendingEntryFocusRef = useRef(false);
+  const pendingExitFocusRef = useRef<ControlOrigin | null>(null);
+  const pendingScrollRef = useRef<PendingScroll | null>(null);
+
+  const mastheadEnterRef = useRef<HTMLButtonElement>(null);
+  const footerEnterRef = useRef<HTMLButtonElement>(null);
+
+  const clearTimers = useCallback(() => {
+    for (const timer of timersRef.current) {
+      window.clearTimeout(timer);
+    }
+    timersRef.current = [];
+  }, []);
+
+  const enterXRay = useCallback(() => {
+    if (modeRef.current === "xray" || veilPhaseRef.current !== "idle") return;
+    clearTimers();
+    pendingExitFocusRef.current = null;
+    pendingScrollRef.current = null;
+    pendingEntryFocusRef.current = true;
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) {
+      modeRef.current = "xray";
+      veilPhaseRef.current = "idle";
+      setVeilPhase("idle");
+      setMode("xray");
+      window.scrollTo({ top: 0, behavior: "instant" });
+      return;
+    }
+
+    const totalMs = MOTION_PROFILE.veilEnterMs;
+    const midpointMs = Math.round(totalMs / 2);
+
+    veilPhaseRef.current = "covering";
+    setVeilPhase("covering");
+
+    const swapTimer = window.setTimeout(() => {
+      modeRef.current = "xray";
+      veilPhaseRef.current = "revealing";
+      setMode("xray");
+      setVeilPhase("revealing");
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }, midpointMs);
+
+    const settleTimer = window.setTimeout(() => {
+      veilPhaseRef.current = "idle";
+      setVeilPhase("idle");
+    }, totalMs);
+
+    timersRef.current = [swapTimer, settleTimer];
+  }, [clearTimers]);
+
+  const exitXRayFrom = useCallback((origin?: ControlOrigin) => {
+    clearTimers();
+    pendingEntryFocusRef.current = false;
+    veilPhaseRef.current = "idle";
+    setVeilPhase("idle");
+
+    if (modeRef.current === "editorial") {
+      return;
+    }
+
+    const tableEl = document.getElementById("table");
+    const notebookEl = document.getElementById("notebook");
+    const tableBottom = tableEl?.getBoundingClientRect().bottom ?? 0;
+    const pastStage = tableBottom <= 0 || (origin === "footer" && window.scrollY > 0);
+
+    if (pastStage && notebookEl) {
+      pendingScrollRef.current = {
+        kind: "anchor",
+        notebookTopBefore: notebookEl.getBoundingClientRect().top,
+      };
+    } else {
+      pendingScrollRef.current = { kind: "top" };
+    }
+
+    pendingExitFocusRef.current = origin ?? null;
+    modeRef.current = "editorial";
+    setMode("editorial");
+  }, [clearTimers]);
+
+  const exitXRay = useCallback(() => {
+    exitXRayFrom();
+  }, [exitXRayFrom]);
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.mode = mode;
+    modeRef.current = mode;
+  }, [mode]);
+
+  useLayoutEffect(() => {
+    veilPhaseRef.current = veilPhase;
+
+    if (mode === "xray" && veilPhase === "idle" && pendingEntryFocusRef.current) {
+      pendingEntryFocusRef.current = false;
+      document.getElementById("xray-stage-heading")?.focus({ preventScroll: true });
+      return;
+    }
+
+    if (mode === "editorial") {
+      const scrollAction = pendingScrollRef.current;
+      if (scrollAction) {
+        pendingScrollRef.current = null;
+        if (scrollAction.kind === "anchor") {
+          const notebookEl = document.getElementById("notebook");
+          if (notebookEl) {
+            const notebookTopAfter = notebookEl.getBoundingClientRect().top;
+            const delta = notebookTopAfter - scrollAction.notebookTopBefore;
+            if (Math.abs(delta) > 0.5) {
+              window.scrollBy({ top: delta, left: 0, behavior: "instant" });
+            }
+          }
+        } else {
+          window.scrollTo({ top: 0, behavior: "instant" });
+        }
+      }
+
+      const exitOrigin = pendingExitFocusRef.current;
+      if (exitOrigin) {
+        pendingExitFocusRef.current = null;
+        if (exitOrigin === "footer") {
+          footerEnterRef.current?.focus({ preventScroll: true });
+        } else {
+          const mastheadBtn = mastheadEnterRef.current;
+          if (
+            mastheadBtn &&
+            mastheadBtn.getClientRects().length > 0 &&
+            getComputedStyle(mastheadBtn).display !== "none"
+          ) {
+            mastheadBtn.focus({ preventScroll: true });
+          } else {
+            document.getElementById("main-content")?.focus({ preventScroll: true });
+          }
+        }
+      }
+    }
+  }, [mode, veilPhase]);
+
+  useEffect(() => {
+    return () => {
+      clearTimers();
+      document.documentElement.dataset.mode = "editorial";
+    };
+  }, [clearTimers]);
+
+  const contextValue = useMemo<WorkshopModeContextValue>(
+    () => ({
+      mode,
+      isTransitioning: veilPhase !== "idle",
+      enterXRay,
+      exitXRay,
+    }),
+    [mode, veilPhase, enterXRay, exitXRay],
+  );
+
+  const veilHalfMs = Math.round(MOTION_PROFILE.veilEnterMs / 2);
+
+  return (
+    <WorkshopModeContext.Provider value={contextValue}>
+      <div className="workshop-shell">
+        <a className="skip-link" href="#main-content">Skip to content</a>
+
+        <header className="masthead">
+          <a className="wordmark" href="#" aria-label="The workshop home">The workshop<span>.</span></a>
+          <nav aria-label="Main"><a href="#table">Table</a><a href="#notebook">Notebook</a><a href="#about">About</a></nav>
+          {mode === "editorial" ? (
+            <div className="masthead-note">
+              <span className="masthead-note-status">
+                <span className="masthead-note-dot" aria-hidden="true" />
+                A personal space, in progress
+              </span>
+              {hydrated && (
+                <button
+                  ref={mastheadEnterRef}
+                  type="button"
+                  className="masthead-xray-enter"
+                  onClick={enterXRay}
+                >
+                  Enter X-Ray <span aria-hidden="true">↗</span>
+                </button>
+              )}
+            </div>
+          ) : (
+            hydrated && (
+              <button
+                type="button"
+                className="masthead-xray-exit"
+                onClick={() => exitXRayFrom("masthead")}
+              >
+                Exit X-Ray <span aria-hidden="true">×</span>
+              </button>
+            )
+          )}
+        </header>
+
+        <main id="main-content" tabIndex={-1}>
+          {mode === "editorial" ? (
+            <>
+              <section className="introduction" aria-labelledby="intro-heading">
+                <div>
+                  <p className="eyebrow intro-kicker">Made with curiosity. Kept with care.</p>
+                  <h1 id="intro-heading">A few things,<br className="mobile-break" /> <em>in the making.</em></h1>
+                </div>
+                <p className="intro-description">A little space for things I make,<br className="desktop-break" /> notice, and figure out.</p>
+              </section>
+
+              <section id="table" className="table-section" aria-labelledby="table-heading">
+                <div className="section-heading">
+                  <h2 id="table-heading">On the table.</h2>
+                  <span className="heading-rule" />
+                  <span className="eyebrow">Projects, observations & loose ends</span>
+                  <span className="section-index" aria-hidden="true">[ 01 — 06 ]</span>
+                </div>
+                <Worktable projects={projects} />
+              </section>
+            </>
+          ) : (
+            <section
+              id="table"
+              className="xray-stage-section"
+              aria-labelledby="xray-stage-heading"
+            >
+              <h1 id="xray-stage-heading" className="visually-hidden" tabIndex={-1}>
+                The workshop, underneath.
+              </h1>
+              <div className="xray-stage-placeholder" data-specimen-count={projectList.length}>
+                <p className="eyebrow">X-Ray stage · 01 — {String(projectList.length).padStart(2, "0")}</p>
+                <p className="xray-placeholder-title">See the workshop underneath.</p>
+              </div>
+            </section>
+          )}
+
+          {notebookSlot}
+          {aboutSlot}
+        </main>
+
+        <footer className="site-footer">
+          <span className="footer-wordmark">The workshop<span>.</span></span>
+          <p>Always a work in progress.</p>
+          <Entrance />
+          {hydrated && (
+            mode === "editorial" ? (
+              <div className="footer-xray-teaser">
+                <span className="footer-xray-copy">See the workshop underneath</span>
+                <button
+                  ref={footerEnterRef}
+                  type="button"
+                  className="footer-xray-button"
+                  onClick={enterXRay}
+                >
+                  Switch on X-Ray <span aria-hidden="true">↗</span>
+                </button>
+              </div>
+            ) : (
+              <div className="footer-xray-teaser">
+                <button
+                  type="button"
+                  className="footer-xray-button"
+                  onClick={() => exitXRayFrom("footer")}
+                >
+                  Back to warm editorial <span aria-hidden="true">↩</span>
+                </button>
+              </div>
+            )
+          )}
+          <a href="#main-content">Back to the top <span aria-hidden="true">↑</span></a>
+        </footer>
+      </div>
+
+      <div
+        className="xray-veil"
+        data-testid="xray-veil"
+        data-active={veilPhase === "idle" ? "false" : "true"}
+        data-phase={veilPhase}
+        aria-hidden="true"
+        style={{ "--xray-veil-half": `${veilHalfMs}ms` } as React.CSSProperties}
+      >
+        <div className="xray-veil-grid" />
+      </div>
+    </WorkshopModeContext.Provider>
+  );
+}
