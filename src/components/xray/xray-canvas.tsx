@@ -336,7 +336,8 @@ export default function XRayCanvas({
     let viewportWidth = 1;
     let viewportHeight = 1;
     let windowSizePx = 136;
-    let cameraDistance = 4.35;
+    let cameraDistance = 4.78;
+    let cameraTargetY = -0.26;
 
     let yaw = DEFAULT_YAW;
     let pitch = DEFAULT_PITCH;
@@ -371,16 +372,18 @@ export default function XRayCanvas({
     let targetCursorMix = 0;
 
     const updateCameraTransform = (): void => {
+      const morphBreath = morphActive ? 1 + 0.06 * Math.sin(Math.PI * morphProgress) : 1;
+      const dist = cameraDistance * morphBreath;
       const cosPitch = Math.cos(pitch);
       const sinPitch = Math.sin(pitch);
       const sinYaw = Math.sin(yaw);
       const cosYaw = Math.cos(yaw);
       camera.position.set(
-        cameraDistance * cosPitch * sinYaw,
-        cameraDistance * sinPitch + 0.04,
-        cameraDistance * cosPitch * cosYaw,
+        dist * cosPitch * sinYaw,
+        cameraTargetY + dist * sinPitch + 0.08,
+        dist * cosPitch * cosYaw,
       );
-      camera.lookAt(0, -0.06, 0);
+      camera.lookAt(0, cameraTargetY, 0);
     };
 
     const syncCursorOverlayAndUniforms = (): void => {
@@ -559,7 +562,19 @@ export default function XRayCanvas({
       const aspect = width / height;
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
-      cameraDistance = aspect < 1 ? clamp(4.35 / Math.max(0.72, aspect), 4.35, 5.9) : 4.35;
+      const stackedLayout = width <= 760 || height < 420;
+      if (stackedLayout) {
+        cameraDistance =
+          aspect < 1
+            ? clamp(4.65 / Math.max(0.72, aspect), 4.65, 6.0)
+            : height < 320
+              ? 4.88
+              : 4.55;
+        cameraTargetY = 0.05;
+      } else {
+        cameraDistance = aspect < 1.5 ? clamp(4.78 * (1.5 / Math.max(1.15, aspect)), 4.78, 5.45) : 4.78;
+        cameraTargetY = -0.26;
+      }
 
       windowSizePx = computeWindowSizePx(width);
       uniforms.uWindowHalfSize.value.set(windowSizePx / width, windowSizePx / height);

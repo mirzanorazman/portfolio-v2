@@ -21,6 +21,24 @@ export type XRayStageProps = {
 
 const SCRAMBLE_GLYPHS = "0123456789abcdef.:-+";
 
+function scrambleKickerText(target: string, progress: number): string {
+  if (progress >= 1) return target;
+  const slashIndex = target.indexOf("/");
+  const minLocked = slashIndex >= 0 ? slashIndex + 2 : 0;
+  const lockedCount = Math.max(minLocked, Math.floor(progress * target.length));
+  let nextText = "";
+  for (let i = 0; i < target.length; i++) {
+    const ch = target[i];
+    if (i < lockedCount || ch === " " || ch === "/") {
+      nextText += ch;
+    } else {
+      const glyphIndex = (i * 7 + Math.floor(progress * 18)) % SCRAMBLE_GLYPHS.length;
+      nextText += SCRAMBLE_GLYPHS[glyphIndex];
+    }
+  }
+  return nextText;
+}
+
 const ActiveProjectContext = createContext<string>("versus");
 
 function XRayCanvasLoading(): React.JSX.Element {
@@ -70,6 +88,8 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const cycleElapsedMsRef = useRef(0);
   const cycleStartedAtRef = useRef<number | null>(null);
+  const pointerFocusRef = useRef(false);
+  const pointerResetTimerRef = useRef<number | null>(null);
 
   const reducedMotion = useSyncExternalStore(
     subscribeReducedMotion,
@@ -94,7 +114,10 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
   const indexLabel = String(safeIndex + 1).padStart(2, "0");
   const targetKicker = activeProject ? `${indexLabel} / ${activeProject.status}` : "";
 
-  const [settledKicker, setSettledKicker] = useState(targetKicker);
+  const [kickerState, setKickerState] = useState(() => ({
+    target: targetKicker,
+    text: targetKicker,
+  }));
   const lastTargetRef = useRef(targetKicker);
 
   const readingHold = panelHovered || controlsFocused;
@@ -150,7 +173,9 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
     lastTargetRef.current = targetKicker;
 
     if (reducedMotion) {
-      const rafSync = window.requestAnimationFrame(() => setSettledKicker(targetKicker));
+      const rafSync = window.requestAnimationFrame(() => {
+        setKickerState({ target: targetKicker, text: targetKicker });
+      });
       return () => window.cancelAnimationFrame(rafSync);
     }
 
@@ -161,22 +186,14 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
     const tick = (nowMs: number) => {
       const progress = Math.max(0, Math.min(1, (nowMs - startMs) / durationMs));
       if (progress >= 1) {
-        setSettledKicker(targetKicker);
+        setKickerState({ target: targetKicker, text: targetKicker });
         return;
       }
 
-      const lockedCount = Math.floor(progress * targetKicker.length);
-      let nextText = "";
-      for (let i = 0; i < targetKicker.length; i++) {
-        const ch = targetKicker[i];
-        if (i < lockedCount || ch === " " || ch === "/") {
-          nextText += ch;
-        } else {
-          const glyphIndex = (i * 7 + Math.floor(progress * 18)) % SCRAMBLE_GLYPHS.length;
-          nextText += SCRAMBLE_GLYPHS[glyphIndex];
-        }
-      }
-      setSettledKicker(nextText);
+      setKickerState({
+        target: targetKicker,
+        text: scrambleKickerText(targetKicker, progress),
+      });
       rafId = window.requestAnimationFrame(tick);
     };
 
@@ -187,6 +204,14 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
       }
     };
   }, [targetKicker, reducedMotion]);
+
+  useEffect(() => {
+    return () => {
+      if (pointerResetTimerRef.current !== null) {
+        window.clearTimeout(pointerResetTimerRef.current);
+      }
+    };
+  }, []);
 
   const selectIndex = useCallback((nextIndex: number) => {
     cycleElapsedMsRef.current = 0;
@@ -228,7 +253,21 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
   }
 
   const accent = getSpecimenAccent(activeProject.id);
-  const kickerText = reducedMotion ? targetKicker : settledKicker;
+  const kickerText = reducedMotion
+    ? targetKicker
+    : kickerState.target === targetKicker
+      ? kickerState.text
+      : scrambleKickerText(targetKicker, 0);
+
+  const schedulePointerReset = () => {
+    if (pointerResetTimerRef.current !== null) {
+      window.clearTimeout(pointerResetTimerRef.current);
+    }
+    pointerResetTimerRef.current = window.setTimeout(() => {
+      pointerFocusRef.current = false;
+      pointerResetTimerRef.current = null;
+    }, 150);
+  };
 
   return (
     <section
@@ -277,7 +316,23 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
 
         <div
           className="xray-stage-hud"
-          onFocus={() => setControlsFocused(true)}
+          onPointerDownCapture={() => {
+            pointerFocusRef.current = true;
+            setControlsFocused(false);
+            schedulePointerReset();
+          }}
+          onPointerUpCapture={schedulePointerReset}
+          onPointerCancelCapture={() => {
+            pointerFocusRef.current = false;
+          }}
+          onKeyDownCapture={() => {
+            pointerFocusRef.current = false;
+          }}
+          onFocus={() => {
+            if (!pointerFocusRef.current) {
+              setControlsFocused(true);
+            }
+          }}
           onBlur={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
               setControlsFocused(false);

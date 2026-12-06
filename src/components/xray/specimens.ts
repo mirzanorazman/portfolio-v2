@@ -318,7 +318,7 @@ function createWriter(
 
 // --- Shared Parametric Motion Evaluators -------------------------------------
 
-const GAUGE_CENTER_Y = -0.02;
+const GAUGE_CENTER_Y = 0.08;
 const GAUGE_TILT_X = -0.18;
 const GAUGE_YAW_Y = 0.20;
 const GAUGE_COS_X = Math.cos(GAUGE_TILT_X);
@@ -327,7 +327,7 @@ const GAUGE_COS_Y = Math.cos(GAUGE_YAW_Y);
 const GAUGE_SIN_Y = Math.sin(GAUGE_YAW_Y);
 
 const NEEDLE_BASE_ANGLE = Math.PI * 0.41;
-const NEEDLE_SWEEP_AMP = 0.68;
+const NEEDLE_SWEEP_AMP = 0.66;
 const NEEDLE_OMEGA = 0.74;
 
 function gaugeToWorld(lx: number, ly: number, lz: number, out: Float32Array, outIndex: number): void {
@@ -343,15 +343,28 @@ function evaluateGaugeNeedle(offset: number, timeSec: number, out: Float32Array,
   const cosA = Math.cos(angle);
   const sinA = Math.sin(angle);
 
-  const r = -0.18 + offset * 0.96;
-  const halfW = r < 0 ? 0.048 * Math.max(0.25, 1 + r / 0.24) : 0.056 * Math.max(0.06, 1 - r / 0.82);
-  const theta = offset * Math.PI * 29;
-  const perp = halfW * Math.cos(theta);
-  const dz = 0.026 * (1 - 0.55 * offset) * Math.sin(theta);
+  let r: number;
+  let perp: number;
+  let dz: number;
+
+  if (offset < 0.76) {
+    const isLeft = offset < 0.38;
+    const u = isLeft ? offset / 0.38 : (offset - 0.38) / 0.38;
+    const side = isLeft ? 1 : -1;
+    r = -0.15 + u * 0.87;
+    const halfW = u < 0.17 ? 0.02 + (u / 0.17) * 0.022 : 0.042 * (1 - (u - 0.17) / 0.83);
+    perp = side * halfW;
+    dz = 0.004;
+  } else {
+    const u = (offset - 0.76) / 0.24;
+    r = -0.14 + u * 0.86;
+    perp = 0;
+    dz = 0.022 * (1 - 0.7 * u);
+  }
 
   const lx = r * cosA - perp * sinA;
   const ly = GAUGE_CENTER_Y + r * sinA + perp * cosA;
-  const lz = 0.09 + dz;
+  const lz = 0.10 + dz;
   gaugeToWorld(lx, ly, lz, out, outIndex);
 }
 
@@ -644,24 +657,24 @@ function buildSalareadGauge(count: number, rng: () => number): SpecimenGeometryD
       writer.push(radius * Math.cos(a), GAUGE_CENTER_Y + radius * Math.sin(a), z, weight, 0.004);
     }
   };
-  writeArc(outerFront, 0.96, 0.09, 0.88);
-  writeArc(outerBack, 0.96, -0.09, 0.64);
-  writeArc(innerTrack, 0.72, 0.03, 0.72);
+  writeArc(outerFront, 0.86, 0.10, 0.88);
+  writeArc(outerBack, 0.86, -0.10, 0.64);
+  writeArc(innerTrack, 0.64, 0.03, 0.72);
 
   const strutCount = 13;
   const perStrut = allocatePartCounts(strutsBudget, new Array(strutCount).fill(1));
   for (let s = 0; s < strutCount; s++) {
     const a = startAngle + (endAngle - startAngle) * (s / (strutCount - 1));
-    const x = 0.96 * Math.cos(a);
-    const y = GAUGE_CENTER_Y + 0.96 * Math.sin(a);
-    writer.line(x, y, -0.09, x, y, 0.09, perStrut[s], 0.7, 0.003);
+    const x = 0.86 * Math.cos(a);
+    const y = GAUGE_CENTER_Y + 0.86 * Math.sin(a);
+    writer.line(x, y, -0.10, x, y, 0.10, perStrut[s], 0.7, 0.003);
   }
 
-  const endX = 0.96 * Math.cos(endAngle);
-  const endY = GAUGE_CENTER_Y + 0.96 * Math.sin(endAngle);
+  const endX = 0.86 * Math.cos(endAngle);
+  const endY = GAUGE_CENTER_Y + 0.86 * Math.sin(endAngle);
   const [apronF, apronB] = allocatePartCounts(apronBudget, [0.55, 0.45]);
-  writer.line(-endX, endY, 0.09, endX, endY, 0.09, apronF, 0.68, 0.003);
-  writer.line(-endX, endY, -0.09, endX, endY, -0.09, apronB, 0.52, 0.003);
+  writer.line(-endX, endY, 0.10, endX, endY, 0.10, apronF, 0.68, 0.003);
+  writer.line(-endX, endY, -0.10, endX, endY, -0.10, apronB, 0.52, 0.003);
 
   // 2. Graduated radial ticks along the dial face.
   const tickCount = 25;
@@ -672,8 +685,8 @@ function buildSalareadGauge(count: number, rng: () => number): SpecimenGeometryD
   for (let i = 0; i < tickCount; i++) {
     const a = startAngle + (endAngle - startAngle) * (i / (tickCount - 1));
     const major = i % 4 === 0;
-    const r0 = major ? 0.72 : 0.80;
-    const r1 = 0.91;
+    const r0 = major ? 0.64 : 0.72;
+    const r1 = 0.82;
     const ca = Math.cos(a);
     const sa = Math.sin(a);
     writer.line(
@@ -693,28 +706,28 @@ function buildSalareadGauge(count: number, rng: () => number): SpecimenGeometryD
   const [hubRingF, hubRingB, hubWalls] = allocatePartCounts(hubBudget, [0.38, 0.30, 0.32]);
   for (let i = 0; i < hubRingF; i++) {
     const a = (i / Math.max(1, hubRingF)) * TWO_PI;
-    writer.push(0.12 * Math.cos(a), GAUGE_CENTER_Y + 0.12 * Math.sin(a), 0.11, 0.9, 0.003);
+    writer.push(0.11 * Math.cos(a), GAUGE_CENTER_Y + 0.11 * Math.sin(a), 0.12, 0.9, 0.003);
   }
   for (let i = 0; i < hubRingB; i++) {
     const a = (i / Math.max(1, hubRingB)) * TWO_PI;
-    writer.push(0.12 * Math.cos(a), GAUGE_CENTER_Y + 0.12 * Math.sin(a), -0.05, 0.65, 0.003);
+    writer.push(0.11 * Math.cos(a), GAUGE_CENTER_Y + 0.11 * Math.sin(a), -0.05, 0.65, 0.003);
   }
   const hubSpokes = allocatePartCounts(hubWalls, new Array(8).fill(1));
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * TWO_PI;
-    const hx = 0.12 * Math.cos(a);
-    const hy = GAUGE_CENTER_Y + 0.12 * Math.sin(a);
-    writer.line(hx, hy, -0.05, hx, hy, 0.11, hubSpokes[i], 0.72, 0.003);
+    const hx = 0.11 * Math.cos(a);
+    const hy = GAUGE_CENTER_Y + 0.11 * Math.sin(a);
+    writer.line(hx, hy, -0.05, hx, hy, 0.12, hubSpokes[i], 0.72, 0.003);
   }
 
   // 4. Minimalist ledger bar columns + datum tray beneath the gauge.
-  const barHeights = [0.28, 0.44, 0.36, 0.56, 0.48];
+  const barHeights = [0.22, 0.36, 0.28, 0.44, 0.38];
   const [trayBudget, ...barBudgets] = allocatePartCounts(ledgerBudget, [0.16, 0.14, 0.17, 0.16, 0.19, 0.18]);
-  writer.boxWireframe(0, -0.86, -0.10, 1.96, 0.04, 0.28, trayBudget, 0.5, 0.004);
+  writer.boxWireframe(0, -0.68, -0.08, 1.76, 0.04, 0.30, trayBudget, 0.5, 0.004);
   for (let b = 0; b < barHeights.length; b++) {
     const h = barHeights[b];
-    const bx = -0.68 + b * 0.34;
-    writer.boxWireframe(bx, -0.82 + h * 0.5, -0.10, 0.22, h, 0.18, barBudgets[b], 0.62 + b * 0.05, 0.004);
+    const bx = -0.62 + b * 0.31;
+    writer.boxWireframe(bx, -0.64 + h * 0.5, -0.08, 0.20, h, 0.18, barBudgets[b], 0.62 + b * 0.05, 0.004);
   }
 
   // 5. Animated needle placed contiguously at the tail of the buffer.
@@ -855,7 +868,7 @@ function buildMetroNetwork(count: number, rng: () => number): SpecimenGeometryDa
     const usable = Math.min(budget, writer.remaining());
     for (let i = 0; i < usable; i++) {
       const offset = usable === 1 ? 0.5 : i / (usable - 1);
-      writer.pushAnimated(channel, offset, 0.92 + 0.08 * Math.sin(Math.PI * offset));
+      writer.pushAnimated(channel, offset, 0.96 + 0.04 * Math.sin(Math.PI * offset));
     }
   };
   emitTrain(MOTION_CHANNEL.trainA, trainABudget);
@@ -951,11 +964,11 @@ function buildWebsiteBlueprint(count: number, rng: () => number): SpecimenGeomet
 
   // 6. Floating pointer cursor & subtle curved inspection arc.
   const [ptrBudget, arcBudget] = allocatePartCounts(cursorBudget, [0.56, 0.44]);
-  const ptrEdges = allocatePartCounts(ptrBudget, [1, 1, 0.8, 0.7]);
-  writer.line(0.68, -0.22, 0.44, 0.62, -0.44, 0.44, ptrEdges[0], 0.96, 0.002);
-  writer.line(0.68, -0.22, 0.44, 0.88, -0.34, 0.44, ptrEdges[1], 0.96, 0.002);
-  writer.line(0.62, -0.44, 0.44, 0.74, -0.36, 0.44, ptrEdges[2], 0.9, 0.002);
-  writer.line(0.74, -0.36, 0.44, 0.88, -0.34, 0.44, ptrEdges[3], 0.9, 0.002);
+  const ptrEdges = allocatePartCounts(ptrBudget, [1, 1, 0.75, 0.75]);
+  writer.line(0.76, -0.22, 0.38, 0.72, -0.37, 0.38, ptrEdges[0], 0.98, 0.002);
+  writer.line(0.76, -0.22, 0.38, 0.90, -0.30, 0.38, ptrEdges[1], 0.98, 0.002);
+  writer.line(0.72, -0.37, 0.38, 0.80, -0.31, 0.38, ptrEdges[2], 0.92, 0.002);
+  writer.line(0.80, -0.31, 0.38, 0.90, -0.30, 0.38, ptrEdges[3], 0.92, 0.002);
 
   for (let i = 0; i < arcBudget; i++) {
     const t = arcBudget === 1 ? 0.5 : i / (arcBudget - 1);

@@ -51,7 +51,7 @@ h1, h2, h3, p, figure { margin: 0; }
 .wordmark > span, .footer-wordmark > span { color: var(--accent); }
 .masthead nav { display: flex; gap: 28px; margin-left: auto; font-size: 12px; }
 .masthead nav a { min-height: 44px; display: flex; align-items: center; position: relative; }
-.masthead nav a::after { content: ""; position: absolute; height: 1px; bottom: 9px; left: 0; right: 0; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .2s; }
+.masthead nav a::after { content: ""; position: absolute; height: 1px; bottom: 9px; left: 0; right: 0; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 200ms var(--ease-out); }
 .masthead nav a:hover::after { transform: scaleX(1); }
 .masthead-note { font-size: 10px; color: var(--muted); display: inline-grid; grid-template-areas: "slot"; align-items: center; padding-left: 26px; border-left: 1px solid var(--line); min-height: 44px; }
 .masthead-note-status { grid-area: slot; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; transition: opacity 180ms var(--ease-out); }
@@ -68,6 +68,7 @@ h1, h2, h3, p, figure { margin: 0; }
 @media (hover: hover) and (pointer: fine) {
   .masthead-xray-exit:hover { border-color: var(--accent); color: var(--accent); }
 }
+.masthead-xray-exit:focus-visible, .footer-xray-button:focus-visible { outline-offset: 2px; }
 .masthead-xray-enter:active, .masthead-xray-exit:active, .footer-xray-button:active { transform: scale(0.97); }
 .introduction { padding: 54px 0 51px; display: flex; align-items: flex-end; justify-content: space-between; gap: 30px; }
 .intro-kicker { font-size: 9px; letter-spacing: .12em; margin-bottom: 20px; }
@@ -154,7 +155,7 @@ h1, h2, h3, p, figure { margin: 0; }
 .notebook-number { font-family: monospace; }
 .notebook-kind { text-transform: uppercase; }
 .notebook-title { position: relative; width: fit-content; max-width: 100%; font: 420 34px/1.2 var(--serif); letter-spacing: -.6px; }
-.notebook-title::after { content: ""; position: absolute; bottom: -5px; left: 0; right: 0; height: 1px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .2s; }
+.notebook-title::after { content: ""; position: absolute; bottom: -5px; left: 0; right: 0; height: 1px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 200ms var(--ease-out); }
 .notebook-entry[open] .notebook-title::after, .notebook-entry summary:focus-visible .notebook-title::after { transform: scaleX(1); }
 .notebook-indicator { padding-top: 5px; text-align: center; font-size: 20px; line-height: 1.4; color: var(--muted); }
 .notebook-minus, .notebook-entry[open] .notebook-plus { display: none; }
@@ -238,7 +239,7 @@ h1, h2, h3, p, figure { margin: 0; }
   flex-shrink: 0;
   transition: background-color 200ms var(--ease-out);
 }
-.xray-stage-hint { font-size: 10px; letter-spacing: .03em; color: rgba(151, 160, 170, 0.8); }
+.xray-stage-hint { font-size: 10px; letter-spacing: .03em; color: rgba(166, 175, 185, 0.88); }
 .xray-stage-hint-touch { display: none; }
 @media (hover: none), (pointer: coarse) {
   .xray-stage-hint-desktop { display: none; }
@@ -267,7 +268,7 @@ h1, h2, h3, p, figure { margin: 0; }
   background: rgba(11, 12, 14, 0.88);
   transition: border-color 200ms var(--ease-out), background-color 200ms var(--ease-out);
 }
-.xray-making-body { animation: xrayProseEnter 200ms var(--ease-out) both; }
+.xray-making-body { animation: xrayProseEnter 180ms var(--ease-out) both; }
 @keyframes xrayProseEnter {
   from { opacity: .2; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
@@ -277,6 +278,7 @@ h1, h2, h3, p, figure { margin: 0; }
   align-items: center;
   gap: 8px;
   font: 500 10px/1.4 monospace;
+  font-variant-numeric: tabular-nums;
   letter-spacing: .08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -323,6 +325,7 @@ h1, h2, h3, p, figure { margin: 0; }
   transition: color 160ms var(--ease-out), border-color 160ms var(--ease-out), background-color 160ms var(--ease-out), transform 120ms var(--ease-out);
 }
 .xray-cycle-toggle:active { transform: scale(0.97); }
+.xray-cycle-toggle:focus-visible { outline-color: var(--stage-accent); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) {
   .xray-cycle-toggle:hover { border-color: var(--stage-accent); color: var(--stage-accent); }
 }
@@ -362,14 +365,15 @@ h1, h2, h3, p, figure { margin: 0; }
   transition: color 160ms var(--ease-out), border-color 160ms var(--ease-out), background-color 160ms var(--ease-out), transform 120ms var(--ease-out);
 }
 .xray-tab:active { transform: scale(0.97); }
-.xray-tab-index { font: 500 10px/1 monospace; color: inherit; opacity: .78; flex-shrink: 0; }
+.xray-tab:focus-visible { outline-color: var(--stage-accent); outline-offset: 2px; }
+.xray-tab-index { font: 500 10px/1 monospace; font-variant-numeric: tabular-nums; color: #a8b1bc; flex-shrink: 0; }
 .xray-tab-title { overflow-wrap: break-word; }
 .xray-tab[aria-selected="true"] {
   border-color: var(--stage-accent);
   background: rgba(208, 218, 232, 0.06);
   color: var(--ink);
 }
-.xray-tab[aria-selected="true"] .xray-tab-index { color: var(--stage-accent); opacity: 1; }
+.xray-tab[aria-selected="true"] .xray-tab-index { color: var(--stage-accent); }
 @media (hover: hover) and (pointer: fine) {
   .xray-tab:hover { border-color: rgba(208, 218, 232, 0.34); color: var(--ink); }
   .xray-tab[aria-selected="true"]:hover { border-color: var(--stage-accent); }
@@ -392,8 +396,12 @@ html[data-mode="xray"] .notebook-entry[open] .notebook-indicator { color: var(--
 html[data-mode="xray"] .notebook-preview { margin-left: 214px; }
 html[data-mode="xray"] .notebook-preview > p:last-child { color: #b4bcc5; }
 @media (hover: hover) and (pointer: fine) {
+  html[data-mode="xray"] .notebook-entry:not([open]):hover { background: rgba(208, 218, 232, 0.018); }
   html[data-mode="xray"] .notebook-entry summary:hover { color: #f6f6f0; }
   html[data-mode="xray"] .notebook-entry summary:hover .notebook-indicator { color: var(--accent); }
+}
+@media (min-width: 801px) {
+  .xray-canvas-layer .xray-emblem { padding-bottom: 130px; }
 }
 html[data-mode="xray"] .about-section { border-top-color: rgba(208, 218, 232, 0.2); }
 html[data-mode="xray"] .about-section h2 em { color: #aeb7c2; }

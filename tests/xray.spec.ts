@@ -359,6 +359,17 @@ test("auto-cycle pauses while the Making-Of panel is hovered or focused", async 
   await page.locator("#xray-stage-heading").focus();
   await page.clock.fastForward(MOTION_PROFILE.cycleDurationMs + 250);
   await expect(tabMetro).toHaveAttribute("aria-selected", "true");
+
+  await pauseBtn.click();
+  const resumeBtn = page.getByRole("button", { name: "Resume cycle", exact: true });
+  await expect(resumeBtn).toBeVisible();
+  await page.clock.fastForward(MOTION_PROFILE.cycleDurationMs * 2);
+  await expect(tabMetro).toHaveAttribute("aria-selected", "true");
+
+  await resumeBtn.click();
+  await expect(pauseBtn).toBeVisible();
+  await page.clock.fastForward(MOTION_PROFILE.cycleDurationMs + 250);
+  await expect(page.getByRole("tab", { name: "04 This website", exact: true })).toHaveAttribute("aria-selected", "true");
 });
 
 test("the canvas lets vertical touch drags scroll the page", async ({ browser, baseURL }) => {
