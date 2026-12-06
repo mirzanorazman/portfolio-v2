@@ -1,6 +1,7 @@
 import { Worktable } from "@/components/worktable/worktable";
 import { Notebook } from "@/components/notebook";
 import { projectById } from "@/content/workshop";
+import { Entrance } from "@/components/entrance";
 
 export default function Home() {
   return (
@@ -32,7 +33,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="site-footer"><span className="footer-wordmark">The workshop<span>.</span></span><p>Always a work in progress.</p><a href="#main-content">Back to the top <span aria-hidden="true">↑</span></a></footer>
+      <footer className="site-footer"><span className="footer-wordmark">The workshop<span>.</span></span><p>Always a work in progress.</p><Entrance /><a href="#main-content">Back to the top <span aria-hidden="true">↑</span></a></footer>
     </div>
   );
 }
