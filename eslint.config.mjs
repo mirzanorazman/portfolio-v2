@@ -7,6 +7,7 @@ export default defineConfig([
   ...nextTs,
   globalIgnores([
     ".worktrees/**",
+    ".reanimate/**",
     ".next/**",
     "out/**",
     "build/**",
