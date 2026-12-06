@@ -417,7 +417,7 @@ Use the finishing-a-development-branch workflow for integration. Provide the act
 
 ## Execution record — 2026-12-06
 
-All six implementation tasks are complete. The prototype remains on `feat/workshop-prototype` in the project-local worktree, ready for the user's integration choice. No remote repository or deployment was created.
+All six implementation tasks are complete. At the user's request, the prototype was fast-forward merged into `main`. The merged result was verified from the main project directory, then the temporary feature branch and worktree were removed. No remote repository or deployment was created.
 
 Environment adjustments:
 
@@ -425,11 +425,13 @@ Environment adjustments:
 - Used Next.js's supported Webpack compiler for development/build after Turbopack's internal process/port operations failed in this environment, including an elevated retry.
 - Packaged Newsreader and DM Sans locally so font downloads are not required during builds or visits.
 - Added a production target option to Playwright and a same-sized image-error fallback.
+- Excluded `.worktrees/**` from ESLint after integration checks showed it scanning generated files inside the nested temporary worktree.
 
 Verification evidence:
 
 - `npm run lint`, `npm run typecheck`, `npm run build`, and `git diff --check` passed.
 - All 18 Chromium checks passed against both development and production servers. Cases include real touch emulation, modal focus/close behavior, native disclosures, one active train animation, entrance completion/skip/replay/session persistence, blocked session storage, changing reduced-motion preferences, Tab/Escape interruption, missing imagery, and JavaScript-disabled content.
+- After merging, a fresh dependency install, lint, type check, production build and all 18 Chromium checks passed again from the main project directory.
 - Production captures at 1440×900, 768×1024, 390×844, and 320×740 returned HTTP 200, no page errors, and no horizontal overflow. Desktop/mobile panels and sampled entrance frames were inspected.
 - Magnification was reviewed using a 720×450 CSS viewport at double pixel density, equivalent to the layout dimensions of a 1440×900 display at 200% browser zoom. This was browser emulation rather than a manual zoom check on a physical device.
 - Browser coverage is Chromium; touch and magnification checks are emulated. Safari, Firefox, and physical mobile devices were not tested.
