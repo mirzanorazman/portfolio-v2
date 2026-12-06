@@ -54,21 +54,21 @@ h1, h2, h3, p, figure { margin: 0; }
 .masthead nav a::after { content: ""; position: absolute; height: 1px; bottom: 9px; left: 0; right: 0; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 200ms var(--ease-out); }
 .masthead nav a:hover::after { transform: scaleX(1); }
 .masthead-note { font-size: 10px; color: var(--muted); display: inline-grid; grid-template-areas: "slot"; align-items: center; padding-left: 26px; border-left: 1px solid var(--line); min-height: 44px; }
-.masthead-note-status { grid-area: slot; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; transition: opacity 180ms var(--ease-out); }
+.masthead-note-status { grid-area: slot; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; pointer-events: none; transition: opacity 180ms var(--ease-out); }
 .masthead-note-dot { width: 5px; height: 5px; border-radius: 50%; background: #84906e; flex-shrink: 0; }
-.masthead-xray-enter { grid-area: slot; justify-self: stretch; display: inline-flex; align-items: center; justify-content: flex-start; gap: 6px; min-height: 44px; padding: 0 2px; border: 0; background: transparent; color: var(--ink); font-size: 10px; letter-spacing: .04em; white-space: nowrap; cursor: pointer; opacity: 0; clip-path: inset(50%); pointer-events: none; transition: opacity 180ms var(--ease-out), color 180ms var(--ease-out), transform 120ms var(--ease-out); }
+.masthead-xray-enter { position: relative; z-index: 1; grid-area: slot; justify-self: stretch; display: inline-flex; align-items: center; justify-content: flex-start; gap: 6px; min-height: 44px; padding: 0 2px; border: 0; background: transparent; color: var(--ink); font-size: 10px; letter-spacing: .04em; white-space: nowrap; cursor: pointer; opacity: 0; clip-path: inset(50%); pointer-events: none; transition: opacity 180ms var(--ease-out), color 180ms var(--ease-out), transform 120ms var(--ease-out); }
 @media (hover: hover) and (pointer: fine) {
   .masthead-note:hover .masthead-note-status { opacity: 0; }
-  .masthead-note:hover .masthead-xray-enter { opacity: 1; clip-path: inset(0); pointer-events: auto; }
+  .masthead-note:hover .masthead-xray-enter { opacity: 1; clip-path: none; pointer-events: auto; }
   .masthead-xray-enter:hover { color: var(--accent); }
 }
 .masthead-note:focus-within .masthead-note-status { opacity: 0; }
-.masthead-note:focus-within .masthead-xray-enter { opacity: 1; clip-path: inset(0); pointer-events: auto; }
+.masthead-note:focus-within .masthead-xray-enter { opacity: 1; clip-path: none; pointer-events: auto; }
 .masthead-xray-exit { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 2px; background: transparent; color: var(--ink); font-size: 10px; letter-spacing: .04em; white-space: nowrap; cursor: pointer; transition: border-color 180ms var(--ease-out), color 180ms var(--ease-out), transform 120ms var(--ease-out); }
 @media (hover: hover) and (pointer: fine) {
   .masthead-xray-exit:hover { border-color: var(--accent); color: var(--accent); }
 }
-.masthead-xray-exit:focus-visible, .footer-xray-button:focus-visible { outline-offset: 2px; }
+.masthead-xray-enter:focus-visible, .masthead-xray-exit:focus-visible, .footer-xray-button:focus-visible { outline-offset: 2px; }
 .masthead-xray-enter:active, .masthead-xray-exit:active, .footer-xray-button:active { transform: scale(0.97); }
 .introduction { padding: 54px 0 51px; display: flex; align-items: flex-end; justify-content: space-between; gap: 30px; }
 .intro-kicker { font-size: 9px; letter-spacing: .12em; margin-bottom: 20px; }

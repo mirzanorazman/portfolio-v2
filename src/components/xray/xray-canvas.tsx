@@ -562,7 +562,7 @@ export default function XRayCanvas({
       const aspect = width / height;
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
-      const stackedLayout = width <= 760 || height < 420;
+      const stackedLayout = window.matchMedia("(max-width: 800px)").matches || height < 420;
       if (stackedLayout) {
         cameraDistance =
           aspect < 1
