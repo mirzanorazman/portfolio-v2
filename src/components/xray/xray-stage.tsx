@@ -159,7 +159,7 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
     const durationMs = MOTION_PROFILE.scrambleDurationMs;
 
     const tick = (nowMs: number) => {
-      const progress = Math.min(1, (nowMs - startMs) / durationMs);
+      const progress = Math.max(0, Math.min(1, (nowMs - startMs) / durationMs));
       if (progress >= 1) {
         setSettledKicker(targetKicker);
         return;
