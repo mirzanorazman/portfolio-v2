@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { MOTION_PROFILE } from "../src/components/xray/motion-profile";
+import { projectById, projects } from "../src/content/workshop";
 
 const enterMasthead = (page: Page) => page.getByRole("button", { name: "Enter X-Ray", exact: true });
 const exitMasthead = (page: Page) => page.getByRole("button", { name: "Exit X-Ray", exact: true });
@@ -225,5 +227,359 @@ test("the no-JavaScript page has no X-Ray controls", async ({ browser, baseURL }
     await expect(exitFooter(page)).toHaveCount(0);
   } finally {
     await context.close();
+  }
+});
+
+test("editorial load never fetches three.js or xray stage chunks", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  const jsPayloads: Array<{ url: string; body: string }> = [];
+  const pendingReads: Promise<void>[] = [];
+  page.on("response", (response) => {
+    const pathname = new URL(response.url()).pathname;
+    if (!pathname.endsWith(".js") || response.status() >= 400) return;
+    pendingReads.push(
+      response
+        .text()
+        .then((body) => {
+          jsPayloads.push({ url: pathname, body });
+        })
+        .catch(() => {}),
+    );
+  });
+
+  await page.goto("/", { waitUntil: "networkidle" });
+  await Promise.all(pendingReads);
+
+  const leakedOnLoad = jsPayloads.filter(
+    ({ url, body }) =>
+      /(?:^|[/._-])(three|xray-canvas)(?:[/._-]|$)/i.test(url) ||
+      body.includes("THREE.WebGLRenderer") ||
+      body.includes("xray-webgl-fallback") ||
+      body.includes("aFromPosition"),
+  );
+  expect(leakedOnLoad.map((entry) => entry.url)).toEqual([]);
+
+  await settleInitialEntrance(page);
+  await page.locator(".masthead-note").hover();
+  await enterMasthead(page).click();
+
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "xray");
+  await expect(page.locator("#table").getByRole("tablist")).toBeVisible();
+  await expect(page.getByTestId("xray-making-of")).toBeVisible();
+  await expect(
+    page.locator("#table canvas.xray-canvas, [data-testid='xray-webgl-fallback']").first(),
+  ).toBeVisible();
+
+  await Promise.all(pendingReads);
+  await expect
+    .poll(() =>
+      jsPayloads.some(
+        ({ url, body }) =>
+          /(?:^|[/._-])three(?:[/._-]|$)/i.test(url) || body.includes("THREE.WebGLRenderer"),
+      ),
+    )
+    .toBe(true);
+});
+
+test("hovering an X-Ray entry control warms the stage chunk", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  let warmedThree = false;
+  let warmedCanvas = false;
+  const pendingReads: Promise<void>[] = [];
+  page.on("response", (response) => {
+    const pathname = new URL(response.url()).pathname;
+    if (!pathname.endsWith(".js") || response.status() >= 400) return;
+    pendingReads.push(
+      response
+        .text()
+        .then((body) => {
+          if (
+            /(?:^|[/._-])three(?:[/._-]|$)/i.test(pathname) ||
+            body.includes("THREE.WebGLRenderer")
+          ) {
+            warmedThree = true;
+          }
+          if (
+            /(?:^|[/._-])xray-canvas(?:[/._-]|$)/i.test(pathname) ||
+            body.includes("xray-webgl-fallback")
+          ) {
+            warmedCanvas = true;
+          }
+        })
+        .catch(() => {}),
+    );
+  });
+
+  await page.goto("/", { waitUntil: "networkidle" });
+  await Promise.all(pendingReads);
+  await settleInitialEntrance(page);
+
+  expect(warmedThree).toBe(false);
+  expect(warmedCanvas).toBe(false);
+
+  await page.locator(".masthead-note").hover();
+  await expect.poll(() => warmedThree && warmedCanvas, { timeout: 5000 }).toBe(true);
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "editorial");
+});
+
+test("auto-cycle pauses while the Making-Of panel is hovered or focused", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.clock.install();
+  await page.goto("/");
+  await settleInitialEntrance(page);
+
+  await page.locator(".masthead-note").hover();
+  await enterMasthead(page).click();
+  await page.clock.fastForward(MOTION_PROFILE.veilEnterMs + 100);
+
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "xray");
+  await expect(veil(page)).toHaveAttribute("data-active", "false");
+
+  const tabVersus = page.getByRole("tab", { name: "01 Versus", exact: true });
+  const tabSalaread = page.getByRole("tab", { name: "02 Salaread", exact: true });
+  const tabMetro = page.getByRole("tab", { name: "03 KL Metro Typing", exact: true });
+  const pauseBtn = page.getByRole("button", { name: "Pause cycle", exact: true });
+
+  await expect(tabVersus).toHaveAttribute("aria-selected", "true");
+
+  await page.getByTestId("xray-making-of").hover();
+  await page.clock.fastForward(MOTION_PROFILE.cycleDurationMs * 2);
+  await expect(tabVersus).toHaveAttribute("aria-selected", "true");
+
+  await page.mouse.move(10, 10);
+  await page.clock.fastForward(MOTION_PROFILE.cycleDurationMs + 250);
+  await expect(tabSalaread).toHaveAttribute("aria-selected", "true");
+
+  await pauseBtn.focus();
+  await page.clock.fastForward(MOTION_PROFILE.cycleDurationMs * 2);
+  await expect(tabSalaread).toHaveAttribute("aria-selected", "true");
+
+  await page.locator("#xray-stage-heading").focus();
+  await page.clock.fastForward(MOTION_PROFILE.cycleDurationMs + 250);
+  await expect(tabMetro).toHaveAttribute("aria-selected", "true");
+});
+
+test("the canvas lets vertical touch drags scroll the page", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    baseURL,
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto("/");
+    await settleInitialEntrance(page);
+
+    await enterFooter(page).scrollIntoViewIfNeeded();
+    await enterFooter(page).tap();
+    await expect(page.locator("html")).toHaveAttribute("data-mode", "xray");
+    await expect(veil(page)).toHaveAttribute("data-active", "false");
+
+    const stageVisual = page.locator("#table canvas.xray-canvas, [data-testid='xray-webgl-fallback']").first();
+    await expect(stageVisual).toBeVisible();
+
+    const canvas = page.locator("#table canvas.xray-canvas");
+    if ((await canvas.count()) > 0) {
+      await expect(canvas).toHaveCSS("touch-action", "pan-y");
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+test("repeated toggling does not leak WebGL contexts", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  const consoleMessages: string[] = [];
+  page.on("console", (msg) => {
+    consoleMessages.push(msg.text());
+  });
+
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "editorial");
+
+  let browserHasWebGL = false;
+  for (let i = 0; i < 20; i++) {
+    await page.locator(".masthead-note").hover();
+    await enterMasthead(page).click();
+    await expect(page.locator("html")).toHaveAttribute("data-mode", "xray");
+
+    if (i === 0) {
+      const visual = page.locator("#table canvas.xray-canvas, [data-testid='xray-webgl-fallback']").first();
+      await expect(visual).toBeVisible();
+      browserHasWebGL =
+        (await page.locator("#table canvas.xray-canvas").count()) > 0 &&
+        (await page.getByTestId("xray-webgl-fallback").count()) === 0;
+    }
+
+    await exitMasthead(page).click();
+    await expect(page.locator("html")).toHaveAttribute("data-mode", "editorial");
+  }
+
+  await page.locator(".masthead-note").hover();
+  await enterMasthead(page).click();
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "xray");
+
+  const visualFinal = page.locator("#table canvas.xray-canvas, [data-testid='xray-webgl-fallback']").first();
+  await expect(visualFinal).toBeVisible();
+
+  const contextLimitWarnings = consoleMessages.filter((text) =>
+    /too many active webgl contexts/i.test(text),
+  );
+  expect(contextLimitWarnings).toEqual([]);
+
+  if (browserHasWebGL) {
+    await expect(page.locator("#table canvas.xray-canvas")).toBeVisible();
+    await expect(page.getByTestId("xray-webgl-fallback")).toHaveCount(0);
+  }
+});
+
+test("displays each project's Making-Of note on the unified X-Ray stage without duplicating the bento", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await settleInitialEntrance(page);
+
+  await page.locator(".masthead-note").hover();
+  await enterMasthead(page).click();
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "xray");
+  await expect(veil(page)).toHaveAttribute("data-active", "false");
+
+  await expect(page.locator(".worktable-grid")).toHaveCount(0);
+  await expect(page.locator(".introduction")).toHaveCount(0);
+
+  const stage = page.locator("#table");
+  const panel = page.getByTestId("xray-making-of");
+  await expect(panel).toBeVisible();
+
+  await expect(stage.getByRole("heading", { name: projectById.versus.title, exact: true })).toBeVisible();
+  await expect(panel.getByText(projectById.versus.summary, { exact: true })).toBeVisible();
+  await expect(panel.getByText(projectById.versus.makingNote, { exact: true })).toBeVisible();
+
+  const tabSalaread = stage.getByRole("tab", { name: "02 Salaread", exact: true });
+  await tabSalaread.click();
+  await expect(tabSalaread).toHaveAttribute("aria-selected", "true");
+  await expect(panel.getByText(projectById.salaread.makingNote, { exact: true })).toBeVisible();
+
+  await tabSalaread.focus();
+  await page.keyboard.press("ArrowRight");
+  const tabMetro = stage.getByRole("tab", { name: "03 KL Metro Typing", exact: true });
+  await expect(tabMetro).toHaveAttribute("aria-selected", "true");
+  await expect(tabMetro).toBeFocused();
+  await expect(panel.getByText(projectById.metro.makingNote, { exact: true })).toBeVisible();
+
+  await page.keyboard.press("ArrowRight");
+  const tabWebsite = stage.getByRole("tab", { name: "04 This website", exact: true });
+  await expect(tabWebsite).toHaveAttribute("aria-selected", "true");
+  await expect(panel.getByText(projectById.website.makingNote, { exact: true })).toBeVisible();
+
+  const pauseBtn = stage.getByRole("button", { name: "Pause cycle", exact: true });
+  await pauseBtn.click();
+  const resumeBtn = stage.getByRole("button", { name: "Resume cycle", exact: true });
+  await expect(resumeBtn).toBeVisible();
+  await resumeBtn.click();
+  await expect(pauseBtn).toBeVisible();
+});
+
+test("falls back gracefully when WebGL is unavailable", async ({ page }) => {
+  await page.addInitScript(() => {
+    const originalGetContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      type: string,
+      ...args: unknown[]
+    ): RenderingContext | null {
+      if (type === "webgl" || type === "webgl2" || type === "experimental-webgl") {
+        return null;
+      }
+      return originalGetContext.apply(this, [type, ...args] as Parameters<typeof originalGetContext>);
+    } as typeof HTMLCanvasElement.prototype.getContext;
+  });
+
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await settleInitialEntrance(page);
+
+  await page.locator(".masthead-note").hover();
+  await enterMasthead(page).click();
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "xray");
+  await expect(veil(page)).toHaveAttribute("data-active", "false");
+
+  const fallback = page.getByTestId("xray-webgl-fallback");
+  await expect(fallback).toBeVisible();
+  await expect(fallback.getByTestId("xray-emblem")).toBeVisible();
+
+  await page.getByRole("tab", { name: "02 Salaread", exact: true }).click();
+  await expect(
+    page.getByTestId("xray-making-of").getByText(projectById.salaread.makingNote, { exact: true }),
+  ).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
+
+test("keeps tweaked Notebook and About accessible in X-Ray mode and respects reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+
+  await page.locator(".masthead-note").hover();
+  await enterMasthead(page).click();
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "xray");
+  expect(await page.locator("html").evaluate((el) => getComputedStyle(el).colorScheme)).toBe("dark");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(11, 12, 14)");
+  await expect(page.locator("#table").getByRole("tablist")).toBeVisible();
+  await expect(replayEntrance(page)).toBeHidden();
+
+  const firstEntry = page.locator("#notebook details").first();
+  await firstEntry.locator("summary").click();
+  await expect(firstEntry).toHaveAttribute("open", "");
+  await expect(firstEntry.getByText("Draft preview", { exact: true })).toBeVisible();
+
+  await expect(page.locator("#about").getByRole("heading", { name: /An open workshop/ })).toBeVisible();
+});
+
+test("mobile X-Ray mode (390x844 and 320x740) has zero horizontal overflow and visible Exit X-Ray", async ({ browser, baseURL }) => {
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 320, height: 740 },
+  ]) {
+    const context = await browser.newContext({
+      viewport,
+      isMobile: true,
+      hasTouch: true,
+      baseURL,
+    });
+    try {
+      const page = await context.newPage();
+      await page.goto("/");
+      await settleInitialEntrance(page);
+
+      await enterFooter(page).scrollIntoViewIfNeeded();
+      await enterFooter(page).tap();
+      await expect(page.locator("html")).toHaveAttribute("data-mode", "xray");
+      await expect(veil(page)).toHaveAttribute("data-active", "false");
+
+      await expect(exitMasthead(page)).toBeVisible();
+      await expect(page.getByTestId("xray-making-of")).toBeVisible();
+      await expect(page.getByTestId("xray-making-of").getByText(projects[0].makingNote, { exact: true })).toBeVisible();
+
+      const canvasBox = await page.locator(".xray-canvas-layer").boundingBox();
+      const panelBox = await page.getByTestId("xray-making-of").boundingBox();
+      expect(canvasBox).not.toBeNull();
+      expect(panelBox).not.toBeNull();
+      expect(panelBox!.y).toBeGreaterThanOrEqual(canvasBox!.y + canvasBox!.height - 2);
+
+      const noOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      );
+      expect(noOverflow).toBe(true);
+    } finally {
+      await context.close();
+    }
   }
 });

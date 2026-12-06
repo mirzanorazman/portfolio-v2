@@ -13,8 +13,19 @@ import {
 } from "react";
 import type { Project, ProjectId } from "@/content/workshop";
 import { MOTION_PROFILE } from "@/components/xray/motion-profile";
+import { XRayStage } from "@/components/xray/xray-stage";
 import { Worktable } from "@/components/worktable/worktable";
 import { Entrance } from "@/components/entrance";
+
+let stageChunkWarmed = false;
+
+function warmXRayStageChunk(): void {
+  if (stageChunkWarmed) return;
+  stageChunkWarmed = true;
+  void import("./xray-canvas").catch(() => {
+    stageChunkWarmed = false;
+  });
+}
 
 export type WorkshopMode = "editorial" | "xray";
 
@@ -157,6 +168,10 @@ export function WorkshopShell({
 
   useLayoutEffect(() => {
     document.documentElement.dataset.mode = mode;
+    document.documentElement.style.setProperty(
+      "--xray-exit-fade",
+      `${MOTION_PROFILE.exitFadeMs}ms`,
+    );
     modeRef.current = mode;
   }, [mode]);
 
@@ -236,7 +251,7 @@ export function WorkshopShell({
           <a className="wordmark" href="#" aria-label="The workshop home">The workshop<span>.</span></a>
           <nav aria-label="Main"><a href="#table">Table</a><a href="#notebook">Notebook</a><a href="#about">About</a></nav>
           {mode === "editorial" ? (
-            <div className="masthead-note">
+            <div className="masthead-note" onPointerEnter={warmXRayStageChunk}>
               <span className="masthead-note-status">
                 <span className="masthead-note-dot" aria-hidden="true" />
                 A personal space, in progress
@@ -246,6 +261,7 @@ export function WorkshopShell({
                   ref={mastheadEnterRef}
                   type="button"
                   className="masthead-xray-enter"
+                  onFocus={warmXRayStageChunk}
                   onClick={enterXRay}
                 >
                   Enter X-Ray <span aria-hidden="true">↗</span>
@@ -287,19 +303,7 @@ export function WorkshopShell({
               </section>
             </>
           ) : (
-            <section
-              id="table"
-              className="xray-stage-section"
-              aria-labelledby="xray-stage-heading"
-            >
-              <h1 id="xray-stage-heading" className="visually-hidden" tabIndex={-1}>
-                The workshop, underneath.
-              </h1>
-              <div className="xray-stage-placeholder" data-specimen-count={projectList.length}>
-                <p className="eyebrow">X-Ray stage · 01 — {String(projectList.length).padStart(2, "0")}</p>
-                <p className="xray-placeholder-title">See the workshop underneath.</p>
-              </div>
-            </section>
+            <XRayStage projects={projectList} />
           )}
 
           {notebookSlot}
@@ -312,12 +316,13 @@ export function WorkshopShell({
           <Entrance />
           {hydrated && (
             mode === "editorial" ? (
-              <div className="footer-xray-teaser">
+              <div className="footer-xray-teaser" onPointerEnter={warmXRayStageChunk}>
                 <span className="footer-xray-copy">See the workshop underneath</span>
                 <button
                   ref={footerEnterRef}
                   type="button"
                   className="footer-xray-button"
+                  onFocus={warmXRayStageChunk}
                   onClick={enterXRay}
                 >
                   Switch on X-Ray <span aria-hidden="true">↗</span>
