@@ -685,3 +685,59 @@ test("the particle gather waits for the veil to start lifting", async ({ page })
   const firstMove = gather.find((frame) => frame.value > 0)!;
   expect(gather.at(-1)!.atMs - firstMove.atMs).toBeGreaterThan(500);
 });
+
+test("the stage frame and panels settle into place as the veil lifts", async ({ page }) => {
+  await page.addInitScript(() => {
+    const settled: Record<string, number> = {};
+    const record: { start?: Record<string, string>; settled: Record<string, number> } = { settled };
+    Object.assign(window, { settleRecord: record });
+
+    new MutationObserver(() => {
+      const frame = document.querySelector(".xray-stage-frame");
+      if (record.start || !frame) return;
+      const style = (selector: string) => getComputedStyle(document.querySelector(selector)!);
+      record.start = {
+        frameTransform: getComputedStyle(frame).transform,
+        panelOpacity: style(".xray-making-of").opacity,
+        controlsOpacity: style(".xray-stage-controls").opacity,
+      };
+    }).observe(document, { childList: true, subtree: true });
+
+    document.addEventListener("transitionend", (event) => {
+      const name = (event.target as Element).classList[0];
+      if (event.propertyName === "transform" || event.propertyName === "opacity") {
+        settled[`${name} ${event.propertyName}`] = event.elapsedTime;
+      }
+    });
+  });
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await settleInitialEntrance(page);
+  await page.locator(".masthead-note").hover();
+  await enterMasthead(page).click();
+
+  const readRecord = () =>
+    page.evaluate(
+      () =>
+        (window as unknown as { settleRecord: { start?: Record<string, string>; settled: Record<string, number> } })
+          .settleRecord,
+    );
+  await expect.poll(async () => (await readRecord()).settled).toMatchObject({
+    "xray-stage-frame transform": 0.6,
+    "xray-making-of opacity": 0.3,
+    "xray-making-of transform": 0.5,
+    "xray-stage-controls opacity": 0.3,
+    "xray-stage-controls transform": 0.5,
+  });
+  expect((await readRecord()).start).toEqual({
+    frameTransform: "matrix(0.985, 0, 0, 0.985, 0, 12)",
+    panelOpacity: "0",
+    controlsOpacity: "0",
+  });
+
+  for (const selector of [".xray-stage-frame", ".xray-making-of", ".xray-stage-controls"]) {
+    await expect(page.locator(selector)).toHaveCSS("transform", "none");
+    await expect(page.locator(selector)).toHaveCSS("opacity", "1");
+  }
+});

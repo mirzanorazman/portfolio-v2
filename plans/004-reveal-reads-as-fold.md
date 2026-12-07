@@ -1,6 +1,6 @@
 # 004 — Make the reveal read as the table folding into one specimen
 
-- **Status**: DONE; edge clipping target not met, see README
+- **Status**: DONE (`33e40dd`); edge clipping target not met, see README
 - **Commit**: 6520fdc
 - **Severity**: MEDIUM
 - **Category**: Missed opportunity (creative direction)

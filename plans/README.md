@@ -8,8 +8,8 @@ Written by `improve-animations` at commit `6520fdc`, from a frame-by-frame trace
 |---|---|---|---|---|
 | 001 | [Rebuild the darkroom veil timeline](001-veil-timeline.md) | HIGH | DONE (`990d65e`) | — |
 | 002 | [Fade from the placeholder emblem to the canvas](002-emblem-to-canvas-handoff.md) | MEDIUM | DONE (`953ce74`) | — |
-| 003 | [Settle the stage frame and Making-Of panel in](003-stage-settle-on-reveal.md) | LOW | TODO | 001 |
-| 004 | [Make the reveal read as the table folding in](004-reveal-reads-as-fold.md) | MEDIUM | DONE | 001 (run after 002) |
+| 003 | [Settle the stage frame and Making-Of panel in](003-stage-settle-on-reveal.md) | LOW | DONE | 001 |
+| 004 | [Make the reveal read as the table folding in](004-reveal-reads-as-fold.md) | MEDIUM | DONE (`33e40dd`) | 001 (run after 002) |
 
 ## Execution order
 

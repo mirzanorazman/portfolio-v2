@@ -194,6 +194,7 @@ h1, h2, h3, p, figure { margin: 0; }
   border: 1px solid var(--line);
   border-radius: 3px;
   background: radial-gradient(circle at 50% 42%, rgba(208, 218, 232, 0.055) 0%, rgba(16, 19, 24, 0.42) 56%, rgba(11, 12, 14, 0.94) 100%), #0d0f12;
+  transition: transform 600ms var(--ease-out);
 }
 .xray-stage-backdrop { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
 .xray-stage-grid {
@@ -268,7 +269,7 @@ h1, h2, h3, p, figure { margin: 0; }
   border: 1px solid var(--line);
   border-radius: 3px;
   background: rgba(11, 12, 14, 0.88);
-  transition: border-color 200ms var(--ease-out), background-color 200ms var(--ease-out);
+  transition: border-color 200ms var(--ease-out), background-color 200ms var(--ease-out), opacity 300ms var(--ease-out) 80ms, transform 500ms var(--ease-out) 80ms;
 }
 .xray-making-body { animation: xrayProseEnter 180ms var(--ease-out) both; }
 @keyframes xrayProseEnter {
@@ -307,7 +308,11 @@ h1, h2, h3, p, figure { margin: 0; }
   border: 1px solid var(--line);
   border-radius: 3px;
   background: rgba(11, 12, 14, 0.88);
+  transition: opacity 300ms var(--ease-out) 140ms, transform 500ms var(--ease-out) 140ms;
 }
+html[data-veil-phase="covering"] .xray-stage-frame { transform: translateY(12px) scale(0.985); }
+html[data-veil-phase="covering"] .xray-making-of,
+html[data-veil-phase="covering"] .xray-stage-controls { opacity: 0; transform: translateY(8px); }
 .xray-controls-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .xray-controls-label { font-size: 10px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .xray-cycle-toggle {

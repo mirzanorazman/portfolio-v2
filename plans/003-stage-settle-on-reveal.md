@@ -1,6 +1,6 @@
 # 003 — Settle the stage frame and Making-Of panel in as the veil lifts
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: 6520fdc
 - **Severity**: LOW
 - **Category**: Missed opportunity (spec gap)
