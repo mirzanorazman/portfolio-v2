@@ -1,11 +1,12 @@
 # A Personal Workshop
 
 _Creative Direction Brief_
-_v1_
-_Dec 06, 2026_
+_v1.1_
+_Dec 08, 2026_
 
 > A well-arranged table, not a showroom.  
-> An open notebook, not a published book.
+> An open notebook, not a published book.  
+> Warm paper on the surface; an X-Ray lens underneath.
 
 ## 0. About this document
 
@@ -251,6 +252,21 @@ The about section provides context.
 
 Together, they should feel like different parts of the same personal space rather than three disconnected websites.
 
+### Two lenses on the same workshop: Editorial and X-Ray
+
+The website defaults to a calm, warm editorial view—and always opens there first, regardless of a visitor's system theme. It is meant to be quiet, legible, and approachable.
+
+**X-Ray mode** is an intentional, opt-in 180-degree counterpart: a way to **"see the workshop underneath."**
+
+It exists for two complementary reasons:
+
+- **Process over polish (the Making-Of lens):** Editorial mode presents the finished objects arranged on the table. X-Ray mode folds the table into a single focused specimen stage, examining one built project at a time and bringing its making notes—how it was built, what broke, what changed—directly to the surface.
+- **Permission to play:** Warm editorial holds back so the space stays calm. X-Ray mode gives the playful, kinetic side of the workshop room to breathe—turning projects into living 3D particle forms you can orbit, inspect, and illuminate, without cluttering the default reading experience.
+
+X-Ray mode is discovered rather than forced: tucked discreetly inside the header on hover for curious visitors, and teased at the footer once someone finishes scrolling through the calm editorial page.
+
+Crucially, both modes draw from the exact same curated content and preserve the same Notebook and About sections below. X-Ray is not a second website or a showcase gimmick—it is the same workshop flipped inside out to show how things are put together.
+
 ## 6. Visual identity
 
 The visual direction blends three complementary aesthetics.
@@ -302,6 +318,20 @@ Its exact layout should not be reproduced.
 
 The visual language should ultimately emerge from my own content and the character of the workshop.
 
+### X-Ray visual character
+
+When flipped to X-Ray mode, the warm paper palette inverts into a dark-editorial negative rather than a generic dark theme or cold engineering blueprint:
+
+- Deep obsidian ground paired with warm bone typography and fine blueprint-tinted hairlines.
+- Expressive serif headings (`Newsreader`) and understated copy kept intact so the workshop's voice stays recognizable.
+- A centered 3D procedural particle stage where each project takes a sculptural form (e.g. a badminton shuttle, a money gauge, a moving rail network, a layered blueprint) that stays cool monochrome at rest and warms into each project's signature workshop accent inside an interactive X-Ray reveal window.
+- Restraint over sci-fi noise: subtle drafting marks and light motion touches, without clinical CAD telemetry, sensor readouts, or neon tropes.
+
+Two external references inform this lens without dictating its identity:
+
+- [Norrvik](https://norrvik-template.modulify.website) (`.cf-stage`) for the pacing, vortex morphing, and calm 3D particle presence of a single cycling stage.
+- [Roi Lagunzad](https://www.roilagunzad.com) for pairing warm editorial serif craft with a 3D centerpiece, a cursor-driven X-Ray reveal window, and light kinetic transitions.
+
 ## 7. Motion identity
 
 Motion is part of the website's character, not merely a decorative layer.
@@ -316,6 +346,7 @@ The motion vocabulary centres on four actions.
 | Assemble | Objects entering, arranging themselves and settling into a composition.            |
 | Unfold   | Revealing project details, photographs and written reflections.                    |
 | Play     | Small, context-specific interactions that reward curiosity.                        |
+| Reveal   | Stepping through the darkroom veil into X-Ray—morphing forms and illuminating structure beneath the surface. |
 
 ### Signature entrance
 
@@ -367,6 +398,8 @@ A collection of bento cards populated with integrations, metrics or features tha
 ### A technical rabbit hole
 
 An unnecessarily complex system whose maintenance becomes a barrier to publishing or experimenting.
+
+This applies equally to X-Ray mode: adding a new project to the workshop must never require hand-authoring a bespoke 3D sculpture (a clean default procedural form should always exist), X-Ray's 3D engine should add zero weight to the default editorial page load, and its visual language should never drift into a cold CAD spec sheet or an auto-switched utility dark mode.
 
 The website should remain a space for making things, rather than becoming an obstacle to making them.
 
