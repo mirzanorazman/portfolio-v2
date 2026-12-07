@@ -525,6 +525,7 @@ test("falls back gracefully when WebGL is unavailable", async ({ page }) => {
   const fallback = page.getByTestId("xray-webgl-fallback");
   await expect(fallback).toBeVisible();
   await expect(fallback.getByTestId("xray-emblem")).toBeVisible();
+  await expect(page.getByTestId("xray-emblem")).toHaveCount(1);
 
   await page.getByRole("tab", { name: "02 Salaread", exact: true }).click();
   await expect(
@@ -593,4 +594,45 @@ test("mobile X-Ray mode (390x844 and 320x740) has zero horizontal overflow and v
       await context.close();
     }
   }
+});
+
+test("a cold canvas chunk fades the placeholder emblem out instead of cutting it", async ({ page }) => {
+  let releaseCanvasChunk = () => {};
+  const canvasChunkHeld = new Promise<void>((resolve) => {
+    releaseCanvasChunk = resolve;
+  });
+  await page.route(
+    (url) => url.pathname.endsWith(".js"),
+    async (route) => {
+      const response = await route.fetch();
+      const body = await response.text();
+      if (body.includes("xray-webgl-fallback")) await canvasChunkHeld;
+      await route.fulfill({ response, body });
+    },
+  );
+  await page.addInitScript(() => {
+    document.addEventListener("transitionend", (event) => {
+      const target = event.target as Element;
+      if (event.propertyName === "opacity" && target.classList.contains("xray-emblem-underlay")) {
+        document.documentElement.dataset.emblemFadeSeconds = String(event.elapsedTime);
+      }
+    });
+  });
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await settleInitialEntrance(page);
+  await enterFooter(page).scrollIntoViewIfNeeded();
+  await enterFooter(page).click();
+  await expect(veil(page)).toHaveAttribute("data-active", "false");
+
+  const emblem = page.locator(".xray-canvas-layer").getByTestId("xray-emblem");
+  await expect(emblem).toBeVisible();
+  await expect(page.locator("#table canvas.xray-canvas")).toHaveCount(0);
+
+  releaseCanvasChunk();
+
+  await expect(page.locator("#table canvas.xray-canvas")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-emblem-fade-seconds", "0.25");
+  await expect(emblem).toBeHidden();
 });

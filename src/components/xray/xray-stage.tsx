@@ -2,9 +2,7 @@
 
 import dynamic from "next/dynamic";
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useRef,
   useState,
@@ -39,16 +37,9 @@ function scrambleKickerText(target: string, progress: number): string {
   return nextText;
 }
 
-const ActiveProjectContext = createContext<string>("versus");
-
-function XRayCanvasLoading(): React.JSX.Element {
-  const projectId = useContext(ActiveProjectContext);
-  return <XRayEmblem projectId={projectId} />;
-}
-
 const DynamicXRayCanvas = dynamic(() => import("./xray-canvas"), {
   ssr: false,
-  loading: XRayCanvasLoading,
+  loading: () => null,
 });
 
 function subscribeReducedMotion(onChange: () => void): () => void {
@@ -108,6 +99,7 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
   const [controlsFocused, setControlsFocused] = useState(false);
   const [inView, setInView] = useState(true);
   const [cycleEpoch, setCycleEpoch] = useState(0);
+  const [canvasReady, setCanvasReady] = useState<"pending" | "canvas" | "fallback">("pending");
 
   const safeIndex = projects.length > 0 ? activeIndex % projects.length : 0;
   const activeProject = projects[safeIndex];
@@ -305,13 +297,21 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
         </div>
 
         <div className="xray-canvas-layer">
-          <ActiveProjectContext.Provider value={activeProject.id}>
-            <DynamicXRayCanvas
-              activeProjectId={activeProject.id}
-              reducedMotion={reducedMotion}
-              paused={paused}
-            />
-          </ActiveProjectContext.Provider>
+          {canvasReady !== "fallback" && (
+            <div
+              className="xray-emblem-underlay"
+              data-hidden={canvasReady === "canvas" ? "true" : "false"}
+              aria-hidden="true"
+            >
+              <XRayEmblem projectId={activeProject.id} />
+            </div>
+          )}
+          <DynamicXRayCanvas
+            activeProjectId={activeProject.id}
+            reducedMotion={reducedMotion}
+            paused={paused}
+            onReady={setCanvasReady}
+          />
         </div>
 
         <div

@@ -19,6 +19,7 @@ export type XRayCanvasProps = {
   activeProjectId: string;
   reducedMotion: boolean;
   paused: boolean;
+  onReady?: (kind: "canvas" | "fallback") => void;
 };
 
 type UpdateRange = {
@@ -172,6 +173,7 @@ export default function XRayCanvas({
   activeProjectId,
   reducedMotion,
   paused,
+  onReady,
 }: XRayCanvasProps): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null);
   const cursorBoxRef = useRef<HTMLDivElement>(null);
@@ -180,6 +182,7 @@ export default function XRayCanvas({
   const activeProjectIdRef = useRef(activeProjectId);
   const reducedMotionRef = useRef(reducedMotion);
   const pausedRef = useRef(paused);
+  const onReadyRef = useRef(onReady);
 
   const [webglFallback, setWebglFallback] = useState(false);
 
@@ -202,7 +205,10 @@ export default function XRayCanvas({
         throw new Error("WebGL context unavailable");
       }
     } catch {
-      const failTimer = window.setTimeout(() => setWebglFallback(true), 0);
+      const failTimer = window.setTimeout(() => {
+        setWebglFallback(true);
+        onReadyRef.current?.("fallback");
+      }, 0);
       return () => window.clearTimeout(failTimer);
     }
 
@@ -921,9 +927,14 @@ export default function XRayCanvas({
     if (!reducedState) {
       ensureRunning();
     }
+    // One frame later, so the first render has been presented.
+    const readyRaf = window.requestAnimationFrame(() => {
+      if (!disposed) onReadyRef.current?.("canvas");
+    });
 
     return () => {
       disposed = true;
+      window.cancelAnimationFrame(readyRaf);
       controllerRef.current = null;
       stopLoop();
 
@@ -967,6 +978,10 @@ export default function XRayCanvas({
     pausedRef.current = paused;
     controllerRef.current?.setPaused(paused);
   }, [paused]);
+
+  useEffect(() => {
+    onReadyRef.current = onReady;
+  }, [onReady]);
 
   return (
     <div
