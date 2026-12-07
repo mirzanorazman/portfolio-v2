@@ -419,6 +419,13 @@ html[data-mode="xray"] .site-footer { border-top-color: rgba(208, 218, 232, 0.2)
 .xray-veil-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(208, 218, 232, 0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(208, 218, 232, 0.045) 1px, transparent 1px); background-size: 32px 32px; }
 .xray-veil[data-phase="covering"] { opacity: 1; pointer-events: auto; transition: opacity var(--xray-veil-cover, 200ms) var(--ease-out); }
 
+/* The first entry's teardown. The page is still Editorial while it darkens, so it carries its own colours. */
+.xray-teardown { --paper: #0b0c0e; --ink: #ecece6; --muted: #97a0aa; --line: rgba(208, 218, 232, 0.14); --accent: #e06d53; position: fixed; inset: 0; z-index: 40; overflow: hidden; color: var(--ink); }
+.xray-teardown-sheet, .xray-teardown-grid { position: absolute; inset: 0; animation: xrayTeardownCover 400ms var(--ease-out) backwards; }
+.xray-teardown-sheet { background: var(--paper); }
+@keyframes xrayTeardownCover { from { opacity: 0; } }
+html[data-teardown] .xray-emblem-underlay { opacity: 0; }
+
 /* A drawn plan becomes the table. Content is visible before enhancement. */
 .entrance-stage[hidden] { display: none; }
 .entrance-stage { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: var(--paper); pointer-events: none; }

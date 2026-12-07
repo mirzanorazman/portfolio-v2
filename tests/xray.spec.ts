@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { MOTION_PROFILE } from "../src/components/xray/motion-profile";
 import { projectById, projects } from "../src/content/workshop";
+import { TEARDOWN_SESSION_KEY } from "../src/components/xray/teardown";
 
 const enterMasthead = (page: Page) => page.getByRole("button", { name: "Enter X-Ray", exact: true });
 const exitMasthead = (page: Page) => page.getByRole("button", { name: "Exit X-Ray", exact: true });
@@ -9,6 +10,14 @@ const exitFooter = (page: Page) => page.getByRole("button", { name: "Back to war
 const skipEntrance = (page: Page) => page.getByRole("button", { name: "Skip entrance", exact: true });
 const replayEntrance = (page: Page) => page.getByRole("button", { name: "Replay entrance", exact: true });
 const veil = (page: Page) => page.getByTestId("xray-veil");
+
+// These tests cover the quick veil, so the first entry's teardown counts as seen.
+const markTeardownSeen = (page: Page) =>
+  page.addInitScript((key) => window.sessionStorage.setItem(key, "true"), TEARDOWN_SESSION_KEY);
+
+test.beforeEach(async ({ page }) => {
+  await markTeardownSeen(page);
+});
 
 async function settleInitialEntrance(page: Page) {
   if (await skipEntrance(page).isVisible()) {
@@ -381,6 +390,7 @@ test("the canvas lets vertical touch drags scroll the page", async ({ browser, b
   });
   try {
     const page = await context.newPage();
+    await markTeardownSeen(page);
     await page.goto("/");
     await settleInitialEntrance(page);
 
@@ -568,6 +578,7 @@ test("mobile X-Ray mode (390x844 and 320x740) has zero horizontal overflow and v
     });
     try {
       const page = await context.newPage();
+      await markTeardownSeen(page);
       await page.goto("/");
       await settleInitialEntrance(page);
 

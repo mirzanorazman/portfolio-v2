@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
   TEARDOWN_TIMING,
   interruptsOnResize,
@@ -46,4 +46,201 @@ test("only a real window resize interrupts", () => {
   expect(interruptsOnResize(start, { width: 390, height: 830 })).toBe(false);
   expect(interruptsOnResize(start, { width: 389, height: 750 })).toBe(true);
   expect(interruptsOnResize(start, { width: 390, height: 500 })).toBe(true);
+});
+
+// --- In the browser ---------------------------------------------------------
+
+const enterMasthead = (page: Page) => page.getByRole("button", { name: "Enter X-Ray", exact: true });
+const exitMasthead = (page: Page) => page.getByRole("button", { name: "Exit X-Ray", exact: true });
+const enterFooter = (page: Page) => page.getByRole("button", { name: "Switch on X-Ray", exact: true });
+const skipTeardown = (page: Page) => page.getByRole("button", { name: "Skip teardown", exact: true });
+const stageHeading = (page: Page) => page.getByRole("heading", { name: "The workshop, underneath." });
+const html = (page: Page) => page.locator("html");
+
+type PhaseEntry = { phase: string | null; at: number };
+
+async function recordPhases(page: Page) {
+  await page.addInitScript(() => {
+    const log: Array<{ phase: string | null; at: number }> = [];
+    Object.assign(window, { teardownLog: log });
+    new MutationObserver(() => {
+      const phase = document.documentElement?.dataset.teardown ?? null;
+      if (phase !== (log.at(-1)?.phase ?? null)) log.push({ phase, at: performance.now() });
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-teardown"] });
+  });
+}
+
+const readPhases = (page: Page) =>
+  page.evaluate(() => (window as unknown as { teardownLog: PhaseEntry[] }).teardownLog);
+
+const phaseNames = async (page: Page) =>
+  (await readPhases(page)).map((entry) => entry.phase).filter((phase) => phase !== "wait");
+
+const reach = (page: Page, phase: string) =>
+  expect(html(page)).toHaveAttribute("data-teardown", phase, { timeout: 12_000 });
+
+const ended = (page: Page) =>
+  expect.poll(async () => (await readPhases(page)).at(-1)?.phase, { timeout: 12_000 }).toBeNull();
+
+async function openEditorial(page: Page) {
+  await page.goto("/");
+  const skip = page.getByRole("button", { name: "Skip entrance", exact: true });
+  if (await skip.isVisible()) await skip.click();
+  await expect(skip).toBeHidden();
+}
+
+async function enterFromMasthead(page: Page) {
+  await openEditorial(page);
+  await page.locator(".masthead-note").hover();
+  await enterMasthead(page).click();
+}
+
+async function enterFromFooter(page: Page) {
+  await openEditorial(page);
+  await enterFooter(page).scrollIntoViewIfNeeded();
+  await enterFooter(page).click();
+}
+
+// Returns the release; the canvas chunk is not delivered until it is called.
+async function holdCanvasChunk(page: Page) {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    (url) => url.pathname.endsWith(".js"),
+    async (route) => {
+      const response = await route.fetch();
+      const body = await response.text();
+      if (body.includes("xray-webgl-fallback")) await held;
+      await route.fulfill({ response, body });
+    },
+  );
+  return release;
+}
+
+// `allowed` WebGL contexts succeed before the browser starts refusing them.
+async function refuseWebGL(page: Page, allowed: number) {
+  await page.addInitScript((limit) => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    let calls = 0;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      type: string,
+      ...args: unknown[]
+    ): RenderingContext | null {
+      if (/webgl/.test(type) && ++calls > limit) return null;
+      return original.apply(this, [type, ...args] as Parameters<typeof original>);
+    } as typeof HTMLCanvasElement.prototype.getContext;
+  }, allowed);
+}
+
+async function expectQuickEntry(page: Page) {
+  const before = (await readPhases(page)).length;
+  await page.locator(".masthead-note").hover();
+  await enterMasthead(page).click();
+  await expect(html(page)).toHaveAttribute("data-mode", "xray");
+  await expect(stageHeading(page)).toBeFocused();
+  expect((await readPhases(page)).length).toBe(before);
+}
+
+test.describe("the first entry", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await recordPhases(page);
+  });
+
+  test("plays every beat and lands on the stage", async ({ page }) => {
+    await enterFromMasthead(page);
+    await ended(page);
+
+    expect(await phaseNames(page)).toEqual(["cover", "draw", "separate", "hold", "close", "arrive", null]);
+    const log = await readPhases(page);
+    expect(log.at(-1)!.at - log[0].at).toBeGreaterThan(5500);
+    await expect(stageHeading(page)).toBeFocused();
+    await expect(page.getByTestId("xray-teardown")).toHaveCount(0);
+    await expect(page.locator("#table canvas.xray-canvas")).toBeVisible();
+  });
+
+  test("is followed by the quick veil", async ({ page }) => {
+    await enterFromMasthead(page);
+    await skipTeardown(page).click();
+    await ended(page);
+    await exitMasthead(page).click();
+    await expectQuickEntry(page);
+  });
+
+  test("is remembered when session storage is unavailable", async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "sessionStorage", {
+        configurable: true,
+        get() {
+          throw new DOMException("Storage is unavailable", "SecurityError");
+        },
+      });
+    });
+    await enterFromMasthead(page);
+    await skipTeardown(page).click();
+    await ended(page);
+    await exitMasthead(page).click();
+    await expectQuickEntry(page);
+  });
+
+  test("goes straight to the stage with reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await enterFromMasthead(page);
+    await expect(stageHeading(page)).toBeFocused();
+    expect(await readPhases(page)).toEqual([]);
+  });
+
+  test("uses the veil and the fallback emblem without WebGL", async ({ page }) => {
+    await refuseWebGL(page, 0);
+    await enterFromMasthead(page);
+    await expect(page.getByTestId("xray-webgl-fallback")).toBeVisible();
+    await expect(stageHeading(page)).toBeFocused();
+    expect(await readPhases(page)).toEqual([]);
+  });
+
+  test("goes straight to the stage when WebGL fails late", async ({ page }) => {
+    await refuseWebGL(page, 1); // the support check succeeds, the canvas does not
+    await enterFromMasthead(page);
+    await ended(page);
+    expect(await phaseNames(page)).not.toContain("hold");
+    await expect(page.getByTestId("xray-webgl-fallback")).toBeVisible();
+    await expect(stageHeading(page)).toBeFocused();
+  });
+
+  test("holds the plan for a slow canvas, then gives up on the stage", async ({ page }) => {
+    const release = await holdCanvasChunk(page);
+    await enterFromFooter(page);
+    await reach(page, "wait");
+    await ended(page);
+
+    const log = await readPhases(page);
+    expect(log.at(-1)!.at - log.find((entry) => entry.phase === "wait")!.at).toBeGreaterThan(3500);
+    await expect(stageHeading(page)).toBeFocused();
+    await expect(page.locator(".xray-canvas-layer").getByTestId("xray-emblem")).toBeVisible();
+    release();
+    await expect(page.locator("#table canvas.xray-canvas")).toBeVisible();
+  });
+
+  test("continues when the canvas arrives while the plan waits", async ({ page }) => {
+    const release = await holdCanvasChunk(page);
+    await enterFromFooter(page);
+    await reach(page, "wait");
+    release();
+    await reach(page, "hold");
+  });
+
+  test("leaves only Skip reachable and holds the auto-cycle", async ({ page }) => {
+    await enterFromMasthead(page);
+    await expect(skipTeardown(page)).toBeFocused();
+    await expect(page.locator(".workshop-shell")).toHaveAttribute("inert", "");
+
+    await reach(page, "hold");
+    await expect(page.locator(".xray-cycle-bar")).toHaveCSS("animation-play-state", "paused");
+    await ended(page);
+    await expect(page.locator(".workshop-shell")).not.toHaveAttribute("inert", "");
+    await expect(page.locator(".xray-cycle-bar")).toHaveCSS("animation-play-state", "running");
+  });
 });

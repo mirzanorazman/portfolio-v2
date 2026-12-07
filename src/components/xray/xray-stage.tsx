@@ -76,7 +76,7 @@ function getHiddenServerSnapshot(): boolean {
  * and accessible specimen switcher.
  */
 export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
-  const { veilPhase } = useWorkshopMode();
+  const { veilPhase, teardown, reportStageCanvas } = useWorkshopMode();
   const stageRef = useRef<HTMLElement>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const cycleElapsedMsRef = useRef(0);
@@ -115,8 +115,16 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
   const lastTargetRef = useRef(targetKicker);
 
   const readingHold = panelHovered || controlsFocused;
+  // The cycle starts counting when the stage arrives, not under the teardown.
+  const underTeardown = teardown !== null && teardown.phase !== "arrive";
   const cycleRunning =
-    projects.length > 1 && !paused && !reducedMotion && !docHidden && inView && !readingHold;
+    projects.length > 1 &&
+    !paused &&
+    !reducedMotion &&
+    !docHidden &&
+    inView &&
+    !readingHold &&
+    !underTeardown;
 
   useEffect(() => {
     const el = stageRef.current;
@@ -206,6 +214,14 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
       }
     };
   }, []);
+
+  const handleCanvasReady = useCallback(
+    (kind: "canvas" | "fallback") => {
+      setCanvasReady(kind);
+      reportStageCanvas(kind);
+    },
+    [reportStageCanvas],
+  );
 
   const selectIndex = useCallback((nextIndex: number) => {
     cycleElapsedMsRef.current = 0;
@@ -308,13 +324,15 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
               <XRayEmblem projectId={activeProject.id} />
             </div>
           )}
-          <DynamicXRayCanvas
-            activeProjectId={activeProject.id}
-            reducedMotion={reducedMotion}
-            paused={paused}
-            holdCondense={veilPhase === "covering"}
-            onReady={setCanvasReady}
-          />
+          {(teardown === null || teardown.mountCanvas) && (
+            <DynamicXRayCanvas
+              activeProjectId={activeProject.id}
+              reducedMotion={reducedMotion}
+              paused={paused}
+              holdCondense={veilPhase === "covering"}
+              onReady={handleCanvasReady}
+            />
+          )}
         </div>
 
         <div

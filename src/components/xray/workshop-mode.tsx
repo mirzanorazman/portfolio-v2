@@ -13,17 +13,39 @@ import {
 } from "react";
 import type { Project, ProjectId } from "@/content/workshop";
 import { MOTION_PROFILE } from "@/components/xray/motion-profile";
+import {
+  TEARDOWN_CARDS,
+  hasSeenTeardown,
+  rememberTeardown,
+  supportsWebGL,
+  type ViewportRect,
+} from "@/components/xray/teardown";
+import { TeardownOverlay } from "@/components/xray/teardown-overlay";
+import { useTeardown, type TeardownState } from "@/components/xray/use-teardown";
 import { XRayStage } from "@/components/xray/xray-stage";
 import { Worktable } from "@/components/worktable/worktable";
 import { Entrance } from "@/components/entrance";
 
-let stageChunkWarmed = false;
+let stageChunk: Promise<unknown> | null = null;
+
+function loadXRayStageChunk(): Promise<unknown> {
+  stageChunk ??= import("./xray-canvas").catch((error: unknown) => {
+    stageChunk = null;
+    throw error;
+  });
+  return stageChunk;
+}
 
 function warmXRayStageChunk(): void {
-  if (stageChunkWarmed) return;
-  stageChunkWarmed = true;
-  void import("./xray-canvas").catch(() => {
-    stageChunkWarmed = false;
+  void loadXRayStageChunk().catch(() => {});
+}
+
+function measureTableCards(): Array<ViewportRect | null> {
+  return TEARDOWN_CARDS.map((id) => {
+    const card = document.querySelector(`#table [data-assemble="${id}"]`);
+    if (!card) return null;
+    const { x, y, width, height } = card.getBoundingClientRect();
+    return { x, y, width, height };
   });
 }
 
@@ -35,6 +57,8 @@ export type WorkshopModeContextValue = {
   enterXRay: () => void;
   exitXRay: () => void;
   veilPhase: VeilPhase;
+  teardown: TeardownState | null;
+  reportStageCanvas: (kind: "canvas" | "fallback") => void;
 };
 
 type ControlOrigin = "masthead" | "footer";
@@ -102,8 +126,24 @@ export function WorkshopShell({
     pendingRevealRef.current = false;
   }, []);
 
+  const swapToXRay = useCallback(() => {
+    modeRef.current = "xray";
+    setMode("xray");
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, []);
+
+  const {
+    teardown,
+    start: startTeardown,
+    finish: finishTeardown,
+    cancel: cancelTeardown,
+    reportCanvas,
+  } = useTeardown({ onSwap: swapToXRay, loadCanvas: loadXRayStageChunk });
+  const teardownPhase = teardown?.phase ?? null;
+  const teardownPlaying = teardown !== null;
+
   const enterXRay = useCallback(() => {
-    if (modeRef.current === "xray" || veilPhaseRef.current !== "idle") return;
+    if (modeRef.current === "xray" || veilPhaseRef.current !== "idle" || teardownPlaying) return;
     clearTimers();
     pendingExitFocusRef.current = null;
     pendingScrollRef.current = null;
@@ -111,11 +151,15 @@ export function WorkshopShell({
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reducedMotion) {
-      modeRef.current = "xray";
       veilPhaseRef.current = "idle";
       setVeilPhase("idle");
-      setMode("xray");
-      window.scrollTo({ top: 0, behavior: "instant" });
+      swapToXRay();
+      return;
+    }
+
+    if (!hasSeenTeardown() && supportsWebGL()) {
+      rememberTeardown();
+      startTeardown(measureTableCards());
       return;
     }
 
@@ -123,17 +167,16 @@ export function WorkshopShell({
     setVeilPhase("covering");
 
     const swapTimer = window.setTimeout(() => {
-      modeRef.current = "xray";
       pendingRevealRef.current = true;
-      setMode("xray");
-      window.scrollTo({ top: 0, behavior: "instant" });
+      swapToXRay();
     }, MOTION_PROFILE.veilCoverMs);
 
     timersRef.current = [swapTimer];
-  }, [clearTimers]);
+  }, [clearTimers, startTeardown, swapToXRay, teardownPlaying]);
 
   const exitXRayFrom = useCallback((origin?: ControlOrigin) => {
     clearTimers();
+    cancelTeardown();
     pendingEntryFocusRef.current = false;
     veilPhaseRef.current = "idle";
     setVeilPhase("idle");
@@ -159,7 +202,7 @@ export function WorkshopShell({
     pendingExitFocusRef.current = origin ?? null;
     modeRef.current = "editorial";
     setMode("editorial");
-  }, [clearTimers]);
+  }, [cancelTeardown, clearTimers]);
 
   const exitXRay = useCallback(() => {
     exitXRayFrom();
@@ -175,10 +218,15 @@ export function WorkshopShell({
   }, [mode]);
 
   useLayoutEffect(() => {
+    if (teardownPhase) document.documentElement.dataset.teardown = teardownPhase;
+    else delete document.documentElement.dataset.teardown;
+  }, [teardownPhase]);
+
+  useLayoutEffect(() => {
     document.documentElement.dataset.veilPhase = veilPhase;
     veilPhaseRef.current = veilPhase;
 
-    if (mode === "xray" && veilPhase === "idle" && pendingEntryFocusRef.current) {
+    if (mode === "xray" && veilPhase === "idle" && !teardownPlaying && pendingEntryFocusRef.current) {
       pendingEntryFocusRef.current = false;
       document.getElementById("xray-stage-heading")?.focus({ preventScroll: true });
       return;
@@ -221,7 +269,7 @@ export function WorkshopShell({
         }
       }
     }
-  }, [mode, veilPhase]);
+  }, [mode, veilPhase, teardownPlaying]);
 
   useEffect(() => {
     if (mode !== "xray" || !pendingRevealRef.current) return;
@@ -253,23 +301,26 @@ export function WorkshopShell({
       clearTimers();
       document.documentElement.dataset.mode = "editorial";
       delete document.documentElement.dataset.veilPhase;
+      delete document.documentElement.dataset.teardown;
     };
   }, [clearTimers]);
 
   const contextValue = useMemo<WorkshopModeContextValue>(
     () => ({
       mode,
-      isTransitioning: veilPhase !== "idle",
+      isTransitioning: veilPhase !== "idle" || teardownPlaying,
       enterXRay,
       exitXRay,
       veilPhase,
+      teardown,
+      reportStageCanvas: reportCanvas,
     }),
-    [mode, veilPhase, enterXRay, exitXRay],
+    [mode, veilPhase, teardownPlaying, enterXRay, exitXRay, teardown, reportCanvas],
   );
 
   return (
     <WorkshopModeContext.Provider value={contextValue}>
-      <div className="workshop-shell">
+      <div className="workshop-shell" inert={teardownPlaying}>
         <a className="skip-link" href="#main-content">Skip to content</a>
 
         <header className="masthead">
@@ -382,6 +433,8 @@ export function WorkshopShell({
       >
         <div className="xray-veil-grid" />
       </div>
+
+      {teardown && <TeardownOverlay teardown={teardown} onSkip={finishTeardown} />}
     </WorkshopModeContext.Provider>
   );
 }
