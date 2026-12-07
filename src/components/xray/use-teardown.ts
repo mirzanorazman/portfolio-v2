@@ -5,6 +5,7 @@ import {
   TEARDOWN_TIMING,
   interruptsOnResize,
   originRect,
+  type TeardownLabel,
   type TeardownPhase,
   type ViewportRect,
 } from "./teardown";
@@ -19,6 +20,8 @@ export type TeardownState = {
   openedAt: number | null;
   /** Where box 01 opens. */
   origin: ViewportRect | null;
+  /** The specimen's piece names, reported by the canvas as it opens. */
+  labels: readonly TeardownLabel[];
 };
 
 type Handlers = {
@@ -39,12 +42,15 @@ type Run = {
 
 type TimedPhase = "draw" | "separate" | "hold" | "close" | "arrive";
 
-const DURATION_MS: Record<TimedPhase, number> = {
-  draw: TEARDOWN_TIMING.drawMs,
-  separate: TEARDOWN_TIMING.separateMs,
-  hold: TEARDOWN_TIMING.holdMs,
-  close: TEARDOWN_TIMING.closeMs,
-  arrive: TEARDOWN_TIMING.arriveMs,
+const { drawMs, separateMs, holdMs, closeMs, arriveMs } = TEARDOWN_TIMING;
+
+// When each beat ends, counted from `openedAt`: the clock the canvas poses by,
+// so a late timer never pushes the following beats further behind it.
+const ENDS_AFTER_OPEN_MS: Record<Exclude<TimedPhase, "draw">, number> = {
+  separate: separateMs,
+  hold: separateMs + holdMs,
+  close: separateMs + holdMs + closeMs,
+  arrive: separateMs + holdMs + closeMs + arriveMs,
 };
 
 // Keys that ask to move on, including the ones that would scroll the page.
@@ -117,7 +123,11 @@ export function useTeardown(handlers: Handlers) {
           waitForCanvas(run);
         }
       };
-      run.beat = window.setTimeout(advance, DURATION_MS[phase]);
+      const wait =
+        phase === "draw"
+          ? drawMs
+          : run.state.openedAt! + ENDS_AFTER_OPEN_MS[phase] - performance.now();
+      run.beat = window.setTimeout(advance, wait);
     },
     [finish, update, waitForCanvas],
   );
@@ -130,7 +140,7 @@ export function useTeardown(handlers: Handlers) {
     (cards: ReadonlyArray<ViewportRect | null>) => {
       if (runRef.current) return;
       const run: Run = {
-        state: { phase: "cover", mountCanvas: false, cards, openedAt: null, origin: null },
+        state: { phase: "cover", mountCanvas: false, cards, openedAt: null, origin: null, labels: [] },
         swapped: false,
         chunkLoaded: false,
         canvasReady: false,
@@ -177,6 +187,13 @@ export function useTeardown(handlers: Handlers) {
       else if (run.state.phase === "wait") play(run, "separate");
     },
     [finish, play],
+  );
+
+  const reportLabels = useCallback(
+    (labels: TeardownLabel[]) => {
+      if (runRef.current) update(runRef.current, { labels });
+    },
+    [update],
   );
 
   useEffect(() => cancel, [cancel]);
@@ -241,5 +258,5 @@ export function useTeardown(handlers: Handlers) {
     };
   }, [playing, finish]);
 
-  return { teardown, start, finish, cancel, reportCanvas };
+  return { teardown, start, finish, cancel, reportCanvas, reportLabels };
 }

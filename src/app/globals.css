@@ -424,6 +424,16 @@ html[data-mode="xray"] .site-footer { border-top-color: rgba(208, 218, 232, 0.2)
 .xray-teardown-sheet, .xray-teardown-grid { position: absolute; inset: 0; animation: xrayTeardownCover 400ms var(--ease-out) backwards; }
 .xray-teardown-sheet { background: var(--paper); }
 @keyframes xrayTeardownCover { from { opacity: 0; } }
+/* The sheet clears as box 01 opens, so the particles behind it show; the grid stays until the stage arrives. */
+.xray-teardown:is([data-phase="separate"], [data-phase="hold"], [data-phase="close"], [data-phase="arrive"]) .xray-teardown-sheet { opacity: 0; transition: opacity 600ms var(--ease-out); }
+.xray-teardown[data-phase="arrive"] .xray-teardown-grid { opacity: 0; transition: opacity 500ms var(--ease-out); }
+.xray-teardown-names { margin: 0; padding: 0; list-style: none; }
+.xray-teardown-name { position: absolute; width: 0; height: 0; font: italic 18px var(--serif); opacity: 0; transition: opacity 400ms var(--ease-out); }
+.xray-teardown-name::before { content: ""; position: absolute; top: 0; left: 0; width: 56px; height: 1px; background: rgba(208, 218, 232, 0.4); }
+.xray-teardown-name span { position: absolute; top: -0.65em; left: 66px; line-height: 1.3; white-space: nowrap; }
+.xray-teardown-name[data-side="left"]::before { left: auto; right: 0; }
+.xray-teardown-name[data-side="left"] span { left: auto; right: 66px; }
+.xray-teardown[data-phase="hold"] .xray-teardown-name { opacity: 1; }
 html[data-teardown] .xray-emblem-underlay { opacity: 0; }
 
 /* A drawn plan becomes the table. Content is visible before enhancement. */

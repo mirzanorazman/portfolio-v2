@@ -5,7 +5,9 @@
  * - Vertex shader: cubic-eased morph (`aFromPosition` -> `position`), mid-morph radial
  *   XZ swirl scaled by `uSwirl * sin(uMorph * PI)`, entry condensation from
  *   `aScatterOffset` via `uCondense`, gentle per-particle breathing, and perspective-
- *   attenuated point sizing scaled by `uPixelRatio`.
+ *   attenuated point sizing scaled by `uPixelRatio`. For the teardown, `aApartOffset`
+ *   via `uApart` takes the specimen apart, `uGather` brings particles out of the
+ *   `uOrigin*` rectangle, and `uTrail` holds back the `aTrail` particles.
  * - Fragment shader: soft circular discs with dual X-Ray reveal masks — an ambient
  *   diagonal sweep (`uAmbientPhase`, `uAmbientMix`) and a damped rectangular cursor
  *   wireframe window (`uCursorNdc`, `uWindowHalfSize`, `uCursorMix`) — blending cool
@@ -15,6 +17,8 @@
 export const PARTICLE_VERTEX_SHADER = /* glsl */ `
   attribute vec3 aFromPosition;
   attribute vec3 aScatterOffset;
+  attribute vec3 aApartOffset;
+  attribute float aTrail;
   attribute float aWeight;
   attribute float aPhase;
 
@@ -22,9 +26,15 @@ export const PARTICLE_VERTEX_SHADER = /* glsl */ `
   uniform float uMorph;
   uniform float uSwirl;
   uniform float uCondense;
+  uniform float uApart;
+  uniform float uTrail;
+  uniform float uGather;
+  uniform vec2 uOriginCenter;
+  uniform vec2 uOriginHalf;
   uniform float uPixelRatio;
 
   varying vec2 vNdc;
+  varying float vAlpha;
   varying float vDepth;
   varying float vWeight;
   varying float vCondense;
@@ -60,6 +70,8 @@ export const PARTICLE_VERTEX_SHADER = /* glsl */ `
     pos.xz = rotateXZ(pos.xz, twistAngle);
     pos.y += swirlEnv * smoothstep(0.0, 0.05, uSwirl) * 0.08 * (0.4 + 0.6 * aWeight);
 
+    pos += aApartOffset * uApart;
+
     // Offset smoothly from scattered cloud at uCondense = 0 without snapping during morphs.
     float condense = clamp(uCondense, 0.0, 1.0);
     pos += aScatterOffset * (1.0 - condense);
@@ -71,6 +83,13 @@ export const PARTICLE_VERTEX_SHADER = /* glsl */ `
 
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mvPosition;
+
+    // Particles leave box 01 in clip space, so the box needs no 3D position.
+    float gather = clamp(uGather, 0.0, 1.0);
+    vec2 seed = vec2(fract(aPhase * 1.618034), fract(aPhase * 2.414214)) * 2.0 - 1.0;
+    vec2 originNdc = uOriginCenter + seed * uOriginHalf;
+    gl_Position.xy = mix(originNdc * gl_Position.w, gl_Position.xy, gather);
+    vAlpha = smoothstep(0.0, 0.25, gather) * mix(1.0, uTrail, aTrail);
 
     float viewDist = max(0.5, -mvPosition.z);
     float baseSize = mix(2.2, 4.3, aWeight);
@@ -97,6 +116,7 @@ export const PARTICLE_FRAGMENT_SHADER = /* glsl */ `
   varying float vDepth;
   varying float vWeight;
   varying float vCondense;
+  varying float vAlpha;
 
   void main() {
     vec2 centered = gl_PointCoord - vec2(0.5);
@@ -131,7 +151,7 @@ export const PARTICLE_FRAGMENT_SHADER = /* glsl */ `
     float baseAlpha = mix(0.42, 0.86, vWeight) * mix(1.0, 0.58, vDepth);
     float revealBoost = 1.0 + 0.30 * reveal;
     float condenseAlpha = mix(0.55, 1.0, vCondense);
-    float alpha = disc * clamp(baseAlpha * revealBoost * condenseAlpha, 0.0, 0.98);
+    float alpha = disc * clamp(baseAlpha * revealBoost * condenseAlpha, 0.0, 0.98) * vAlpha;
 
     if (alpha < 0.004) discard;
     gl_FragColor = vec4(finalColor, alpha);

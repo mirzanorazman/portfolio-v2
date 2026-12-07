@@ -18,6 +18,7 @@ import {
   hasSeenTeardown,
   rememberTeardown,
   supportsWebGL,
+  type TeardownLabel,
   type ViewportRect,
 } from "@/components/xray/teardown";
 import { TeardownOverlay } from "@/components/xray/teardown-overlay";
@@ -59,6 +60,7 @@ export type WorkshopModeContextValue = {
   veilPhase: VeilPhase;
   teardown: TeardownState | null;
   reportStageCanvas: (kind: "canvas" | "fallback") => void;
+  reportStageLabels: (labels: TeardownLabel[]) => void;
 };
 
 type ControlOrigin = "masthead" | "footer";
@@ -137,6 +139,7 @@ export function WorkshopShell({
     start: startTeardown,
     cancel: cancelTeardown,
     reportCanvas,
+    reportLabels,
   } = useTeardown({ onSwap: swapToXRay, loadCanvas: loadXRayStageChunk });
   const teardownPhase = teardown?.phase ?? null;
   const teardownPlaying = teardown !== null;
@@ -313,8 +316,9 @@ export function WorkshopShell({
       veilPhase,
       teardown,
       reportStageCanvas: reportCanvas,
+      reportStageLabels: reportLabels,
     }),
-    [mode, veilPhase, teardownPlaying, enterXRay, exitXRay, teardown, reportCanvas],
+    [mode, veilPhase, teardownPlaying, enterXRay, exitXRay, teardown, reportCanvas, reportLabels],
   );
 
   return (

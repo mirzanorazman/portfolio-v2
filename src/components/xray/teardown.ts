@@ -2,6 +2,7 @@
  * Numbers and geometry for the first entry into X-Ray, the teardown.
  * No React and no `three`: this ships with the first page load.
  */
+import type { SpecimenPieceId } from "./specimens";
 
 export const TEARDOWN_TIMING = {
   coverMs: 400,
@@ -24,6 +25,18 @@ export type TeardownPhase = "cover" | "draw" | "wait" | "separate" | "hold" | "c
 
 export type ViewportRect = { x: number; y: number; width: number; height: number };
 export type Viewport = { width: number; height: number };
+
+/** What the canvas needs to play its part. `openedAt` is null until the boxes separate. */
+export type TeardownDrive = { openedAt: number | null; origin: ViewportRect | null };
+
+/** A piece's name and where it sits on screen while apart (viewport pixels). */
+export type TeardownLabel = {
+  id: SpecimenPieceId;
+  name: string;
+  side: "left" | "right";
+  x: number;
+  y: number;
+};
 
 export type PlanBox = ViewportRect & {
   id: TeardownCardId;

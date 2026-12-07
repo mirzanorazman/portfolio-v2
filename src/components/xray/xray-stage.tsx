@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -76,7 +77,7 @@ function getHiddenServerSnapshot(): boolean {
  * and accessible specimen switcher.
  */
 export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
-  const { veilPhase, teardown, reportStageCanvas } = useWorkshopMode();
+  const { veilPhase, teardown, reportStageCanvas, reportStageLabels } = useWorkshopMode();
   const stageRef = useRef<HTMLElement>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const cycleElapsedMsRef = useRef(0);
@@ -125,6 +126,14 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
     inView &&
     !readingHold &&
     !underTeardown;
+  // The canvas holds the teardown's pose, so no orbit, until the stage has arrived.
+  const teardownPlaying = teardown !== null;
+  const openedAt = teardown?.openedAt ?? null;
+  const origin = teardown?.origin ?? null;
+  const teardownDrive = useMemo(
+    () => (teardownPlaying ? { openedAt, origin } : null),
+    [teardownPlaying, openedAt, origin],
+  );
 
   useEffect(() => {
     const el = stageRef.current;
@@ -330,6 +339,8 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
               reducedMotion={reducedMotion}
               paused={paused}
               holdCondense={veilPhase === "covering"}
+              teardown={teardownDrive}
+              onTeardownLabels={reportStageLabels}
               onReady={handleCanvasReady}
             />
           )}

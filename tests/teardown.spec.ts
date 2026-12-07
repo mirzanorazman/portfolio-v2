@@ -76,8 +76,14 @@ const readPhases = (page: Page) =>
 const phaseNames = async (page: Page) =>
   (await readPhases(page)).map((entry) => entry.phase).filter((phase) => phase !== "wait");
 
+// Reads the log, so a short beat is never missed between two looks at the page.
 const reach = (page: Page, phase: string) =>
-  expect(html(page)).toHaveAttribute("data-teardown", phase, { timeout: 12_000 });
+  expect
+    .poll(async () => (await readPhases(page)).some((entry) => entry.phase === phase), {
+      timeout: 12_000,
+      intervals: [50],
+    })
+    .toBe(true);
 
 const ended = (page: Page) =>
   expect.poll(async () => (await readPhases(page)).at(-1)?.phase, { timeout: 12_000 }).toBeNull();
@@ -373,5 +379,125 @@ test.describe("ways out", () => {
     await enterFromFooter(page);
     await reach(page, "hold");
     expect(await page.evaluate(() => window.scrollY)).toBeLessThan(10);
+  });
+});
+
+type Uniforms = {
+  current: Record<string, number>;
+  snapshots: Record<string, Record<string, number>>;
+  uploads: Array<{ name: string; value: unknown; phase: string }>;
+};
+
+// three.js uploads a uniform only when it changes, so keep each current value,
+// and a copy of them all each time the teardown changes phase.
+async function spyUniforms(page: Page) {
+  await page.addInitScript(() => {
+    const watched = ["uGather", "uApart", "uTrail", "uAmbientMix", "modelViewMatrix"];
+    const current: Record<string, unknown> = {};
+    const snapshots: Record<string, Record<string, unknown>> = {};
+    const uploads: Array<{ name: string; value: unknown; phase: string }> = [];
+    const names = new WeakMap<WebGLUniformLocation, string>();
+    const record = (location: WebGLUniformLocation | null, value: unknown) => {
+      const name = location ? names.get(location) : undefined;
+      if (!name || !watched.includes(name)) return;
+      current[name] = value;
+      uploads.push({ name, value, phase: document.documentElement.dataset.teardown ?? "" });
+    };
+
+    const proto = WebGL2RenderingContext.prototype;
+    const getUniformLocation = proto.getUniformLocation;
+    proto.getUniformLocation = function (program, name) {
+      const location = getUniformLocation.call(this, program, name);
+      if (location) names.set(location, name);
+      return location;
+    };
+    const uniform1f = proto.uniform1f;
+    proto.uniform1f = function (location, value) {
+      record(location, value);
+      uniform1f.call(this, location, value);
+    };
+    const uniformMatrix4fv = proto.uniformMatrix4fv;
+    proto.uniformMatrix4fv = function (location, transpose, value) {
+      record(location, Array.from(value as Float32Array));
+      uniformMatrix4fv.call(this, location, transpose, value);
+    };
+
+    new MutationObserver(() => {
+      const phase = document.documentElement?.dataset.teardown;
+      if (phase) snapshots[phase] = { ...current };
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-teardown"] });
+    Object.assign(window, { uniformSpy: { current, snapshots, uploads } });
+  });
+}
+
+const readUniforms = (page: Page) =>
+  page.evaluate(() => (window as unknown as { uniformSpy: Uniforms }).uniformSpy);
+
+const PIECE_NAMES = [
+  "the cork", "a band of tape", "sixteen feathers", "two rows of stitching", "the crown",
+];
+
+test.describe("the shuttlecock", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await recordPhases(page);
+    await spyUniforms(page);
+  });
+
+  test("opens apart, holds still, and closes into itself", async ({ page }) => {
+    await enterFromMasthead(page);
+    await ended(page);
+
+    // "close" begins where "hold" ends.
+    const { snapshots, uploads } = await readUniforms(page);
+    expect(snapshots.close.uGather).toBe(1);
+    expect(snapshots.close.uApart).toBeGreaterThan(0.95); // a late timer may catch the first frames of closing
+    expect(snapshots.close.uTrail).toBeLessThan(0.05);
+    expect(snapshots.close.uAmbientMix).toBe(0);
+    // No orbit: the camera's heading (its right vector) never turns while the teardown plays.
+    const headings = uploads
+      .filter((u) => u.name === "modelViewMatrix" && u.phase !== "")
+      .map((u) => u.value as number[])
+      .map((m) => `${m[0].toFixed(4)} ${m[8].toFixed(4)}`);
+    expect(new Set(headings).size).toBe(1);
+    await expect
+      .poll(async () => (await readUniforms(page)).current)
+      .toMatchObject({ uGather: 1, uApart: 0, uTrail: 1 });
+  });
+
+  test("has its five pieces named around it", async ({ page }) => {
+    await enterFromMasthead(page);
+    await reach(page, "hold");
+
+    const names = page.locator(".xray-teardown-name");
+    await expect(names).toHaveText(PIECE_NAMES);
+    await expect(names.first()).toHaveCSS("opacity", "1");
+    await expect(page.locator(".xray-teardown-names")).toHaveAttribute("aria-hidden", "true");
+
+    const canvas = (await page.locator(".xray-canvas-layer").boundingBox())!;
+    const placed = await names.evaluateAll((items) =>
+      items.map((item) => {
+        const anchor = item.getBoundingClientRect();
+        const text = item.querySelector("span")!.getBoundingClientRect();
+        return { x: anchor.x, y: anchor.y, left: text.left, right: text.right };
+      }),
+    );
+    for (const { x, y, left, right } of placed) {
+      expect(x).toBeGreaterThan(canvas.x);
+      expect(x).toBeLessThan(canvas.x + canvas.width);
+      expect(y).toBeGreaterThan(canvas.y);
+      expect(y).toBeLessThan(canvas.y + canvas.height);
+      expect(left).toBeGreaterThanOrEqual(0);
+      expect(right).toBeLessThanOrEqual(1280);
+    }
+  });
+
+  test("is left closed by a skip", async ({ page }) => {
+    await enterFromMasthead(page);
+    await reach(page, "hold");
+    await page.keyboard.press("Escape");
+    await expect
+      .poll(async () => (await readUniforms(page)).current)
+      .toMatchObject({ uGather: 1, uApart: 0, uTrail: 1 });
   });
 });

@@ -17,9 +17,11 @@ import {
   STAGE_FOV,
   STAGE_PITCH,
   STAGE_YAW,
+  TEARDOWN_APART_CAMERA_SCALE,
   stageCamera,
   stageCameraPosition,
 } from "./stage-camera";
+import { teardownPose, type TeardownDrive, type TeardownLabel } from "./teardown";
 import { XRayEmblem } from "./xray-emblem";
 
 export type XRayCanvasProps = {
@@ -27,6 +29,9 @@ export type XRayCanvasProps = {
   reducedMotion: boolean;
   paused: boolean;
   holdCondense?: boolean;
+  /** Set while the first entry's teardown plays. */
+  teardown?: TeardownDrive | null;
+  onTeardownLabels?: (labels: TeardownLabel[]) => void;
   onReady?: (kind: "canvas" | "fallback") => void;
 };
 
@@ -51,6 +56,7 @@ type CanvasController = {
   setReducedMotion: (reduced: boolean) => void;
   setPaused: (paused: boolean) => void;
   setCondenseHeld: (held: boolean) => void;
+  setTeardown: (drive: TeardownDrive | null) => void;
 };
 
 const BASE_COOL_COLOR = new THREE.Vector3(202 / 255, 211 / 255, 223 / 255);
@@ -180,6 +186,8 @@ export default function XRayCanvas({
   reducedMotion,
   paused,
   holdCondense = false,
+  teardown = null,
+  onTeardownLabels,
   onReady,
 }: XRayCanvasProps): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -190,6 +198,8 @@ export default function XRayCanvas({
   const reducedMotionRef = useRef(reducedMotion);
   const pausedRef = useRef(paused);
   const holdCondenseRef = useRef(holdCondense);
+  const teardownRef = useRef(teardown);
+  const onTeardownLabelsRef = useRef(onTeardownLabels);
   const onReadyRef = useRef(onReady);
 
   const [webglFallback, setWebglFallback] = useState(false);
@@ -241,6 +251,7 @@ export default function XRayCanvas({
     let currentSpecimen = getCachedSpecimen(currentProjectId);
     let reducedState = reducedMotionRef.current;
     let pausedState = pausedRef.current;
+    let drive = teardownRef.current;
 
     const scatter = getSharedScatterBuffers();
     const initialAccentRgb = currentSpecimen.data.accent.rgb;
@@ -256,7 +267,12 @@ export default function XRayCanvas({
       uTime: { value: 0 },
       uMorph: { value: 1 },
       uSwirl: { value: 0 },
-      uCondense: { value: reducedState ? 1 : 0 },
+      uCondense: { value: reducedState || drive ? 1 : 0 },
+      uApart: { value: drive ? 1 : 0 },
+      uTrail: { value: drive ? 0 : 1 },
+      uGather: { value: drive ? 0 : 1 },
+      uOriginCenter: { value: new THREE.Vector2(0, 0) },
+      uOriginHalf: { value: new THREE.Vector2(0, 0) },
       uPixelRatio: { value: dpr },
       uAccentColor: { value: currentAccent },
       uBaseColor: { value: BASE_COOL_COLOR.clone() },
@@ -312,6 +328,16 @@ export default function XRayCanvas({
       nextGeo.setAttribute("position", posAttr);
       nextGeo.setAttribute("aFromPosition", fromAttr);
       nextGeo.setAttribute("aScatterOffset", scatterAttr);
+      // Only the teardown moves these, so a later morph can leave them as they are.
+      const pieces = currentSpecimen.data.teardown;
+      nextGeo.setAttribute(
+        "aApartOffset",
+        new THREE.BufferAttribute(pieces?.apartOffsets ?? new Float32Array(PARTICLE_COUNT * 3), 3),
+      );
+      nextGeo.setAttribute(
+        "aTrail",
+        new THREE.BufferAttribute(pieces?.trail ?? new Float32Array(PARTICLE_COUNT), 1),
+      );
       nextGeo.setAttribute("aWeight", wtAttr);
       nextGeo.setAttribute("aPhase", phAttr);
 
@@ -370,7 +396,7 @@ export default function XRayCanvas({
     let motionTimeSec = 0;
     let ambientCycleMs = MOTION_PROFILE.ambientSweepPeriodMs * 0.11;
 
-    let condenseActive = !reducedState;
+    let condenseActive = !reducedState && !drive;
     let condenseElapsedMs = 0;
     let condenseHeld = holdCondenseRef.current;
 
@@ -388,8 +414,10 @@ export default function XRayCanvas({
 
     const updateCameraTransform = (): void => {
       const morphBreath = morphActive ? 1 + 0.06 * Math.sin(Math.PI * morphProgress) : 1;
+      // Further back while the specimen is apart, so every piece stays in frame.
+      const apartScale = drive ? 1 + (TEARDOWN_APART_CAMERA_SCALE - 1) * uniforms.uApart.value : 1;
       camera.position.set(
-        ...stageCameraPosition(cameraDistance * morphBreath, cameraTargetY, yaw, pitch),
+        ...stageCameraPosition(cameraDistance * morphBreath * apartScale, cameraTargetY, yaw, pitch),
       );
       camera.lookAt(0, cameraTargetY, 0);
     };
@@ -415,6 +443,63 @@ export default function XRayCanvas({
       box.style.transform = `translate3d(${(cursorX - half).toFixed(2)}px, ${(cursorY - half).toFixed(2)}px, 0)`;
     };
 
+    const updateTeardownOrigin = (): void => {
+      const origin = drive?.origin;
+      const rect = container.getBoundingClientRect();
+      if (!origin || rect.width <= 0 || rect.height <= 0) return;
+      uniforms.uOriginCenter.value.set(
+        ((origin.x + origin.width / 2 - rect.left) / rect.width) * 2 - 1,
+        1 - ((origin.y + origin.height / 2 - rect.top) / rect.height) * 2,
+      );
+      uniforms.uOriginHalf.value.set(origin.width / rect.width, origin.height / rect.height);
+    };
+
+    // No orbit, sweep, cursor window or moving parts: only the teardown's pose.
+    const applyTeardownPose = (): void => {
+      if (!drive) return;
+      const pose =
+        drive.openedAt === null
+          ? { gather: 0, apart: 1, trail: 0 }
+          : teardownPose(performance.now() - drive.openedAt);
+      const hasPieces = currentSpecimen.data.teardown !== undefined;
+      uniforms.uGather.value = pose.gather;
+      uniforms.uApart.value = hasPieces ? pose.apart : 0;
+      uniforms.uTrail.value = pose.trail;
+      // A specimen without pieces gathers the ordinary way as box 01 opens.
+      uniforms.uCondense.value = hasPieces ? 1 : pose.gather;
+      uniforms.uAmbientMix.value = 0;
+      uniforms.uCursorMix.value = 0;
+    };
+
+    const reportTeardownLabels = (): void => {
+      const pieces = currentSpecimen.data.teardown;
+      const rect = container.getBoundingClientRect();
+      if (!pieces) return;
+      const apartCamera = camera.clone();
+      apartCamera.position.set(
+        ...stageCameraPosition(
+          cameraDistance * TEARDOWN_APART_CAMERA_SCALE,
+          cameraTargetY,
+          STAGE_YAW,
+          STAGE_PITCH,
+        ),
+      );
+      apartCamera.lookAt(0, cameraTargetY, 0);
+      apartCamera.updateMatrixWorld();
+      onTeardownLabelsRef.current?.(
+        pieces.labels.map(({ id, name, side, anchor }) => {
+          const point = new THREE.Vector3(...anchor).project(apartCamera);
+          return {
+            id,
+            name,
+            side,
+            x: rect.left + ((point.x + 1) / 2) * rect.width,
+            y: rect.top + ((1 - point.y) / 2) * rect.height,
+          };
+        }),
+      );
+    };
+
     const renderFrame = (): void => {
       if (disposed || contextLost) return;
       updateCameraTransform();
@@ -432,7 +517,7 @@ export default function XRayCanvas({
       if (disposed || contextLost || document.hidden || !inView || reducedState) {
         return false;
       }
-      if (!pausedState) return true;
+      if (drive || !pausedState) return true;
 
       const hasCursorMotion =
         Math.abs(cursorMix - targetCursorMix) > 0.002 ||
@@ -486,6 +571,13 @@ export default function XRayCanvas({
       const dtSec = Math.min(0.05, Math.max(0.0005, (nowMs - lastFrameMs) / 1000));
       const dtMs = dtSec * 1000;
       lastFrameMs = nowMs;
+
+      if (drive) {
+        applyTeardownPose();
+        renderFrame();
+        if (shouldKeepRunning()) rafId = window.requestAnimationFrame(tick);
+        return;
+      }
 
       if (condenseActive && !condenseHeld) {
         condenseElapsedMs += dtMs;
@@ -583,6 +675,8 @@ export default function XRayCanvas({
       }
 
       syncCursorOverlayAndUniforms();
+      updateTeardownOrigin();
+      applyTeardownPose();
       renderFrame();
     };
 
@@ -775,6 +869,7 @@ export default function XRayCanvas({
       const box = cursorBoxRef.current;
       if (box) box.style.opacity = "0";
       setWebglFallback(true);
+      onReadyRef.current?.("fallback");
     };
 
     const onContextRestored = (): void => {
@@ -913,6 +1008,33 @@ export default function XRayCanvas({
         }
       },
 
+      setTeardown: (next: TeardownDrive | null) => {
+        if (disposed) return;
+        const wasDriven = drive !== null;
+        const opened = next !== null && next.openedAt !== null && next.openedAt !== drive?.openedAt;
+        drive = next;
+
+        if (next) {
+          condenseActive = false;
+          updateTeardownOrigin();
+          applyTeardownPose();
+          if (opened) reportTeardownLabels();
+        } else if (wasDriven) {
+          // Finished or skipped: closed, gathered, and starting to orbit from rest.
+          uniforms.uGather.value = 1;
+          uniforms.uApart.value = 0;
+          uniforms.uTrail.value = 1;
+          uniforms.uCondense.value = 1;
+          velYaw = 0;
+          velPitch = 0;
+          syncCursorOverlayAndUniforms();
+        } else {
+          return;
+        }
+        renderFrame();
+        ensureRunning();
+      },
+
       setCondenseHeld: (held: boolean) => {
         if (disposed || held === condenseHeld) return;
         condenseHeld = held;
@@ -984,6 +1106,15 @@ export default function XRayCanvas({
     holdCondenseRef.current = holdCondense;
     controllerRef.current?.setCondenseHeld(holdCondense);
   }, [holdCondense]);
+
+  useEffect(() => {
+    onTeardownLabelsRef.current = onTeardownLabels;
+  }, [onTeardownLabels]);
+
+  useEffect(() => {
+    teardownRef.current = teardown;
+    controllerRef.current?.setTeardown(teardown);
+  }, [teardown]);
 
   useEffect(() => {
     onReadyRef.current = onReady;
