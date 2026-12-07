@@ -408,12 +408,9 @@ html[data-mode="xray"] .about-section h2 em { color: #aeb7c2; }
 html[data-mode="xray"] .about-copy p { color: #b4bcc5; }
 html[data-mode="xray"] .site-footer { border-top-color: rgba(208, 218, 232, 0.2); }
 
-.xray-veil { position: fixed; inset: 0; z-index: 40; overflow: hidden; background: #0b0c0e; opacity: 0; pointer-events: none; transition: opacity var(--xray-veil-half, 225ms) var(--ease-out); }
-.xray-veil-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(208, 218, 232, 0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(208, 218, 232, 0.045) 1px, transparent 1px); background-size: 32px 32px; transform: scale(1.02); transition: transform var(--xray-veil-half, 225ms) var(--ease-out); }
-.xray-veil[data-active="true"][data-phase="covering"] { opacity: 1; pointer-events: auto; }
-.xray-veil[data-active="true"][data-phase="covering"] .xray-veil-grid { transform: scale(1); }
-.xray-veil[data-active="true"][data-phase="revealing"] { opacity: 0; pointer-events: none; }
-.xray-veil[data-active="true"][data-phase="revealing"] .xray-veil-grid { transform: scale(1); }
+.xray-veil { position: fixed; inset: 0; z-index: 40; overflow: hidden; background: #0b0c0e; opacity: 0; pointer-events: none; transition: opacity var(--xray-veil-reveal, 400ms) ease; }
+.xray-veil-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(208, 218, 232, 0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(208, 218, 232, 0.045) 1px, transparent 1px); background-size: 32px 32px; }
+.xray-veil[data-phase="covering"] { opacity: 1; pointer-events: auto; transition: opacity var(--xray-veil-cover, 200ms) var(--ease-out); }
 
 /* A drawn plan becomes the table. Content is visible before enhancement. */
 .entrance-stage[hidden] { display: none; }

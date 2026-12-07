@@ -34,10 +34,11 @@ export type WorkshopModeContextValue = {
   isTransitioning: boolean;
   enterXRay: () => void;
   exitXRay: () => void;
+  veilPhase: VeilPhase;
 };
 
 type ControlOrigin = "masthead" | "footer";
-type VeilPhase = "idle" | "covering" | "revealing";
+export type VeilPhase = "idle" | "covering" | "revealing";
 type PendingScroll =
   | { kind: "top" }
   | { kind: "anchor"; notebookTopBefore: number };
@@ -80,6 +81,8 @@ export function WorkshopShell({
   const modeRef = useRef<WorkshopMode>("editorial");
   const veilPhaseRef = useRef<VeilPhase>("idle");
   const timersRef = useRef<number[]>([]);
+  const rafsRef = useRef<number[]>([]);
+  const pendingRevealRef = useRef(false);
   const pendingEntryFocusRef = useRef(false);
   const pendingExitFocusRef = useRef<ControlOrigin | null>(null);
   const pendingScrollRef = useRef<PendingScroll | null>(null);
@@ -92,6 +95,11 @@ export function WorkshopShell({
       window.clearTimeout(timer);
     }
     timersRef.current = [];
+    for (const raf of rafsRef.current) {
+      window.cancelAnimationFrame(raf);
+    }
+    rafsRef.current = [];
+    pendingRevealRef.current = false;
   }, []);
 
   const enterXRay = useCallback(() => {
@@ -111,26 +119,17 @@ export function WorkshopShell({
       return;
     }
 
-    const totalMs = MOTION_PROFILE.veilEnterMs;
-    const midpointMs = Math.round(totalMs / 2);
-
     veilPhaseRef.current = "covering";
     setVeilPhase("covering");
 
     const swapTimer = window.setTimeout(() => {
       modeRef.current = "xray";
-      veilPhaseRef.current = "revealing";
+      pendingRevealRef.current = true;
       setMode("xray");
-      setVeilPhase("revealing");
       window.scrollTo({ top: 0, behavior: "instant" });
-    }, midpointMs);
+    }, MOTION_PROFILE.veilCoverMs);
 
-    const settleTimer = window.setTimeout(() => {
-      veilPhaseRef.current = "idle";
-      setVeilPhase("idle");
-    }, totalMs);
-
-    timersRef.current = [swapTimer, settleTimer];
+    timersRef.current = [swapTimer];
   }, [clearTimers]);
 
   const exitXRayFrom = useCallback((origin?: ControlOrigin) => {
@@ -176,6 +175,7 @@ export function WorkshopShell({
   }, [mode]);
 
   useLayoutEffect(() => {
+    document.documentElement.dataset.veilPhase = veilPhase;
     veilPhaseRef.current = veilPhase;
 
     if (mode === "xray" && veilPhase === "idle" && pendingEntryFocusRef.current) {
@@ -224,9 +224,35 @@ export function WorkshopShell({
   }, [mode, veilPhase]);
 
   useEffect(() => {
+    if (mode !== "xray" || !pendingRevealRef.current) return;
+    pendingRevealRef.current = false;
+
+    let started = false;
+    const startReveal = () => {
+      if (started) return;
+      started = true;
+      veilPhaseRef.current = "revealing";
+      setVeilPhase("revealing");
+      const settleTimer = window.setTimeout(() => {
+        veilPhaseRef.current = "idle";
+        setVeilPhase("idle");
+      }, MOTION_PROFILE.veilRevealMs);
+      timersRef.current.push(settleTimer);
+    };
+
+    const outerRaf = window.requestAnimationFrame(() => {
+      rafsRef.current.push(window.requestAnimationFrame(startReveal));
+    });
+    rafsRef.current.push(outerRaf);
+    // Safety net: throttled or backgrounded tabs may delay rAF; never strand the veil.
+    timersRef.current.push(window.setTimeout(startReveal, 250));
+  }, [mode]);
+
+  useEffect(() => {
     return () => {
       clearTimers();
       document.documentElement.dataset.mode = "editorial";
+      delete document.documentElement.dataset.veilPhase;
     };
   }, [clearTimers]);
 
@@ -236,11 +262,10 @@ export function WorkshopShell({
       isTransitioning: veilPhase !== "idle",
       enterXRay,
       exitXRay,
+      veilPhase,
     }),
     [mode, veilPhase, enterXRay, exitXRay],
   );
-
-  const veilHalfMs = Math.round(MOTION_PROFILE.veilEnterMs / 2);
 
   return (
     <WorkshopModeContext.Provider value={contextValue}>
@@ -350,7 +375,10 @@ export function WorkshopShell({
         data-active={veilPhase === "idle" ? "false" : "true"}
         data-phase={veilPhase}
         aria-hidden="true"
-        style={{ "--xray-veil-half": `${veilHalfMs}ms` } as React.CSSProperties}
+        style={{
+          "--xray-veil-cover": `${MOTION_PROFILE.veilCoverMs}ms`,
+          "--xray-veil-reveal": `${MOTION_PROFILE.veilRevealMs}ms`,
+        } as React.CSSProperties}
       >
         <div className="xray-veil-grid" />
       </div>

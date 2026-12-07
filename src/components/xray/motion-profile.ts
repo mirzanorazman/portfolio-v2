@@ -9,7 +9,7 @@
  * - `ambientSweepPeriodMs` (8000 ms): ambient idle `uSweep` pulse interval (`8s`, `2.4s` cosine sweep; Scene 01 `uScan` half-period `6000 ms`)
  *
  * Spec-pinned UI timings:
- * - `cursorLerp` (0.14), `veilEnterMs` (450), `exitFadeMs` (250), `particleCondenseMs` (700), `scrambleDurationMs` (220)
+ * - `cursorLerp` (0.14), `veilCoverMs` (200), `veilRevealMs` (400), `veilEnterMs` (600 total), `exitFadeMs` (250), `particleCondenseMs` (700), `scrambleDurationMs` (220)
  */
 export type MotionProfile = {
   morphDurationMs: number;
@@ -18,6 +18,8 @@ export type MotionProfile = {
   cycleDurationMs: number;
   ambientSweepPeriodMs: number;
   cursorLerp: number;
+  veilCoverMs: number;
+  veilRevealMs: number;
   veilEnterMs: number;
   exitFadeMs: number;
   particleCondenseMs: number;
@@ -31,7 +33,9 @@ export const MOTION_PROFILE: MotionProfile = {
   cycleDurationMs: 9000,
   ambientSweepPeriodMs: 8000,
   cursorLerp: 0.14,
-  veilEnterMs: 450,
+  veilCoverMs: 200,
+  veilRevealMs: 400,
+  veilEnterMs: 600, // veilCoverMs + veilRevealMs; tests fast-forward by this
   exitFadeMs: 250,
   particleCondenseMs: 700,
   scrambleDurationMs: 220,
