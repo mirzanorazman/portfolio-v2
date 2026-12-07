@@ -636,3 +636,52 @@ test("a cold canvas chunk fades the placeholder emblem out instead of cutting it
   await expect(page.locator("html")).toHaveAttribute("data-emblem-fade-seconds", "0.25");
   await expect(emblem).toBeHidden();
 });
+
+test("the particle gather waits for the veil to start lifting", async ({ page }) => {
+  // Record every uCondense value sent to the GPU, with the veil phase at that moment.
+  await page.addInitScript(() => {
+    const log: Array<{ value: number; phase: string; atMs: number }> = [];
+    const names = new WeakMap<WebGLUniformLocation, string>();
+    const proto = WebGL2RenderingContext.prototype;
+    const getUniformLocation = proto.getUniformLocation;
+    const uniform1f = proto.uniform1f;
+    proto.getUniformLocation = function (program, name) {
+      const location = getUniformLocation.call(this, program, name);
+      if (location) names.set(location, name);
+      return location;
+    };
+    proto.uniform1f = function (location, value) {
+      if (location && names.get(location) === "uCondense") {
+        log.push({ value, phase: document.documentElement.dataset.veilPhase ?? "", atMs: performance.now() });
+      }
+      uniform1f.call(this, location, value);
+    };
+    Object.assign(window, { condenseLog: log });
+  });
+  const readLog = () =>
+    page.evaluate(
+      () => (window as unknown as { condenseLog: Array<{ value: number; phase: string; atMs: number }> }).condenseLog,
+    );
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await settleInitialEntrance(page);
+
+  // The second entry reuses the loaded chunk, so the canvas mounts behind the veil.
+  await page.locator(".masthead-note").hover();
+  await enterMasthead(page).click();
+  await expect.poll(async () => (await readLog()).at(-1)?.value).toBe(1);
+  await exitMasthead(page).click();
+  const firstEntryLength = (await readLog()).length;
+
+  await page.locator(".masthead-note").hover();
+  await enterMasthead(page).click();
+  await expect.poll(async () => (await readLog()).slice(firstEntryLength).at(-1)?.value).toBe(1);
+
+  const gather = (await readLog()).slice(firstEntryLength);
+  expect(gather[0]).toMatchObject({ value: 0, phase: "covering" });
+  expect(gather.filter((frame) => frame.phase === "covering" && frame.value > 0)).toEqual([]);
+
+  const firstMove = gather.find((frame) => frame.value > 0)!;
+  expect(gather.at(-1)!.atMs - firstMove.atMs).toBeGreaterThan(500);
+});

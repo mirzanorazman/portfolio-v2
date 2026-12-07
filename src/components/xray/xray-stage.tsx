@@ -11,6 +11,7 @@ import {
 import type { Project } from "@/content/workshop";
 import { MOTION_PROFILE } from "./motion-profile";
 import { getSpecimenAccent } from "./specimens";
+import { useWorkshopMode } from "./workshop-mode";
 import { XRayEmblem } from "./xray-emblem";
 
 export type XRayStageProps = {
@@ -75,6 +76,7 @@ function getHiddenServerSnapshot(): boolean {
  * and accessible specimen switcher.
  */
 export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
+  const { veilPhase } = useWorkshopMode();
   const stageRef = useRef<HTMLElement>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const cycleElapsedMsRef = useRef(0);
@@ -310,6 +312,7 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
             activeProjectId={activeProject.id}
             reducedMotion={reducedMotion}
             paused={paused}
+            holdCondense={veilPhase === "covering"}
             onReady={setCanvasReady}
           />
         </div>

@@ -19,6 +19,7 @@ export type XRayCanvasProps = {
   activeProjectId: string;
   reducedMotion: boolean;
   paused: boolean;
+  holdCondense?: boolean;
   onReady?: (kind: "canvas" | "fallback") => void;
 };
 
@@ -42,6 +43,7 @@ type CanvasController = {
   setProject: (projectId: string) => void;
   setReducedMotion: (reduced: boolean) => void;
   setPaused: (paused: boolean) => void;
+  setCondenseHeld: (held: boolean) => void;
 };
 
 const BASE_COOL_COLOR = new THREE.Vector3(202 / 255, 211 / 255, 223 / 255);
@@ -143,8 +145,8 @@ function getSharedScatterBuffers(): SharedScatterBuffers {
     const radius = 0.42 + Math.pow(nextRand(), 0.72) * 1.18;
 
     const idx = i * 3;
-    scatterOffsets[idx] = radius * sinPhi * Math.cos(theta);
-    scatterOffsets[idx + 1] = radius * cosPhi * 0.78;
+    scatterOffsets[idx] = radius * sinPhi * Math.cos(theta) * 1.45;
+    scatterOffsets[idx + 1] = radius * cosPhi * 0.6;
     scatterOffsets[idx + 2] = radius * sinPhi * Math.sin(theta);
 
     phases[i] = nextRand() * twoPi;
@@ -173,6 +175,7 @@ export default function XRayCanvas({
   activeProjectId,
   reducedMotion,
   paused,
+  holdCondense = false,
   onReady,
 }: XRayCanvasProps): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -182,6 +185,7 @@ export default function XRayCanvas({
   const activeProjectIdRef = useRef(activeProjectId);
   const reducedMotionRef = useRef(reducedMotion);
   const pausedRef = useRef(paused);
+  const holdCondenseRef = useRef(holdCondense);
   const onReadyRef = useRef(onReady);
 
   const [webglFallback, setWebglFallback] = useState(false);
@@ -364,6 +368,7 @@ export default function XRayCanvas({
 
     let condenseActive = !reducedState;
     let condenseElapsedMs = 0;
+    let condenseHeld = holdCondenseRef.current;
 
     let morphActive = false;
     let morphProgress = 1;
@@ -485,7 +490,7 @@ export default function XRayCanvas({
       const dtMs = dtSec * 1000;
       lastFrameMs = nowMs;
 
-      if (condenseActive) {
+      if (condenseActive && !condenseHeld) {
         condenseElapsedMs += dtMs;
         const p = clamp(condenseElapsedMs / MOTION_PROFILE.particleCondenseMs, 0, 1);
         uniforms.uCondense.value = 1 - Math.pow(1 - p, 3);
@@ -920,6 +925,15 @@ export default function XRayCanvas({
           ensureRunning();
         }
       },
+
+      setCondenseHeld: (held: boolean) => {
+        if (disposed || held === condenseHeld) return;
+        condenseHeld = held;
+        if (!held) {
+          lastFrameMs = performance.now();
+          ensureRunning();
+        }
+      },
     };
 
     // Initial render / RAF kickoff
@@ -978,6 +992,11 @@ export default function XRayCanvas({
     pausedRef.current = paused;
     controllerRef.current?.setPaused(paused);
   }, [paused]);
+
+  useEffect(() => {
+    holdCondenseRef.current = holdCondense;
+    controllerRef.current?.setCondenseHeld(holdCondense);
+  }, [holdCondense]);
 
   useEffect(() => {
     onReadyRef.current = onReady;
