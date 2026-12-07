@@ -32,6 +32,7 @@ type Handlers = {
 
 type Run = {
   state: TeardownState;
+  startedAt: number;
   swapped: boolean;
   chunkLoaded: boolean;
   canvasReady: boolean;
@@ -58,6 +59,25 @@ const SKIP_KEYS = new Set([
   "Tab", "Escape", "Enter", " ",
   "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End",
 ]);
+
+// A click this soon after the press, and counted as a repeat, is the entry double-click.
+const DOUBLE_CLICK_MS = 500;
+
+// The skip removes the overlay, so the rest of a double-click would land on
+// whatever it uncovers. Outlives the teardown; the next fresh click removes it.
+function swallowRestOfClickChain(): void {
+  const swallow = (event: MouseEvent) => {
+    if (event.detail > 1) {
+      event.preventDefault(); // on mousedown this also keeps focus on the stage heading
+      event.stopPropagation();
+    } else {
+      window.removeEventListener("mousedown", swallow, true);
+      window.removeEventListener("click", swallow, true);
+    }
+  };
+  window.addEventListener("mousedown", swallow, true);
+  window.addEventListener("click", swallow, true);
+}
 
 export function useTeardown(handlers: Handlers) {
   const [teardown, setTeardown] = useState<TeardownState | null>(null);
@@ -141,6 +161,7 @@ export function useTeardown(handlers: Handlers) {
       if (runRef.current) return;
       const run: Run = {
         state: { phase: "cover", mountCanvas: false, cards, openedAt: null, origin: null, labels: [] },
+        startedAt: performance.now(),
         swapped: false,
         chunkLoaded: false,
         canvasReady: false,
@@ -209,10 +230,12 @@ export function useTeardown(handlers: Handlers) {
     // Skip on click, not pointerdown: removing the overlay on the press would
     // let the release reach the page underneath.
     const onClick = (event: MouseEvent) => {
-      // The second click of a double-click on the entry button is not a skip.
-      if (event.detail > 1) return;
       event.preventDefault();
       event.stopPropagation();
+      // The rest of a double-click on the entry button is not a skip.
+      const sinceStart = performance.now() - (runRef.current?.startedAt ?? 0);
+      if (event.detail > 1 && sinceStart < DOUBLE_CLICK_MS) return;
+      if (event.detail > 0) swallowRestOfClickChain();
       finish();
     };
     const onKeyDown = (event: KeyboardEvent) => {

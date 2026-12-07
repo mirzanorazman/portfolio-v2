@@ -317,6 +317,37 @@ test.describe("ways out", () => {
     await expect(page.locator(".xray-cycle-toggle")).toHaveAttribute("aria-pressed", "false");
   });
 
+  for (const selector of [".xray-cycle-toggle", ".masthead-xray-exit", "[role='tab']:nth-child(2)"]) {
+    test(`a double-click that skips never reaches ${selector}`, async ({ page }) => {
+      await enterFromMasthead(page);
+      await reach(page, "hold");
+      const box = (await page.locator(selector).boundingBox())!;
+      await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+
+      await expectSkipped(page);
+      await expect(page.locator(".xray-cycle-toggle")).toHaveAttribute("aria-pressed", "false");
+      await expect(page.getByRole("tab", { selected: true })).toHaveAccessibleName("01 Versus");
+    });
+  }
+
+  test("the next single click after a skip works as usual", async ({ page }) => {
+    await enterFromMasthead(page);
+    await reach(page, "hold");
+    await page.mouse.click(200, 400);
+    await expectSkipped(page);
+    await page.locator(".xray-cycle-toggle").click();
+    await expect(page.locator(".xray-cycle-toggle")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("rapid repeated clicks still skip once the entry double-click is over", async ({ page }) => {
+    await enterFromMasthead(page);
+    await reach(page, "hold");
+    await page.mouse.move(200, 400);
+    await page.mouse.down({ clickCount: 3 }); // third click of a fast run
+    await page.mouse.up({ clickCount: 3 });
+    await expectSkipped(page);
+  });
+
   test("hiding the tab ends it", async ({ page }) => {
     await enterFromMasthead(page);
     await reach(page, "draw");
