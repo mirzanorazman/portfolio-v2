@@ -17,11 +17,30 @@ export type MotionMeta = {
   offset: Float32Array;
 };
 
+export type SpecimenPieceId = "cork" | "collar" | "feathers" | "stitching" | "crown";
+
+export type SpecimenPieceLabel = {
+  id: SpecimenPieceId;
+  name: string;
+  /** World position of the labelled point while the specimen is apart. */
+  anchor: readonly [number, number, number];
+  side: "left" | "right";
+};
+
+export type SpecimenTeardown = {
+  /** Three per particle, added to its position while apart. */
+  apartOffsets: Float32Array;
+  /** One per particle: 1 for the flight trail, which appears only as the pieces close. */
+  trail: Float32Array;
+  labels: readonly SpecimenPieceLabel[];
+};
+
 export type SpecimenGeometryData = {
   positions: Float32Array;
   weights: Float32Array;
   accent: SpecimenAccent;
   motion?: MotionMeta;
+  teardown?: SpecimenTeardown;
 };
 
 const PROJECT_ACCENTS: Record<ProjectId, SpecimenAccent> = {
@@ -628,6 +647,89 @@ function buildVersusShuttlecock(count: number, rng: () => number): SpecimenGeome
     positions: writer.positions,
     weights: writer.weights,
     accent: cloneAccent(PROJECT_ACCENTS.versus),
+    teardown: buildShuttlecockTeardown(writer.positions, transform, [
+      corkBudget,
+      collarBudget,
+      feathersBudget,
+      hoopsBudget,
+      crownBudget,
+      trailBudget,
+    ]),
+  };
+}
+
+const CORK_DROP = -0.5;
+const COLLAR_DROP = -0.28;
+const CROWN_LIFT = 0.5;
+const STITCHING_SPREAD = 0.85;
+
+// `budgets` is in write order: cork, collar, feathers, stitching, crown, trail.
+// Anything written after the trail is filler on the crown's circle.
+function buildShuttlecockTeardown(
+  positions: Float32Array,
+  transform: TransformFn,
+  budgets: readonly number[],
+): SpecimenTeardown {
+  const count = positions.length / 3;
+  const apartOffsets = new Float32Array(count * 3);
+  const trail = new Float32Array(count);
+
+  const axis = new Float32Array(3);
+  transform(0, 1, 0, axis, 0);
+
+  const ends: number[] = [];
+  budgets.reduce((end, budget) => {
+    ends.push(end + budget);
+    return end + budget;
+  }, 0);
+  const [corkEnd, collarEnd, feathersEnd, stitchingEnd, crownEnd, trailEnd] = ends;
+
+  for (let i = 0; i < count; i++) {
+    const at = i * 3;
+    let lift = 0;
+    let spread = 0;
+    if (i < corkEnd) lift = CORK_DROP;
+    else if (i < collarEnd) lift = COLLAR_DROP;
+    else if (i < feathersEnd) continue;
+    else if (i < stitchingEnd) spread = STITCHING_SPREAD;
+    else if (i < crownEnd || i >= trailEnd) lift = CROWN_LIFT;
+    else {
+      trail[i] = 1;
+      continue;
+    }
+
+    const along =
+      positions[at] * axis[0] + positions[at + 1] * axis[1] + positions[at + 2] * axis[2];
+    for (let k = 0; k < 3; k++) {
+      apartOffsets[at + k] = axis[k] * lift + (positions[at + k] - axis[k] * along) * spread;
+    }
+  }
+
+  // A point on each piece's outer edge, in shuttlecock-local coordinates.
+  const label = (
+    id: SpecimenPieceId,
+    name: string,
+    side: "left" | "right",
+    [x, y]: [number, number],
+    lift: number,
+    spread = 0,
+  ): SpecimenPieceLabel => {
+    const point = new Float32Array(3);
+    transform((side === "left" ? -x : x) * (1 + spread), y + lift, 0, point, 0);
+    return { id, name, side, anchor: [point[0], point[1], point[2]] };
+  };
+  const hoopRadius = 0.225 + 0.605 * Math.pow(0.64, 0.88);
+
+  return {
+    apartOffsets,
+    trail,
+    labels: [
+      label("cork", "the cork", "right", [0.2, -0.68], CORK_DROP),
+      label("collar", "a band of tape", "left", [0.244, -0.53], COLLAR_DROP),
+      label("feathers", "sixteen feathers", "right", [0.45, -0.07], 0),
+      label("stitching", "two rows of stitching", "left", [hoopRadius, -0.52 + 1.28 * 0.64], 0, STITCHING_SPREAD),
+      label("crown", "the crown", "right", [0.83, 0.74], CROWN_LIFT),
+    ],
   };
 }
 

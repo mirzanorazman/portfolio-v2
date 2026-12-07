@@ -13,6 +13,13 @@ import {
   type MotionChannel,
   type SpecimenGeometryData,
 } from "./specimens";
+import {
+  STAGE_FOV,
+  STAGE_PITCH,
+  STAGE_YAW,
+  stageCamera,
+  stageCameraPosition,
+} from "./stage-camera";
 import { XRayEmblem } from "./xray-emblem";
 
 export type XRayCanvasProps = {
@@ -47,11 +54,8 @@ type CanvasController = {
 };
 
 const BASE_COOL_COLOR = new THREE.Vector3(202 / 255, 211 / 255, 223 / 255);
-const DEFAULT_PITCH = 0.16;
-const DEFAULT_YAW = 0.38;
 const MIN_PITCH = -0.65;
 const MAX_PITCH = 0.72;
-const CAMERA_FOV = 38;
 const AMBIENT_SWEEP_FRACTION = 0.6;
 
 type CornerSpec = {
@@ -231,7 +235,7 @@ export default function XRayCanvas({
     renderer.setClearColor(0x000000, 0);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 50);
+    const camera = new THREE.PerspectiveCamera(STAGE_FOV, 1, 0.1, 50);
 
     let currentProjectId = activeProjectIdRef.current;
     let currentSpecimen = getCachedSpecimen(currentProjectId);
@@ -349,8 +353,8 @@ export default function XRayCanvas({
     let cameraDistance = 4.78;
     let cameraTargetY = -0.26;
 
-    let yaw = DEFAULT_YAW;
-    let pitch = DEFAULT_PITCH;
+    let yaw = STAGE_YAW;
+    let pitch = STAGE_PITCH;
     let velYaw = reducedState ? 0 : MOTION_PROFILE.idleOrbitRadPerSec;
     let velPitch = 0;
 
@@ -384,15 +388,8 @@ export default function XRayCanvas({
 
     const updateCameraTransform = (): void => {
       const morphBreath = morphActive ? 1 + 0.06 * Math.sin(Math.PI * morphProgress) : 1;
-      const dist = cameraDistance * morphBreath;
-      const cosPitch = Math.cos(pitch);
-      const sinPitch = Math.sin(pitch);
-      const sinYaw = Math.sin(yaw);
-      const cosYaw = Math.cos(yaw);
       camera.position.set(
-        dist * cosPitch * sinYaw,
-        cameraTargetY + dist * sinPitch + 0.08,
-        dist * cosPitch * cosYaw,
+        ...stageCameraPosition(cameraDistance * morphBreath, cameraTargetY, yaw, pitch),
       );
       camera.lookAt(0, cameraTargetY, 0);
     };
@@ -573,19 +570,9 @@ export default function XRayCanvas({
       const aspect = width / height;
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
-      const stackedLayout = window.matchMedia("(max-width: 800px)").matches || height < 420;
-      if (stackedLayout) {
-        cameraDistance =
-          aspect < 1
-            ? clamp(4.65 / Math.max(0.72, aspect), 4.65, 6.0)
-            : height < 320
-              ? 4.88
-              : 4.55;
-        cameraTargetY = 0.05;
-      } else {
-        cameraDistance = aspect < 1.5 ? clamp(4.78 * (1.5 / Math.max(1.15, aspect)), 4.78, 5.45) : 4.78;
-        cameraTargetY = -0.26;
-      }
+      const framing = stageCamera(width, height, window.matchMedia("(max-width: 800px)").matches);
+      cameraDistance = framing.distance;
+      cameraTargetY = framing.targetY;
 
       windowSizePx = computeWindowSizePx(width);
       uniforms.uWindowHalfSize.value.set(windowSizePx / width, windowSizePx / height);

@@ -1,5 +1,13 @@
 import { expect, test } from "@playwright/test";
 import {
+  STAGE_FOV,
+  STAGE_PITCH,
+  STAGE_YAW,
+  TEARDOWN_APART_CAMERA_SCALE,
+  stageCamera,
+  stageCameraPosition,
+} from "../src/components/xray/stage-camera";
+import {
   MOTION_CHANNEL,
   PARTICLE_COUNT,
   evaluateMotionPoint,
@@ -332,5 +340,74 @@ test("unknown future project IDs never throw and return valid fallback geometry 
     expect(bounds.spanX).toBeGreaterThan(0.8);
     expect(bounds.spanY).toBeGreaterThan(0.6);
     expect(bounds.spanZ).toBeGreaterThan(0.6);
+  }
+});
+
+// Particle ranges in write order: cork 0–448, collar –576, feathers –1984,
+// stitching –2624, crown –2880, trail –3200.
+const shuttleAxis = async () => {
+  const { Euler, Vector3 } = await import("three");
+  return new Vector3(0, 1, 0)
+    .applyEuler(new Euler(0, 0, -0.48))
+    .applyEuler(new Euler(0.28, 0, 0))
+    .applyEuler(new Euler(0, 0.22, 0))
+    .toArray();
+};
+
+test("only the shuttlecock carries teardown pieces", () => {
+  for (const id of ["salaread", "metro", "website"]) {
+    expect(generateSpecimenBuffer(id).teardown).toBeUndefined();
+  }
+  const { teardown } = generateSpecimenBuffer("versus");
+  expect(teardown!.labels.map((label) => label.name)).toEqual([
+    "the cork", "a band of tape", "sixteen feathers", "two rows of stitching", "the crown",
+  ]);
+  expect(teardown!.apartOffsets).toHaveLength(PARTICLE_COUNT * 3);
+  expect(teardown!.trail.reduce((sum, flag) => sum + flag, 0)).toBe(320);
+});
+
+test("each piece comes apart in its own direction", async () => {
+  const { teardown } = generateSpecimenBuffer("versus");
+  const axis = await shuttleAxis();
+  const offset = (i: number) => Array.from(teardown!.apartOffsets.slice(i * 3, i * 3 + 3));
+  const along = (i: number) => offset(i).reduce((sum, v, k) => sum + v * axis[k], 0);
+
+  expect(along(0)).toBeCloseTo(-0.5, 4); // cork
+  expect(along(448)).toBeCloseTo(-0.28, 4); // collar
+  expect(Math.hypot(...offset(576))).toBe(0); // feathers stay
+  expect(along(1984)).toBeCloseTo(0, 4); // stitching moves outward only
+  expect(Math.hypot(...offset(1984))).toBeGreaterThan(0.2);
+  expect(along(2624)).toBeCloseTo(0.5, 4); // crown
+});
+
+test("the shuttle apart stays inside the stage canvas", async () => {
+  const { PerspectiveCamera, Vector3 } = await import("three");
+  const { positions, teardown } = generateSpecimenBuffer("versus");
+  // [width, height, narrow]: desktop, short desktop, tablet, 390px phone, 320px phone
+  const sizes = [[1118, 592, false], [1280, 700, false], [720, 360, true], [350, 354, true], [280, 256, true]] as const;
+  for (const [width, height, narrow] of sizes) {
+    const { distance, targetY } = stageCamera(width, height, narrow);
+    const camera = new PerspectiveCamera(STAGE_FOV, width / height, 0.1, 50);
+    camera.position.set(
+      ...stageCameraPosition(distance * TEARDOWN_APART_CAMERA_SCALE, targetY, STAGE_YAW, STAGE_PITCH),
+    );
+    camera.lookAt(0, targetY, 0);
+    camera.updateMatrixWorld();
+
+    let maxAbsNdcX = 0;
+    let maxAbsNdcY = 0;
+    const point = new Vector3();
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      if (teardown!.trail[i] === 1) continue;
+      point.set(
+        positions[i * 3] + teardown!.apartOffsets[i * 3],
+        positions[i * 3 + 1] + teardown!.apartOffsets[i * 3 + 1],
+        positions[i * 3 + 2] + teardown!.apartOffsets[i * 3 + 2],
+      ).project(camera);
+      maxAbsNdcX = Math.max(maxAbsNdcX, Math.abs(point.x));
+      maxAbsNdcY = Math.max(maxAbsNdcY, Math.abs(point.y));
+    }
+    expect(maxAbsNdcX, `${width}x${height}`).toBeLessThan(0.95);
+    expect(maxAbsNdcY, `${width}x${height}`).toBeLessThan(0.95);
   }
 });
