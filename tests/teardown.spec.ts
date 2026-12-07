@@ -501,3 +501,92 @@ test.describe("the shuttlecock", () => {
       .toMatchObject({ uGather: 1, uApart: 0, uTrail: 1 });
   });
 });
+
+const planBoxLocator = (page: Page) => page.getByTestId("teardown-box");
+
+test.describe("the plan", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await recordPhases(page);
+  });
+
+  test("traces the cards in view from the header and draws the rest in place", async ({ page }) => {
+    await enterFromMasthead(page);
+    const boxes = planBoxLocator(page);
+    await expect(boxes).toHaveCount(5);
+    await expect(boxes.nth(0)).toHaveAttribute("data-traced", "true");
+    await expect(boxes.nth(0)).toHaveAttribute("data-accent", "true");
+    await expect(boxes.nth(1)).toHaveAttribute("data-traced", "true");
+    await expect(boxes.nth(4)).toHaveAttribute("data-traced", "false");
+    await expect(page.getByText("Taking it apart.")).toBeVisible();
+    await expect(page.locator(".xray-teardown-drawing")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  test("draws the boxes stroke by stroke", async ({ page }) => {
+    await page.addInitScript(() => {
+      const offsets: number[] = [];
+      Object.assign(window, { strokeOffsets: offsets });
+      const sample = () => {
+        const box = document.querySelector("[data-testid='teardown-box']");
+        if (box) offsets.push(parseFloat(getComputedStyle(box).strokeDashoffset));
+        requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
+    await enterFromFooter(page);
+    await reach(page, "separate");
+    const offsets = await page.evaluate(() => (window as unknown as { strokeOffsets: number[] }).strokeOffsets);
+    expect(offsets.filter((offset) => offset > 0.1 && offset < 0.9).length).toBeGreaterThan(0);
+    expect(offsets.at(-1)).toBe(0);
+  });
+
+  test("draws all five in place from the footer", async ({ page }) => {
+    await enterFromFooter(page);
+    await expect(planBoxLocator(page)).toHaveCount(5);
+    await expect(page.locator("[data-testid='teardown-box'][data-traced='false']")).toHaveCount(5);
+  });
+
+  for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 740 }]) {
+    test(`fits a ${viewport.width}px phone and lists the names under the shuttlecock`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await enterFromFooter(page);
+      await expect(planBoxLocator(page)).toHaveCount(5);
+      await reach(page, "hold");
+
+      const names = page.locator(".xray-teardown-names");
+      await expect(names).toHaveAttribute("data-layout", "list");
+      await expect(names.locator("li")).toHaveCount(5);
+      const canvas = (await page.locator(".xray-canvas-layer").boundingBox())!;
+      const first = (await names.locator("li").first().boundingBox())!;
+      expect(first.y).toBeGreaterThanOrEqual(canvas.y + canvas.height - 8);
+      // No stage chrome shows through, including the divider under the canvas.
+      await expect(page.locator(".xray-canvas-layer")).toHaveCSS("border-bottom-color", "rgba(0, 0, 0, 0)");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+    });
+  }
+
+  test("keeps the page visible while it darkens and brings the stage in last", async ({ page }) => {
+    await page.addInitScript(() => {
+      const opacity: Record<string, string[]> = {};
+      Object.assign(window, { opacityByPhase: opacity });
+      new MutationObserver(() => {
+        const phase = document.documentElement?.dataset.teardown;
+        if (!phase) return;
+        opacity[phase] = [".masthead", ".xray-stage-hud"].map((selector) => {
+          const element = document.querySelector(selector);
+          return element ? getComputedStyle(element).opacity : "absent";
+        });
+      }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-teardown"] });
+    });
+    await enterFromMasthead(page);
+    await ended(page);
+
+    const opacity = await page.evaluate(
+      () => (window as unknown as { opacityByPhase: Record<string, string[]> }).opacityByPhase,
+    );
+    expect(opacity.cover[0]).toBe("1");
+    expect(opacity.hold).toEqual(["0", "0"]);
+    await expect(page.locator(".masthead")).toHaveCSS("opacity", "1");
+    await expect(page.locator(".xray-stage-hud")).toHaveCSS("opacity", "1");
+  });
+});

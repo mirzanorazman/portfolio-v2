@@ -56,6 +56,9 @@ Visual and motion references:
 - **Without JavaScript:** X-Ray controls (masthead toggle, footer teaser) render only after hydration. The no-JS page stays exactly the Editorial page, with no buttons that do nothing.
 
 ### 4.2 Entry, Exit & Toggle Choreography
+
+> **Amended 2026-12-08:** the first entry in a session plays the teardown instead of the quick veil. See `2026-12-08-xray-teardown-design.md`.
+
 1. **Hidden Header Toggle (Masthead):**
    - **In Editorial mode (`> 1100px`, fine pointer):** The `Enter X-Ray` toggle is hidden inside the `.masthead-note` slot (`"A personal space, in progress"`). At rest, only the calm status dot and label are visible. Hovering (`@media (hover: hover) and (pointer: fine)`) or focusing inside this slot (`:focus-within`) smoothly reveals `Enter X-Ray`. The reveal must not move the masthead: the slot reserves its width (or the button overlays the note), so the nav links never shift. The button stays focusable at rest (hidden with opacity/clip, not `display: none`) and is fully visible whenever it has focus.
    - **In X-Ray mode (all viewport widths)** *(our call)*: Because a visitor may enter via the footer teaser without ever seeing the hidden header slot—and because `.masthead-note` is hidden at `<= 1100px`—once X-Ray is active, the masthead **always shows a discreet, compact `Exit X-Ray` button** at all viewport widths so leaving X-Ray never requires hunting.
@@ -73,6 +76,9 @@ Visual and motion references:
    - **Exit scroll anchoring:** The stage and the intro + bento differ in height. If the reader is past the stage (in the Notebook, About or footer), the swap keeps `#notebook` at the same viewport offset by correcting scroll in the same frame as the DOM swap (layout effect, before paint), so the content under the reader does not jump. If the reader is on the stage, the page returns to the top. Clamping at the end of the page is acceptable.
 
 ### 4.3 Unified X-Ray Stage (Replaces Introduction + Bento Worktable)
+
+> **Amended 2026-12-08:** the first entry in a session plays the teardown instead of the quick veil. See `2026-12-08-xray-teardown-design.md`.
+
 When `mode === "xray"`, `.introduction` and the `.worktable-grid` bento are unmounted/replaced by a single `#table` section containing the **X-Ray Stage** (preserving the `#table` anchor target so the masthead `Table` nav link stays valid; nav label remains `Table` to keep consistent landmarks).
 
 - **Headings:** Removing `.introduction` removes the page's only `h1`, and removing the bento removes `On the table.`, which labels `#table`. The stage provides its own `h1` (e.g. *"The workshop, underneath."*, visually hidden unless the builder finds a quiet visible place for it) and `#table` is labelled by it, so each mode has exactly one `h1`.

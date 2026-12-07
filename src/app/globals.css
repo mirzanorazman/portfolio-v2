@@ -193,10 +193,9 @@ h1, h2, h3, p, figure { margin: 0; }
   min-height: clamp(560px, 74vh, 700px);
   border: 1px solid var(--line);
   border-radius: 3px;
-  background: radial-gradient(circle at 50% 42%, rgba(208, 218, 232, 0.055) 0%, rgba(16, 19, 24, 0.42) 56%, rgba(11, 12, 14, 0.94) 100%), #0d0f12;
   transition: transform 600ms var(--ease-out);
 }
-.xray-stage-backdrop { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.xray-stage-backdrop { position: absolute; inset: 0; pointer-events: none; z-index: 0; background: radial-gradient(circle at 50% 42%, rgba(208, 218, 232, 0.055) 0%, rgba(16, 19, 24, 0.42) 56%, rgba(11, 12, 14, 0.94) 100%), #0d0f12; }
 .xray-stage-grid {
   position: absolute;
   inset: 0;
@@ -434,6 +433,21 @@ html[data-mode="xray"] .site-footer { border-top-color: rgba(208, 218, 232, 0.2)
 .xray-teardown-name[data-side="left"]::before { left: auto; right: 0; }
 .xray-teardown-name[data-side="left"] span { left: auto; right: 66px; }
 .xray-teardown[data-phase="hold"] .xray-teardown-name { opacity: 1; }
+.xray-teardown-names[data-layout="list"] { position: absolute; left: 0; right: 0; display: grid; justify-items: center; padding-top: 14px; }
+.xray-teardown-names[data-layout="list"] .xray-teardown-name { position: static; width: auto; height: auto; font-size: 16px; line-height: 1.45; }
+.xray-teardown-names[data-layout="list"] .xray-teardown-name::before { content: none; }
+.xray-teardown-names[data-layout="list"] .xray-teardown-name span { position: static; }
+.xray-teardown-drawing { position: absolute; inset: 0; overflow: visible; }
+.xray-teardown-drawing rect { stroke: var(--ink); stroke-width: 1.25; stroke-opacity: 0.72; transform: rotate(var(--tilt, 0deg)); transform-box: fill-box; transform-origin: center; }
+.xray-teardown-drawing rect[data-accent="true"] { stroke: var(--accent); stroke-opacity: 1; }
+.xray-teardown-drawing text { fill: var(--muted); font: 8px var(--sans); letter-spacing: 0.08em; opacity: 0; }
+.xray-teardown-caption { position: absolute; left: 0; right: 0; margin: 0; opacity: 0; }
+
+/* The stage is mounted under the teardown with everything but its particles held back, then arrives. */
+html[data-mode="xray"][data-teardown] :is(.masthead, .xray-stage-backdrop, .xray-stage-topline, .xray-stage-hud, .notebook-section, .about-section, .site-footer) { opacity: 0; }
+html[data-mode="xray"][data-teardown] :is(.xray-stage-frame, .xray-canvas-layer) { border-color: transparent; }
+html[data-mode="xray"][data-teardown="arrive"] :is(.masthead, .xray-stage-backdrop, .xray-stage-topline, .xray-stage-hud, .notebook-section, .about-section, .site-footer) { opacity: 1; transition: opacity 500ms var(--ease-out); }
+html[data-mode="xray"][data-teardown="arrive"] :is(.xray-stage-frame, .xray-canvas-layer) { border-color: var(--line); transition: border-color 500ms var(--ease-out); }
 html[data-teardown] .xray-emblem-underlay { opacity: 0; }
 
 /* A drawn plan becomes the table. Content is visible before enhancement. */
