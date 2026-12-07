@@ -244,3 +244,134 @@ test.describe("the first entry", () => {
     await expect(page.locator(".xray-cycle-bar")).toHaveCSS("animation-play-state", "running");
   });
 });
+
+async function expectFinishedStage(page: Page) {
+  await expect(html(page)).toHaveAttribute("data-mode", "xray");
+  await expect(html(page)).not.toHaveAttribute("data-teardown", /.*/);
+  await expect(page.getByTestId("xray-teardown")).toHaveCount(0);
+  await expect(stageHeading(page)).toBeFocused();
+}
+
+// Skipped at once: well before the teardown would have ended by itself.
+async function expectSkipped(page: Page) {
+  await expectFinishedStage(page);
+  expect(await phaseNames(page)).not.toContain("arrive");
+}
+
+test.describe("ways out", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await recordPhases(page);
+  });
+
+  for (const key of ["Escape", "Tab", "Enter", "Space", "ArrowDown", "PageDown"]) {
+    test(`${key} jumps to the finished stage`, async ({ page }) => {
+      await enterFromMasthead(page);
+      await reach(page, "draw");
+      await page.keyboard.press(key);
+      await expectSkipped(page);
+    });
+  }
+
+  test("a click anywhere jumps to the finished stage", async ({ page }) => {
+    await enterFromMasthead(page);
+    await reach(page, "draw");
+    await page.mouse.click(200, 200);
+    await expectSkipped(page);
+  });
+
+  test("a wheel scroll jumps to the finished stage", async ({ page }) => {
+    await enterFromMasthead(page);
+    await reach(page, "draw");
+    await page.mouse.wheel(0, 300);
+    await expectFinishedStage(page);
+    expect(await phaseNames(page)).not.toContain("arrive");
+  });
+
+  test("a touch drag jumps to the finished stage", async ({ page }) => {
+    await enterFromMasthead(page);
+    await reach(page, "draw");
+    await page.dispatchEvent("[data-testid='xray-teardown']", "touchmove");
+    await expectSkipped(page);
+  });
+
+  test("a skip during the first 400ms still lands in X-Ray", async ({ page }) => {
+    await enterFromMasthead(page);
+    await page.keyboard.press("Escape");
+    await expectSkipped(page);
+    expect(await phaseNames(page)).toEqual(["cover", null]);
+  });
+
+  test("the skipping press never reaches a hidden control", async ({ page }) => {
+    await enterFromMasthead(page);
+    await reach(page, "hold");
+    const toggle = (await page.locator(".xray-cycle-toggle").boundingBox())!;
+    await page.mouse.click(toggle.x + toggle.width / 2, toggle.y + toggle.height / 2);
+    await expectSkipped(page);
+    await expect(page.locator(".xray-cycle-toggle")).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("hiding the tab ends it", async ({ page }) => {
+    await enterFromMasthead(page);
+    await reach(page, "draw");
+    await page.evaluate(() => {
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await expectSkipped(page);
+  });
+
+  test("narrowing the window ends it", async ({ page }) => {
+    await enterFromMasthead(page);
+    await reach(page, "draw");
+    await page.setViewportSize({ width: 1180, height: 800 });
+    await expectSkipped(page);
+  });
+
+  test("turning on reduced motion ends it", async ({ page }) => {
+    await enterFromMasthead(page);
+    await reach(page, "draw");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expectSkipped(page);
+  });
+
+  test("a held Enter key does not skip what it started", async ({ page }) => {
+    await openEditorial(page);
+    await enterMasthead(page).focus();
+    await page.keyboard.down("Enter");
+    await expect(skipTeardown(page)).toBeFocused();
+    await page.keyboard.down("Enter"); // auto-repeat
+    await page.keyboard.up("Enter");
+    await reach(page, "hold");
+  });
+
+  test("a double-click on the entry button does not skip", async ({ page }) => {
+    await openEditorial(page);
+    await page.locator(".masthead-note").hover();
+    await enterMasthead(page).dblclick();
+    await reach(page, "hold");
+  });
+
+  test("a small height change does not end it", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 750 });
+    await enterFromFooter(page);
+    await reach(page, "draw");
+    await page.setViewportSize({ width: 390, height: 690 });
+    await reach(page, "hold");
+  });
+
+  test("shortcuts and modifier keys do not skip", async ({ page }) => {
+    await enterFromMasthead(page);
+    await reach(page, "draw");
+    for (const key of ["Shift", "Control+f", "Meta+l", "Alt+f"]) {
+      await page.keyboard.press(key);
+    }
+    await reach(page, "hold");
+  });
+
+  test("jumping up from the footer does not count as a scroll", async ({ page }) => {
+    await enterFromFooter(page);
+    await reach(page, "hold");
+    expect(await page.evaluate(() => window.scrollY)).toBeLessThan(10);
+  });
+});

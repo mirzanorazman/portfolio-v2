@@ -1,7 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { TEARDOWN_TIMING, originRect, type TeardownPhase, type ViewportRect } from "./teardown";
+import {
+  TEARDOWN_TIMING,
+  interruptsOnResize,
+  originRect,
+  type TeardownPhase,
+  type ViewportRect,
+} from "./teardown";
 
 export type TeardownState = {
   phase: TeardownPhase;
@@ -40,6 +46,12 @@ const DURATION_MS: Record<TimedPhase, number> = {
   close: TEARDOWN_TIMING.closeMs,
   arrive: TEARDOWN_TIMING.arriveMs,
 };
+
+// Keys that ask to move on, including the ones that would scroll the page.
+const SKIP_KEYS = new Set([
+  "Tab", "Escape", "Enter", " ",
+  "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End",
+]);
 
 export function useTeardown(handlers: Handlers) {
   const [teardown, setTeardown] = useState<TeardownState | null>(null);
@@ -168,6 +180,66 @@ export function useTeardown(handlers: Handlers) {
   );
 
   useEffect(() => cancel, [cancel]);
+
+  const playing = teardown !== null;
+
+  // Every way out of the teardown. Each lands on the finished stage.
+  useEffect(() => {
+    if (!playing) return;
+    const startSize = { width: window.innerWidth, height: window.innerHeight };
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    // Skip on click, not pointerdown: removing the overlay on the press would
+    // let the release reach the page underneath.
+    const onClick = (event: MouseEvent) => {
+      // The second click of a double-click on the entry button is not a skip.
+      if (event.detail > 1) return;
+      event.preventDefault();
+      event.stopPropagation();
+      finish();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!SKIP_KEYS.has(event.key) || event.metaKey || event.ctrlKey || event.altKey) return;
+      event.preventDefault();
+      event.stopPropagation();
+      // A held Enter would otherwise click the Skip button it has just focused.
+      if (!event.repeat) finish();
+    };
+    const onScroll = () => {
+      // The jump to the top at the swap is ours; only a scroll away from it counts.
+      if (runRef.current?.swapped && window.scrollY > 2) finish();
+    };
+    const onResize = () => {
+      const size = { width: window.innerWidth, height: window.innerHeight };
+      if (interruptsOnResize(startSize, size)) finish();
+    };
+    const onVisibility = () => {
+      if (document.hidden) finish();
+    };
+    const onPreference = () => {
+      if (reducedMotion.matches) finish();
+    };
+
+    window.addEventListener("click", onClick, true);
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("wheel", finish, { capture: true, passive: true });
+    window.addEventListener("touchmove", finish, { capture: true, passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize);
+    document.addEventListener("visibilitychange", onVisibility);
+    reducedMotion.addEventListener("change", onPreference);
+
+    return () => {
+      window.removeEventListener("click", onClick, true);
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("wheel", finish, true);
+      window.removeEventListener("touchmove", finish, true);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+      document.removeEventListener("visibilitychange", onVisibility);
+      reducedMotion.removeEventListener("change", onPreference);
+    };
+  }, [playing, finish]);
 
   return { teardown, start, finish, cancel, reportCanvas };
 }

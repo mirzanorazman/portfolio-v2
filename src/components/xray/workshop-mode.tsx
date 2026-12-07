@@ -135,7 +135,6 @@ export function WorkshopShell({
   const {
     teardown,
     start: startTeardown,
-    finish: finishTeardown,
     cancel: cancelTeardown,
     reportCanvas,
   } = useTeardown({ onSwap: swapToXRay, loadCanvas: loadXRayStageChunk });
@@ -434,7 +433,7 @@ export function WorkshopShell({
         <div className="xray-veil-grid" />
       </div>
 
-      {teardown && <TeardownOverlay teardown={teardown} onSkip={finishTeardown} />}
+      {teardown && <TeardownOverlay teardown={teardown} />}
     </WorkshopModeContext.Provider>
   );
 }
