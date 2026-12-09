@@ -265,7 +265,7 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
     return (
       <section id="table" ref={stageRef} className="xray-stage-section" aria-labelledby="xray-stage-heading">
         <h1 id="xray-stage-heading" className="visually-hidden" tabIndex={-1}>
-          The workshop, underneath.
+          Mirza, underneath.
         </h1>
       </section>
     );
@@ -298,7 +298,7 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
       style={{ "--stage-accent": accent.hex } as React.CSSProperties}
     >
       <h1 id="xray-stage-heading" className="visually-hidden" tabIndex={-1}>
-        The workshop, underneath.
+        Mirza, underneath.
       </h1>
 
       <div className="xray-stage-frame">

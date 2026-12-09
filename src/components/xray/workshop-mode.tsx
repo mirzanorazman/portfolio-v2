@@ -327,13 +327,13 @@ export function WorkshopShell({
         <a className="skip-link" href="#main-content">Skip to content</a>
 
         <header className="masthead">
-          <a className="wordmark" href="#" aria-label="The workshop home">The workshop<span>.</span></a>
+          <a className="wordmark" href="#" aria-label="Mirza home">Mirza<span>.</span></a>
           <nav aria-label="Main"><a href="#table">Table</a><a href="#notebook">Notebook</a><a href="#about">About</a></nav>
           {mode === "editorial" ? (
             <div className="masthead-note" onPointerEnter={warmXRayStageChunk}>
               <span className="masthead-note-status">
                 <span className="masthead-note-dot" aria-hidden="true" />
-                A personal space, in progress
+                Kuala Lumpur · workbench
               </span>
               {hydrated && (
                 <button
@@ -365,17 +365,17 @@ export function WorkshopShell({
             <>
               <section className="introduction" aria-labelledby="intro-heading">
                 <div>
-                  <p className="eyebrow intro-kicker">Made with curiosity. Kept with care.</p>
-                  <h1 id="intro-heading">A few things,<br className="mobile-break" /> <em>in the making.</em></h1>
+                  <p className="eyebrow intro-kicker">Mirza / personal bench</p>
+                  <h1 id="intro-heading">Things I build, shoot, and keep<br className="mobile-break" /> <span className="intro-accent">tinkering with.</span></h1>
                 </div>
-                <p className="intro-description">A little space for things I make,<br className="desktop-break" /> notice, and figure out.</p>
+                <p className="intro-description">Apps for friends, weekend rail toys,<br className="desktop-break" /> photos from around KL, and notes I haven&apos;t finished yet.</p>
               </section>
 
               <section id="table" className="table-section" aria-labelledby="table-heading">
                 <div className="section-heading">
                   <h2 id="table-heading">On the table.</h2>
                   <span className="heading-rule" />
-                  <span className="eyebrow">Projects, observations & loose ends</span>
+                  <span className="eyebrow">Artifacts & works in progress</span>
                   <span className="section-index" aria-hidden="true">[ 01 — 06 ]</span>
                 </div>
                 <Worktable projects={projects} />
@@ -390,13 +390,13 @@ export function WorkshopShell({
         </main>
 
         <footer className="site-footer">
-          <span className="footer-wordmark">The workshop<span>.</span></span>
-          <p>Always a work in progress.</p>
+          <span className="footer-wordmark">Mirza<span>.</span></span>
+          <p>Still rearranging.</p>
           <Entrance />
           {hydrated && (
             mode === "editorial" ? (
               <div className="footer-xray-teaser" onPointerEnter={warmXRayStageChunk}>
-                <span className="footer-xray-copy">See the workshop underneath</span>
+                <span className="footer-xray-copy">See what&apos;s underneath</span>
                 <button
                   ref={footerEnterRef}
                   type="button"

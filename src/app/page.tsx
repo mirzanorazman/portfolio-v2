@@ -1,4 +1,5 @@
 import { Notebook } from "@/components/notebook";
+import { SectionReveal } from "@/components/section-reveal";
 import { WorkshopShell } from "@/components/xray/workshop-mode";
 import { projectById, projects } from "@/content/workshop";
 
@@ -7,13 +8,22 @@ export default function Home() {
     <WorkshopShell
       projects={projectById}
       projectList={projects}
-      notebookSlot={<Notebook />}
+      notebookSlot={
+        <SectionReveal>
+          <Notebook />
+        </SectionReveal>
+      }
       aboutSlot={
-        <section id="about" className="about-section" aria-labelledby="about-heading">
-          <p className="eyebrow">A little about this place</p>
-          <h2 id="about-heading">An open workshop,<br /><em>not a finished collection.</em></h2>
-          <div className="about-copy"><p>I like putting things together, following a small idea, and learning by making something real.</p><p>This is a place for that process: useful projects, playful experiments, things I notice, and a few unfinished thoughts. There is room here to keep figuring it out.</p></div>
-        </section>
+        <SectionReveal>
+          <section id="about" className="about-section" aria-labelledby="about-heading">
+            <p className="eyebrow">About</p>
+            <h2 id="about-heading">Mirza, building small things.</h2>
+            <div className="about-copy">
+              <p>I like building small, useful software for friends, trying out playful weekend ideas, and taking photos around KL.</p>
+              <p>This site is where I keep the things I&apos;ve shipped alongside the ones still in progress—without waiting for a full case study before putting them on the table.</p>
+            </div>
+          </section>
+        </SectionReveal>
       }
     />
   );

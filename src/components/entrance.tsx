@@ -86,6 +86,17 @@ export function Entrance() {
       const objects = Array.from(table.querySelectorAll<HTMLElement>("[data-assemble]"));
       if (objects.length === 0) return;
 
+      const versus = table.querySelector<HTMLElement>('[data-assemble="versus"]');
+      const courtLines = Array.from(table.querySelectorAll<SVGPathElement>("[data-court-line]"));
+      const shuttle = table.querySelector<SVGGElement>(".badminton-shuttle");
+      const photoPrint = table.querySelector<HTMLElement>('[data-assemble="photo"] .photo-print');
+      const salareadFrame = table.querySelector<HTMLElement>("[data-salaread-frame]");
+      const salareadCallout = table.querySelector<HTMLElement>("[data-salaread-callout]");
+      const metro = table.querySelector<HTMLElement>('[data-assemble="metro"]');
+      const metroRail = table.querySelector<SVGPathElement>("[data-metro-rail]");
+      const wireCells = Array.from(table.querySelectorAll<HTMLElement>("[data-wire-cell]"));
+      const fragment = table.querySelector<HTMLElement>('[data-assemble="fragment"]');
+
       try {
         // Keep setup paused and the default-hidden stage out of the way until
         // the complete timeline has been constructed successfully.
@@ -93,15 +104,87 @@ export function Entrance() {
         context.add(() => {
           timeline = gsap.timeline({ paused: true, onComplete: () => finish() });
           timeline
-            .fromTo(strokes, { strokeDashoffset: 1 }, {
-              strokeDashoffset: 0, duration: .64, stagger: .022, ease: "power1.inOut",
-            }, 0)
-            .to(drawing, { y: 26, scale: 1.075, opacity: 0, duration: .55, ease: "power2.in" }, .82)
-            .to(stage, { opacity: 0, duration: .63, ease: "power1.inOut" }, .87)
-            .from(objects, {
-              y: 16, opacity: .35, duration: .5, stagger: .03,
-              ease: "power2.out", immediateRender: false,
-            }, .85);
+            .fromTo(
+              strokes,
+              { strokeDashoffset: 1 },
+              { strokeDashoffset: 0, duration: 0.62, stagger: 0.02, ease: "sine.inOut", autoRound: false },
+              0,
+            )
+            .to(drawing, { y: -14, scale: 1.03, opacity: 0, duration: 0.42, ease: "power3.out" }, 0.72)
+            .to(stage, { opacity: 0, duration: 0.48, ease: "power2.out" }, 0.74);
+
+          if (versus) {
+            timeline.from(
+              versus,
+              { scale: 0.985, opacity: 0.45, duration: 0.46, ease: "power3.out", immediateRender: false },
+              0.76,
+            );
+          }
+          if (courtLines.length > 0) {
+            timeline.fromTo(
+              courtLines,
+              { strokeDashoffset: 1 },
+              { strokeDashoffset: 0, duration: 0.52, stagger: 0.04, ease: "power2.out", autoRound: false, immediateRender: false },
+              0.78,
+            );
+          }
+          if (shuttle) {
+            timeline.from(
+              shuttle,
+              { x: -12, y: 10, opacity: 0.4, duration: 0.48, ease: "power3.out", immediateRender: false },
+              0.82,
+            );
+          }
+          if (photoPrint) {
+            timeline.from(
+              photoPrint,
+              { y: 12, rotate: 3.4, opacity: 0.5, duration: 0.5, ease: "power3.out", immediateRender: false },
+              0.81,
+            );
+          }
+          if (salareadFrame) {
+            timeline.from(
+              salareadFrame,
+              { scale: 0.96, y: 10, opacity: 0.4, duration: 0.46, ease: "power3.out", immediateRender: false },
+              0.87,
+            );
+          }
+          if (salareadCallout) {
+            timeline.from(
+              salareadCallout,
+              { scale: 0.94, opacity: 0, duration: 0.32, ease: "power3.out", immediateRender: false },
+              0.93,
+            );
+          }
+          if (metro) {
+            timeline.from(
+              metro,
+              { y: 10, opacity: 0.45, duration: 0.44, ease: "power3.out", immediateRender: false },
+              0.91,
+            );
+          }
+          if (metroRail) {
+            timeline.fromTo(
+              metroRail,
+              { strokeDashoffset: 1 },
+              { strokeDashoffset: 0, duration: 0.48, ease: "power2.out", autoRound: false, immediateRender: false },
+              0.95,
+            );
+          }
+          if (wireCells.length > 0) {
+            timeline.from(
+              wireCells,
+              { opacity: 0.25, scale: 0.95, stagger: 0.035, duration: 0.34, ease: "power3.out", immediateRender: false },
+              0.96,
+            );
+          }
+          if (fragment) {
+            timeline.from(
+              fragment,
+              { y: 6, opacity: 0.35, duration: 0.38, ease: "power2.out", immediateRender: false },
+              1.04,
+            );
+          }
         });
         if (!timeline) return restore();
         active = true;
@@ -155,7 +238,7 @@ export function Entrance() {
     <>
       <div className="entrance-stage" ref={stageRef} hidden>
         <div className="entrance-study" aria-hidden="true">
-          <p className="entrance-overline">The workshop <span>/</span> An open study</p>
+          <p className="entrance-overline">Mirza <span>/</span> Workbench</p>
           <div className="entrance-drafting">
             <svg ref={drawingRef} className="entrance-drawing" viewBox="0 0 560 360" fill="none" aria-hidden="true">
               <g className="entrance-registration" stroke="currentColor" strokeWidth="1">

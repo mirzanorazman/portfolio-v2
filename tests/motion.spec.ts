@@ -100,3 +100,14 @@ for (const key of ["Tab", "Escape"]) {
     await expectComposedTable(page);
   });
 }
+
+test("entrance shows Mirza workbench drafting overline and cleanly reverts inline styles on settle", async ({ page }) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(skipEntrance(page)).toBeVisible();
+  await expect(page.locator(".entrance-overline")).toContainText("Mirza");
+  await expect(skipEntrance(page)).toBeHidden({ timeout: 4000 });
+  const inlineLeftover = await page.locator("#table [data-assemble]").evaluateAll((els) =>
+    els.filter((el) => (el as HTMLElement).style.opacity !== "" || (el as HTMLElement).style.transform !== "").length,
+  );
+  expect(inlineLeftover).toBe(0);
+});

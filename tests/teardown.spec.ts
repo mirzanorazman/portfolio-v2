@@ -54,7 +54,7 @@ const enterMasthead = (page: Page) => page.getByRole("button", { name: "Enter X-
 const exitMasthead = (page: Page) => page.getByRole("button", { name: "Exit X-Ray", exact: true });
 const enterFooter = (page: Page) => page.getByRole("button", { name: "Switch on X-Ray", exact: true });
 const skipTeardown = (page: Page) => page.getByRole("button", { name: "Skip teardown", exact: true });
-const stageHeading = (page: Page) => page.getByRole("heading", { name: "The workshop, underneath." });
+const stageHeading = (page: Page) => page.getByRole("heading", { name: "Mirza, underneath." });
 const html = (page: Page) => page.locator("html");
 
 type PhaseEntry = { phase: string | null; at: number };
