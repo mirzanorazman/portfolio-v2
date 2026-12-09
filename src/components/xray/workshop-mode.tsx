@@ -65,6 +65,7 @@ export type WorkshopModeContextValue = {
   reportStageLabels: (labels: TeardownLabel[]) => void;
   openProject: (project: Project, initialMediaIndex?: number) => void;
   replayEntrance: () => void;
+  replayTeardown: () => void;
   registerReplayEntrance: (fn: () => void) => void;
 };
 
@@ -111,6 +112,7 @@ export function WorkshopShell({
 }): React.JSX.Element {
   const hydrated = useHydrated();
   const [mode, setMode] = useState<WorkshopMode>("editorial");
+  const [xrayStageKey, setXrayStageKey] = useState(0);
   const [veilPhase, setVeilPhase] = useState<VeilPhase>("idle");
   const [selectedProject, setSelectedProject] = useState<{
     project: Project;
@@ -173,8 +175,12 @@ export function WorkshopShell({
   }, []);
 
   const swapToXRay = useCallback(() => {
+    const alreadyXRay = modeRef.current === "xray";
     modeRef.current = "xray";
     setMode("xray");
+    if (alreadyXRay) {
+      setXrayStageKey((prev) => prev + 1);
+    }
     window.scrollTo({ top: 0, behavior: "instant" });
   }, []);
 
@@ -219,6 +225,51 @@ export function WorkshopShell({
 
     timersRef.current = [swapTimer];
   }, [clearTimers, startTeardown, swapToXRay, teardownPlaying]);
+
+  const replayTeardown = useCallback(() => {
+    if (veilPhaseRef.current !== "idle" || teardownPlaying) return;
+    clearTimers();
+    pendingExitFocusRef.current = null;
+    pendingScrollRef.current = null;
+    pendingEntryFocusRef.current = true;
+
+    const alreadyXRay = modeRef.current === "xray";
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) {
+      veilPhaseRef.current = "idle";
+      setVeilPhase("idle");
+      swapToXRay();
+      if (alreadyXRay) {
+        pendingEntryFocusRef.current = false;
+        window.requestAnimationFrame(() => {
+          document.getElementById("xray-stage-heading")?.focus({ preventScroll: true });
+        });
+      }
+      return;
+    }
+
+    if (supportsWebGL()) {
+      rememberTeardown();
+      const cards = alreadyXRay ? TEARDOWN_CARDS.map(() => null) : measureTableCards();
+      startTeardown(cards);
+      return;
+    }
+
+    veilPhaseRef.current = "covering";
+    setVeilPhase("covering");
+
+    const swapTimer = window.setTimeout(() => {
+      pendingRevealRef.current = true;
+      swapToXRay();
+    }, MOTION_PROFILE.veilCoverMs);
+
+    timersRef.current = [swapTimer];
+  }, [clearTimers, startTeardown, swapToXRay, teardownPlaying]);
+
+  const handleReplayTeardownFromDialog = useCallback(() => {
+    setSelectedProject(null);
+    window.requestAnimationFrame(() => replayTeardown());
+  }, [replayTeardown]);
 
   const exitXRayFrom = useCallback((origin?: ControlOrigin) => {
     clearTimers();
@@ -363,6 +414,7 @@ export function WorkshopShell({
       reportStageLabels: reportLabels,
       openProject,
       replayEntrance,
+      replayTeardown,
       registerReplayEntrance,
     }),
     [
@@ -376,6 +428,7 @@ export function WorkshopShell({
       reportLabels,
       openProject,
       replayEntrance,
+      replayTeardown,
       registerReplayEntrance,
     ],
   );
@@ -456,7 +509,7 @@ export function WorkshopShell({
               </section>
             </>
           ) : (
-            <XRayStage projects={projects} tableNumbers={tableNumbers} />
+            <XRayStage key={xrayStageKey} projects={projects} tableNumbers={tableNumbers} />
           )}
 
           {notebookSlot}
@@ -503,6 +556,7 @@ export function WorkshopShell({
         initialMediaIndex={selectedProject?.initialMediaIndex}
         onClose={closeProject}
         onReplayEntrance={mode === "editorial" ? handleReplayFromDialog : undefined}
+        onReplayTeardown={handleReplayTeardownFromDialog}
       />
 
       <div

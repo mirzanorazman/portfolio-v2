@@ -8,9 +8,16 @@ export type ProjectDialogProps = {
   initialMediaIndex?: number;
   onClose: () => void;
   onReplayEntrance?: () => void;
+  onReplayTeardown?: () => void;
 };
 
-export function ProjectDialog({ project, initialMediaIndex, onClose, onReplayEntrance }: ProjectDialogProps) {
+export function ProjectDialog({
+  project,
+  initialMediaIndex,
+  onClose,
+  onReplayEntrance,
+  onReplayTeardown,
+}: ProjectDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const headingId = useId();
@@ -128,17 +135,33 @@ export function ProjectDialog({ project, initialMediaIndex, onClose, onReplayEnt
                 {activeProject.liveLabel ?? activeProject.liveUrl} <span aria-hidden="true">↗</span>
               </a>
             )}
-            {activeProject.id === "website" && onReplayEntrance && (
-              <button
-                type="button"
-                className="dialog-replay-button"
-                onClick={() => {
-                  dialogRef.current?.close();
-                  onReplayEntrance();
-                }}
-              >
-                Replay entrance <span aria-hidden="true">↺</span>
-              </button>
+            {activeProject.id === "website" && (onReplayEntrance || onReplayTeardown) && (
+              <div className="dialog-replay-actions">
+                {onReplayEntrance && (
+                  <button
+                    type="button"
+                    className="dialog-replay-button"
+                    onClick={() => {
+                      dialogRef.current?.close();
+                      onReplayEntrance();
+                    }}
+                  >
+                    Replay entrance <span aria-hidden="true">↺</span>
+                  </button>
+                )}
+                {onReplayTeardown && (
+                  <button
+                    type="button"
+                    className="dialog-replay-button"
+                    onClick={() => {
+                      dialogRef.current?.close();
+                      onReplayTeardown();
+                    }}
+                  >
+                    Replay X-Ray teardown <span aria-hidden="true">↺</span>
+                  </button>
+                )}
+              </div>
             )}
           </div>
 

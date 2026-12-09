@@ -101,11 +101,11 @@ typography:
     lineHeight: 1.2
     letterSpacing: "-0.018em"
   note-italic:
-    fontFamily: "Newsreader Variable, Georgia, serif"
-    fontSize: "24px"
+    fontFamily: "IBM Plex Mono, ui-monospace, monospace"
+    fontSize: "15px"
     fontWeight: 400
-    lineHeight: 1.3
-    letterSpacing: "-0.015em"
+    lineHeight: 1.5
+    letterSpacing: "-0.005em"
   body:
     fontFamily: "DM Sans Variable, Arial, sans-serif"
     fontSize: "14px"
@@ -219,7 +219,7 @@ This is a real person's bench, caught mid-project. The surface is warm chalk pap
 
 Two lenses show the same bench. **Editorial** is the default: chalk paper, graphite ink and one drafting-vermilion accent, calm and readable. **X-Ray** flips the bench over, not into a different site. Obsidian ground, bone text, steel hairlines and a single particle specimen stage show one project at a time with its making notes, indexed with the table's exact numbers (`01`, `03`, `04`, `05`). X-Ray inverts the palette but keeps the same type and labels, so it reads as the same voice. It never becomes a generic dark theme.
 
-Type sets the pace. Space Grotesk, DM Sans and IBM Plex Mono carry the table and the shared chrome: quick, technical, hands-on. Newsreader serif appears only where writing slows down: the Notebook, the loose italic notes on the table, and the teardown's part names. When the serif shows up, the reader is meant to slow down.
+Type sets the pace. Space Grotesk, DM Sans and IBM Plex Mono (roman for labels, 400 italic for drafting notes and teardown callouts) carry the table, the teardown and the shared chrome: quick, technical, hands-on. Newsreader serif appears only where writing slows down: the Notebook. When the serif shows up, the reader is meant to slow down.
 
 **Key Characteristics:**
 - Warm chalk paper with a fixed grain layer (12% Editorial, 7% X-Ray).
@@ -270,8 +270,8 @@ A muted, warm-paper palette with one red-pencil accent. Each project keeps its o
 
 **Display Font:** Space Grotesk Variable (with DM Sans Variable, sans-serif)
 **Body Font:** DM Sans Variable (with Arial, sans-serif)
-**Label/Mono Font:** IBM Plex Mono 400/500/600 (with ui-monospace)
-**Reflective Serif:** Newsreader Variable, roman and italic (with Georgia)
+**Label/Mono Font:** IBM Plex Mono 400/500/600 and 400 italic (with ui-monospace)
+**Reflective Serif:** Newsreader Variable, roman (with Georgia)
 
 All four families are self-hosted through Fontsource and never fetched from Google.
 
@@ -286,14 +286,14 @@ All four families are self-hosted through Fontsource and never fetched from Goog
 - **Title photo** (600, 22px, 1.1, −0.03em): The photo print caption title and shelf objects.
 - **Section** (600, 23px, 1.1, −0.03em): Table-side section headings ("On the table.", "Also on the bench.") with a hairline rule and no section eyebrows or indices. The Notebook heading uses the serif instead (450, 31px).
 - **Notebook title** (Newsreader 420, 33px, 1.2, −0.018em): Notebook entry titles. 25px on small screens.
-- **Note italic** (Newsreader italic 400, 24px, 1.3): Loose fragments on the table, entrance annotations, teardown part names (18px).
+- **Note italic** (IBM Plex Mono italic 400, 15px, 1.5): Loose fragments on the table (`15px`), entrance & teardown captions (`17px`), teardown part names (`12.5px`, staggered leader draw + directional fade).
 - **Body** (400, 14px, 1.8, max ~440px, `text-wrap: pretty`): About copy and notebook previews (15px, pretty-wrapped). Intro description is 13.5px/1.68 at 34ch, pretty-wrapped.
 - **Body compact** (400, 12.5px, 1.5): Copy inside objects (`--text-body-compact`).
 - **Footer** (400, 12.5px, 1.5): Site footer notes, back-to-top link, and the `"See what's underneath"` + `"Enter X-Ray"` teaser (`--text-footer`).
 - **Label** (IBM Plex Mono 500, 10px, 1.5, 0.06em, often uppercase): Indices ("01 / Badminton league"), states, footers inside objects, buttons. 10px (`--text-label`) is the floor on desktop, toplines included (10px/0.06em); on phones (≤540px) every mono label rises to **Label mobile** (`11px`, 1.5, 0.06em; `--text-label-mobile`). Nothing on the table is drawn below 10px, including SVG text that scales down.
 
 ### Named Rules
-**The Slow Ink Rule.** The serif is for writing, not for making. It appears in the Notebook (both lenses), loose italic notes and teardown names. It never appears on project objects, buttons or navigation.
+**The Slow Ink Rule.** The serif is for writing, not for making. It appears only in the Notebook (both lenses), always upright. Drafting notes, loose fragments, and teardown callouts use engineered IBM Plex Mono italic instead.
 
 **The Labelled Parts Rule.** Every object carries a mono topline (index, name, status) and a mono footer. Labels are numbered `01`, `02`… and separated with ` / ` or ` · `. Uppercase belongs to mono labels only, never to headings.
 
@@ -306,7 +306,7 @@ All four families are self-hosted through Fontsource and never fetched from Goog
 - **The table:** a 12-column grid with 26px gaps (20px under 1100px), laid out from the ordered `table` list in `src/content/workshop.ts`, which references keyed `projects[]`, `photos[]` (`photoById`) and `fragments[]` (`fragmentById`). Each item names a width (`full` 12, `wide` 7, `print` and `medium` 5, `narrow` 4, `slim` 3 columns) and the grid flows them in order, wrapping when the next one does not fit. Today that gives Versus (01) 7 + Annapurna massif real photo print (02) 5, then Salaread (03) 4 + KL Metro (04) 5 + This website (05) 3, then the full-width loose fragment (06). Items are numbered `01`… in table order, and the entrance plan, the X-Ray specimen indices (`01`, `03`, `04`, `05`), the teardown boxes and the wireframe tile are all computed from the same list. Under 800px the grid becomes 2 columns and every object spans both, and the wireframe inside "This website" mirrors that by stacking into 1 column. Under 540px the table stacks vertically, court art hides the clipped shuttlecock and trail (dimming the court lines to 0.65), and object footnotes wrap cleanly to 2 lines instead of truncating mid-word.
 - **The shelf:** a project in the content but not in the `table` list sits in an "Also on the bench." strip under the table: a hairline, a section-style heading and a 3-column grid of small objects (2 under 1100px, 1 under 640px), numbered after the table. The strip only renders when something is on it. The table arrives above the fold (`#table` y < 650px at 1440×900).
 - **Notebook:** 92px top margin. Each entry is a grid of index (40px), kind + draft/updated sub-line (140px), title and indicator, separated by full-width hairlines. Previews indent 220px (234px in X-Ray) and cap at 650px.
-- **About:** a 2-column grid (balanced heading / pretty-wrapped copy) with 65px column gap, hairline above. The copy opens with a lead line in full ink (where Mirza works), then the muted paragraphs, then a row of outline profile links (LinkedIn, GitHub) under the copy.
+- **About:** a 2-column grid (identity column / copy column) with 65px column gap, hairline above. The identity column pairs the balanced heading (with a vermilion full stop) directly over the full-ink Astro lead line; the copy column holds the muted paragraphs and a row of outline profile links (LinkedIn, GitHub) beneath them.
 - **Footer:** 96px min-height, wordmark, 12.5px status note (`"Still rearranging · Last rearranged {date}."`), the 12.5px X-Ray teaser (`"See what's underneath"` + `"Enter X-Ray"`, switching to `"Exit X-Ray ×"` in X-Ray), and back-to-top.
 - **X-Ray stage:** a single framed stage, `min-height: clamp(560px, 74vh, 700px)`. The making-of panel and specimen controls sit in a 1.2 / 0.8 grid at the bottom over the canvas. Under 800px the canvas becomes a 270–360px band and the controls stack first.
 - **Breakpoints:** 1500, 1100, 800, 640, 540, 380, 360px. Everything must fit from 320px to 1440px.
@@ -343,8 +343,8 @@ Controls are **small, typed and tactile**: mono labels, 2–3px corners, hairlin
 - **Shape:** squared, 2px (outline and ghost) or 3px (solid) corners.
 - **Notes trigger (ghost):** the per-object "Notes +" button, named "Notes on {title}" for screen readers. The + opens and the dialog's × closes, as in Notebook rows. Transparent, inherits the object's text colour, mono 10.5px/500, 36px tall (44px on phones), 0 8px padding. On fine-pointer hover a `currentColor` border and an 8% white wash appear. It is a sibling of the object's own controls, never a wrapper around them.
 - **Solid:** graphite ink fill, chalk-paper text, mono 10.5px, 36px. Hover turns the fill drafting vermilion. Used for the dialog's live link and the metro "Next stop →" (in rail slate #2d4c5d there).
-- **Outline:** transparent with a Pencil Rule border, 44px tall (36px inside dialogs, notebook related links and X-Ray making-of actions), 10px mono with 0.04em tracking (12.5px mono on the footer X-Ray button). Hover turns border and text vermilion (or `--stage-accent` inside X-Ray). Used for X-Ray toggles, Skip entrance / Skip teardown, `"Replay entrance ↺"` inside the `"This website"` Notes dialog, notebook related-project triggers, X-Ray making-of actions, and the About profile links (with a 14px mark in the text colour).
-- **Glyphs carry one meaning each:** ↗ leaves the site (the tile footer live link, the dialog and X-Ray live links, the profile links) and nothing else; + opens and × closes; → advances or skips ahead; ↺ replays (used only for `"Replay entrance ↺"` inside the `"This website"` Notes dialog). The X-Ray toggle reads "Enter X-Ray" / "Exit X-Ray ×" in the masthead and the footer alike.
+- **Outline:** transparent with a Pencil Rule border, 44px tall (36px inside dialogs, notebook related links and X-Ray making-of actions), 10px mono with 0.04em tracking (12.5px mono on the footer X-Ray button). Hover turns border and text vermilion (or `--stage-accent` inside X-Ray). Used for X-Ray toggles, Skip entrance / Skip teardown, `"Replay entrance ↺"` and `"Replay X-Ray teardown ↺"` inside the `"This website"` Notes dialog, notebook related-project triggers, X-Ray making-of actions, and the About profile links (with a 14px mark in the text colour).
+- **Glyphs carry one meaning each:** ↗ leaves the site (the tile footer live link, the dialog and X-Ray live links, the profile links) and nothing else; + opens and × closes; → advances or skips ahead; ↺ replays (`"Replay entrance ↺"` and `"Replay X-Ray teardown ↺"` inside the `"This website"` Notes dialog). The X-Ray toggle reads "Enter X-Ray" / "Exit X-Ray ×" in the masthead and the footer alike.
 - **Press:** every button scales to 0.97 on `:active` (120–140ms ease-out). Hover effects are gated behind `(hover: hover) and (pointer: fine)`, so touch screens never get stuck hover states.
 
 ### Chips
@@ -374,10 +374,12 @@ Controls are **small, typed and tactile**: mono labels, 2–3px corners, hairlin
 A native `<details>` row on hairlines: mono index, a 140px mono column showing the uppercase kind stacked over its draft status and updated date (`Draft · Dec 2026`) before the row is opened, serif title, and a mono "+" indicator. Hovering draws a 1.5px vermilion underline under the title. Opening rotates the "+" 45° into a vermilion "×" and unfolds the pretty-wrapped preview (220ms, 4px rise). When an entry references table projects, an `"On the table:"` row of mono outline triggers (`{title} +`) opens each project's Notes dialog directly from the preview. In X-Ray the open row gets a faint 2.8% steel wash.
 
 ### Project dialog (signature)
-A native `<dialog>` on chalk paper, up to 640px wide, with a 4px radius and the dialog shadow. It scales in from 0.96 (220ms ease-out) and out faster (160ms), and the backdrop fades to graphite at 48%. Clicking the backdrop closes the dialog alongside the Close button and Escape. On open, focus moves to the dialog heading (`tabIndex={-1}`), and returns to the trigger on close. Inside sit a mono topline with Close, a headline title with mono uppercase status and updated date (plus a solid live link `↗` when `liveUrl` exists, or `"Replay entrance ↺"` on `"This website"`), summary copy, the **Making note** behind a hairline, and then the dark `#14171a` media stage below it. Portrait screenshots (`data-orientation="portrait"`) get a taller stage (`min(420px, 48dvh)`), switcher thumbs use short labels (`shortLabel`), and opening Salaread from the table syncs the dialog to whichever view (`Past` / `Present` / `Future`) is currently active.
+A native `<dialog>` on chalk paper, up to 640px wide, with a 4px radius and the dialog shadow. It scales in from 0.96 (220ms ease-out) and out faster (160ms), and the backdrop fades to graphite at 48%. Clicking the backdrop closes the dialog alongside the Close button and Escape. On open, focus moves to the dialog heading (`tabIndex={-1}`), and returns to the trigger on close. Inside sit a mono topline with Close, a headline title with mono uppercase status and updated date (plus a solid live link `↗` when `liveUrl` exists, or `"Replay entrance ↺"` / `"Replay X-Ray teardown ↺"` on `"This website"`), summary copy, the **Making note** behind a hairline, and then the dark `#14171a` media stage below it. Portrait screenshots (`data-orientation="portrait"`) get a taller stage (`min(420px, 48dvh)`), switcher thumbs use short labels (`shortLabel`), and opening Salaread from the table syncs the dialog to whichever view (`Past` / `Present` / `Future`) is currently active.
 
 ### Specimen stage (signature, X-Ray)
 One framed obsidian stage over `#0d0f12` with corner ticks, a faint 32px steel grid masked to an ellipse, and a Three.js particle specimen in the center. The making-of panel and the specimen tab list sit on 88% obsidian (`rgba(11, 12, 14, 0.88)`). Both the kicker and tabs use the table's exact numbers (`01`, `03`, `04`, `05`) rather than renumbering from 1. The panel shows the project's label, a short numbered "Making of" log (2–4 lines, mono `01` `02` indexes) that appears only in X-Ray (never repeating the Notes dialog's summary or making note), and a hairline-separated actions row with `Notes +` and, when `liveUrl` exists, an external `↗` live link. The selected tab gets the specimen's accent on its border and index, and a 1px accent bar shows the cycle's progress. On coarse-pointer (touch) devices the cycle starts paused so cards never rotate away mid-read; on desktop it holds while the panel is hovered or focused and stops on any press on the stage (an orbit, a tap, a tab), flipping the toggle to "Resume cycle". The 3D engine loads only when X-Ray is entered.
+
+A hand-tuned specimen depicts the project's idea, not its category, and its one moving part carries that idea. **Salaread** is a payday hourglass: Future money settled in the top bulb above a dashed cash-floor mark notched to a post, Present as the sand stream through the neck, Past as the pile below. **KL Metro Typing** is the Petronas Twin Towers (star-plan floor slabs, setbacks, the floor 41–42 skybridge on its legs, spires) with a four-car Kelana Jaya train looping round them, underground on the near side where KLCC station (KJ10) sits and on a viaduct behind. Specimens fit the stage's open centre, between y −0.8 and 1.1, so the making-of panel never hides their subject. The static SVG emblem (shown while the engine loads, or without WebGL) draws the same subject.
 
 ### Motion
 Motion follows the brief's four verbs: draw, assemble, unfold, play.
@@ -387,7 +389,7 @@ Motion follows the brief's four verbs: draw, assemble, unfold, play.
   - 180–220ms for swaps, underlines and dialog entry;
   - 280–320ms for lifts and section reveals;
   - 400–600ms for the X-Ray veil;
-  - the first-entry teardown is a choreographed 5.7s sequence (cover, draw, separate, hold, close, arrive), skippable by any key or click.
+  - the first-entry teardown is a choreographed 5.7s sequence (cover, draw, separate, hold, close, arrive), skippable by any key or click, and replayable via `"Replay X-Ray teardown ↺"` inside the `"This website"` Notes dialog (in both Editorial and X-Ray modes).
 - **Entrance:** a GSAP stroke drawing of the table plan (0.52–0.62s strokes), which then dissolves into the page as objects settle from small offsets (power3.out, ~0.46–0.5s) and draws the red-pencil mark under "tinkering" in the hero headline. It plays once per session, can be skipped (Tab, Escape, any control), and can be replayed via `"Replay entrance ↺"` inside the `"This website"` Notes dialog. Reduced motion shows the finished page.
 - **Reduced motion:** transitions are removed, the train snaps to its stop, and the cycle bar stops.
 
@@ -397,7 +399,7 @@ Motion follows the brief's four verbs: draw, assemble, unfold, play.
 - **Do** build every new surface on `--paper / --ink / --muted / --line / --accent` so it works in both Editorial and X-Ray.
 - **Do** give each new table object its own artifact (a real screen, a working miniature, a real print, a plan), a mono topline and footer, and a separate "Notes +" trigger (plus an underlined external `↗` link in the footer when `liveUrl` exists).
 - **Do** keep drafting vermilion to strokes, dots, underlines, focus outlines, and the hand-drawn pencil mark under one hero word rather than colouring headline text.
-- **Do** use Newsreader only for written reflection: Notebook titles, loose italic notes, teardown names.
+- **Do** use Newsreader (upright) exclusively for written reflection in the Notebook, and IBM Plex Mono italic for drafting annotations (table rules, entrance/teardown captions, teardown part names).
 - **Do** gate hover effects behind `(hover: hover) and (pointer: fine)`, press at `scale(0.97)`, and use the ease-out curve.
 - **Do** keep radii at 2–4px and lines at 1px; let a slight tilt (≤2°) and an object-tinted shadow say "physical thing".
 - **Do** keep X-Ray restrained: obsidian, bone and steel hairlines, warmth only in the reveal window and selected states, with exact table numbering (`01`, `03`, `04`, `05`) and paused-by-default cycling on touch devices. Per the creative direction, no telemetry readouts, sensor HUDs or neon.

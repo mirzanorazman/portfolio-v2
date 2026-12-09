@@ -370,7 +370,7 @@ export function XRayStage({ projects, tableNumbers }: XRayStageProps): React.JSX
               <XRayEmblem projectId={activeProject.id} />
             </div>
           )}
-          {(teardown === null || teardown.mountCanvas) && (
+          {(teardown === null || teardown.mountCanvas || teardown.phase === "cover") && (
             <DynamicXRayCanvas
               activeProjectId={activeProject.id}
               reducedMotion={reducedMotion}

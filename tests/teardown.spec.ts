@@ -625,3 +625,71 @@ test.describe("the plan", () => {
     await expect(page.locator(".xray-stage-hud")).toHaveCSS("opacity", "1");
   });
 });
+
+test.describe("replaying the teardown", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+  });
+
+  test("replays from Editorial This website Notes even after the teardown was already seen", async ({ page }) => {
+    await page.addInitScript(() => {
+      window.sessionStorage.setItem("workshop:entrance-seen:v1", "true");
+      window.sessionStorage.setItem("workshop:teardown-seen:v1", "true");
+    });
+    await recordPhases(page);
+    await page.goto("/");
+    await page.locator('[data-assemble="website"] button.tile-notes-trigger').click();
+
+    const dialog = page.locator("dialog.project-dialog[open]");
+    const replayBtn = dialog.getByRole("button", { name: "Replay X-Ray teardown", exact: true });
+    await expect(replayBtn).toBeVisible();
+    await replayBtn.click();
+
+    await ended(page);
+    expect(await phaseNames(page)).toEqual(["cover", "draw", "separate", "hold", "close", "arrive", null]);
+    await expect(page.locator("html")).toHaveAttribute("data-mode", "xray");
+    await expect(stageHeading(page)).toBeFocused();
+  });
+
+  test("replays from X-Ray mode, resets to specimen 01, and lands back on the stage", async ({ page }) => {
+    await page.addInitScript(() => {
+      window.sessionStorage.setItem("workshop:entrance-seen:v1", "true");
+      window.sessionStorage.setItem("workshop:teardown-seen:v1", "true");
+    });
+    await recordPhases(page);
+    await page.goto("/");
+
+    // Enter X-Ray via the quick veil, switch to 05 This website, and open its Notes dialog.
+    await page.locator(".masthead-note").hover();
+    await enterMasthead(page).click();
+    await expect(page.locator("html")).toHaveAttribute("data-mode", "xray");
+    await page.getByRole("tab", { name: /This website/ }).click();
+    await page.locator(".xray-notes-trigger").click();
+
+    const dialog = page.locator("dialog.project-dialog[open]");
+    const replayBtn = dialog.getByRole("button", { name: "Replay X-Ray teardown", exact: true });
+    await expect(replayBtn).toBeVisible();
+    await replayBtn.click();
+
+    await reach(page, "hold");
+    await expect(page.locator(".xray-teardown-name")).toHaveCount(5);
+    await ended(page);
+
+    expect(await phaseNames(page)).toEqual(["cover", "draw", "separate", "hold", "close", "arrive", null]);
+    await expect(page.getByRole("tab", { name: /Versus/ })).toHaveAttribute("aria-selected", "true");
+    await expect(stageHeading(page)).toBeFocused();
+  });
+
+  test("skips the teardown animation on replay when reduced motion is enabled", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openEditorial(page);
+    await page.locator('[data-assemble="website"] button.tile-notes-trigger').click();
+
+    const dialog = page.locator("dialog.project-dialog[open]");
+    await dialog.getByRole("button", { name: "Replay X-Ray teardown", exact: true }).click();
+
+    await expect(page.locator("html")).toHaveAttribute("data-mode", "xray");
+    await expect(page.getByTestId("xray-teardown")).toHaveCount(0);
+    await expect(stageHeading(page)).toBeFocused();
+  });
+});

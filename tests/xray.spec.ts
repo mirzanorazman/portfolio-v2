@@ -630,7 +630,7 @@ test("keeps tweaked Notebook and About accessible in X-Ray mode and respects red
   await expect(firstEntry).toHaveAttribute("open", "");
   await expect(firstEntry.getByText("Draft preview", { exact: true })).toBeVisible();
 
-  await expect(page.locator("#about").getByRole("heading", { name: /Mirza, building small things/ })).toBeVisible();
+  await expect(page.locator("#about").getByRole("heading", { name: /Mirza, making small things/ })).toBeVisible();
 });
 
 test("mobile X-Ray mode (390x844 and 320x740) has zero horizontal overflow and visible Exit X-Ray", async ({ browser, baseURL }) => {

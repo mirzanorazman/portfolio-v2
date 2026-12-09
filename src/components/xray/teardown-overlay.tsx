@@ -39,7 +39,7 @@ function drawPlan(boxes: DrawnBox[]) {
 
 /** Boxes 02–05 drift out and fade; box 01 moves to the stage and opens into particles. */
 function openPlan(boxes: DrawnBox[], origin: ViewportRect | null, centre: { x: number; y: number }) {
-  gsap.to(".xray-teardown-caption", { opacity: 0, duration: 0.4 });
+  gsap.to(".xray-teardown-caption", { opacity: 0, y: -4, duration: 0.28, ease: "power2.out" });
   boxes.forEach((box) => {
     const parts = [`[data-card="${box.id}"]`, `[data-number="${box.id}"]`];
     if (!box.accent) {
@@ -155,12 +155,12 @@ export function TeardownOverlay({ teardown }: { teardown: TeardownState }): Reac
         data-layout={listNames ? "list" : "around"}
         aria-hidden="true"
       >
-        {labels.map((label) => (
+        {labels.map((label, index) => (
           <li
             key={label.id}
             className="xray-teardown-name"
             data-side={label.side}
-            style={{ left: label.x, top: label.y }}
+            style={{ left: label.x, top: label.y, "--label-index": index } as React.CSSProperties}
           >
             <span>{label.name}</span>
           </li>

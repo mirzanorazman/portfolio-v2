@@ -17,13 +17,17 @@ export default function Home() {
       aboutSlot={
         <SectionReveal>
           <section id="about" className="about-section" aria-labelledby="about-heading">
-            <h2 id="about-heading">Mirza, building small things.</h2>
-            <div className="about-copy">
+            <div className="about-identity">
+              <h2 id="about-heading">Mirza, making small things<span>.</span></h2>
               <p className="about-lead">Currently at Astro, building software systems across OTT, platform integrations and digital product.</p>
-              <p>I like building small, useful software for friends, trying out playful weekend ideas, and taking photos around KL.</p>
-              <p>This site is where I keep the things I&apos;ve shipped alongside the ones still in progress—without waiting for a full case study before putting them on the table.</p>
             </div>
-            <ProfileLinks />
+            <div className="about-body">
+              <div className="about-copy">
+                <p>Outside work, I put together useful tools for friends, try out playful weekend ideas, and take photos around KL.</p>
+                <p>This site keeps what&apos;s shipped alongside what&apos;s still in progress—without waiting for a full case study before laying it out on the table.</p>
+              </div>
+              <ProfileLinks />
+            </div>
           </section>
         </SectionReveal>
       }
