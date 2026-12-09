@@ -26,7 +26,11 @@ test("the plan is laid out like the Editorial drawing and fits a 320px screen", 
   const wide = planBoxes({ width: 1280, height: 800 });
   expect(wide.map((box) => box.number)).toEqual(["01", "02", "03", "04", "05"]);
   expect(wide.map((box) => box.accent)).toEqual([true, false, false, false, false]);
-  expect(wide[0]).toMatchObject({ x: 474.5, y: 331.5, width: 199, height: 68 });
+  expect(wide.map((box) => box.id)).toEqual(["versus", "photo:annapurna", "salaread", "metro", "website"]);
+  expect(wide[0]).toMatchObject({ x: 474.5, y: 331.5 });
+  expect(wide[0].width).toBeCloseTo(187.67, 1); // 7 of 12 columns
+  expect(wide[0].height).toBeCloseTo(68.18, 1); // the lead row is drawn taller
+  expect(wide[1].tilt).toBe(-3.5); // the print lies askew
   for (const box of planBoxes({ width: 320, height: 740 })) {
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(320);
@@ -50,9 +54,9 @@ test("only a real window resize interrupts", () => {
 
 // --- In the browser ---------------------------------------------------------
 
-const enterMasthead = (page: Page) => page.getByRole("button", { name: "Enter X-Ray", exact: true });
-const exitMasthead = (page: Page) => page.getByRole("button", { name: "Exit X-Ray", exact: true });
-const enterFooter = (page: Page) => page.getByRole("button", { name: "Switch on X-Ray", exact: true });
+const enterMasthead = (page: Page) => page.getByRole("banner").getByRole("button", { name: "Enter X-Ray", exact: true });
+const exitMasthead = (page: Page) => page.getByRole("banner").getByRole("button", { name: "Exit X-Ray", exact: true });
+const enterFooter = (page: Page) => page.getByRole("contentinfo").getByRole("button", { name: "Enter X-Ray", exact: true });
 const skipTeardown = (page: Page) => page.getByRole("button", { name: "Skip teardown", exact: true });
 const stageHeading = (page: Page) => page.getByRole("heading", { name: "Mirza, underneath." });
 const html = (page: Page) => page.locator("html");

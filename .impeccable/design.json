@@ -1,0 +1,1064 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T15:25:00.000Z",
+  "title": "Design System: Mirza — Workbench & notes",
+  "extensions": {
+    "colorMeta": {
+      "chalk-paper": {
+        "role": "neutral",
+        "displayName": "Chalk Paper",
+        "canonical": "oklch(95.5% 0.012 91.5)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#252420",
+          "#41403a",
+          "#605d57",
+          "#838079",
+          "#a7a49e",
+          "#cccac5",
+          "#f0eeea"
+        ]
+      },
+      "graphite-ink": {
+        "role": "neutral",
+        "displayName": "Graphite Ink",
+        "canonical": "oklch(28.5% 0.009 124.8)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#232422",
+          "#3f403c",
+          "#5c5e59",
+          "#7f817c",
+          "#a3a5a1",
+          "#c9cbc7",
+          "#eeefec"
+        ]
+      },
+      "weathered-graphite": {
+        "role": "neutral",
+        "displayName": "Weathered Graphite",
+        "canonical": "oklch(51.2% 0.014 121.9)",
+        "tonalRamp": [
+          "#0b0c09",
+          "#232520",
+          "#3f413a",
+          "#5c5f57",
+          "#7f8279",
+          "#a3a69e",
+          "#c9cbc5",
+          "#eeefea"
+        ]
+      },
+      "pencil-rule": {
+        "role": "neutral",
+        "displayName": "Pencil Rule",
+        "canonical": "oklch(84.0% 0.016 102.9)",
+        "tonalRamp": [
+          "#0c0b08",
+          "#25241f",
+          "#414039",
+          "#5f5e55",
+          "#828176",
+          "#a6a59c",
+          "#cbcbc4",
+          "#efefe9"
+        ]
+      },
+      "drafting-vermilion": {
+        "role": "primary",
+        "displayName": "Drafting Vermilion",
+        "canonical": "oklch(57.6% 0.162 34.0)",
+        "tonalRamp": [
+          "#220000",
+          "#480700",
+          "#721d0a",
+          "#9f341d",
+          "#ca583f",
+          "#e78670",
+          "#ffb4a0",
+          "#ffdece"
+        ]
+      },
+      "sage-sheet": {
+        "role": "tertiary",
+        "displayName": "Sage Sheet",
+        "canonical": "oklch(90.6% 0.025 124.3)",
+        "tonalRamp": [
+          "#0a0c07",
+          "#22251d",
+          "#3d4237",
+          "#5b6052",
+          "#7d8374",
+          "#a2a79a",
+          "#c8ccc2",
+          "#edf0e8"
+        ]
+      },
+      "sheet-sage-ink": {
+        "role": "tertiary",
+        "displayName": "Sheet Sage Ink",
+        "canonical": "oklch(43.7% 0.035 131.2)",
+        "tonalRamp": [
+          "#080d05",
+          "#1f2719",
+          "#394430",
+          "#57624e",
+          "#79856f",
+          "#9da993",
+          "#c4cebc",
+          "#ebf1e6"
+        ]
+      },
+      "sheet-sage-deep": {
+        "role": "tertiary",
+        "displayName": "Sheet Sage Deep",
+        "canonical": "oklch(38.6% 0.034 132.3)",
+        "tonalRamp": [
+          "#080d05",
+          "#1f2719",
+          "#394431",
+          "#56624e",
+          "#798570",
+          "#9daa94",
+          "#c4cfbd",
+          "#ebf1e6"
+        ]
+      },
+      "rail-blue-sheet": {
+        "role": "tertiary",
+        "displayName": "Rail Blue Sheet",
+        "canonical": "oklch(91.9% 0.014 238.0)",
+        "tonalRamp": [
+          "#090c0e",
+          "#202528",
+          "#3b4145",
+          "#575f64",
+          "#798287",
+          "#9ea6ab",
+          "#c6cbd0",
+          "#ebeff2"
+        ]
+      },
+      "sheet-blue-ink": {
+        "role": "tertiary",
+        "displayName": "Sheet Blue Ink",
+        "canonical": "oklch(44.5% 0.030 233.7)",
+        "tonalRamp": [
+          "#050c11",
+          "#19262e",
+          "#30434d",
+          "#4d616c",
+          "#6f848f",
+          "#93a8b5",
+          "#bdcdd7",
+          "#e6f0f6"
+        ]
+      },
+      "sheet-blue-deep": {
+        "role": "tertiary",
+        "displayName": "Sheet Blue Deep",
+        "canonical": "oklch(35.2% 0.047 234.3)",
+        "tonalRamp": [
+          "#020d14",
+          "#102733",
+          "#254455",
+          "#436275",
+          "#658599",
+          "#88aabe",
+          "#b4cfdf",
+          "#e1f1fb"
+        ]
+      },
+      "sheet-blue-stage": {
+        "role": "tertiary",
+        "displayName": "Sheet Blue Stage",
+        "canonical": "oklch(96.3% 0.008 228.9)",
+        "tonalRamp": [
+          "#090b0d",
+          "#212526",
+          "#3c4143",
+          "#595e61",
+          "#7c8184",
+          "#a0a6a8",
+          "#c7cbce",
+          "#eceff0"
+        ]
+      },
+      "sheet-blue-action": {
+        "role": "tertiary",
+        "displayName": "Sheet Blue Action",
+        "canonical": "oklch(40.0% 0.047 233.6)",
+        "tonalRamp": [
+          "#020d14",
+          "#102733",
+          "#254455",
+          "#436274",
+          "#658598",
+          "#88aabe",
+          "#b4cfdf",
+          "#e1f1fb"
+        ]
+      },
+      "lavender-sheet": {
+        "role": "tertiary",
+        "displayName": "Lavender Sheet",
+        "canonical": "oklch(91.3% 0.018 311.6)",
+        "tonalRamp": [
+          "#0c0a0e",
+          "#262328",
+          "#423e45",
+          "#615b64",
+          "#837e88",
+          "#a7a2ab",
+          "#cdc9d0",
+          "#f0edf2"
+        ]
+      },
+      "sheet-lavender-ink": {
+        "role": "tertiary",
+        "displayName": "Sheet Lavender Ink",
+        "canonical": "oklch(45.2% 0.032 312.3)",
+        "tonalRamp": [
+          "#0e0911",
+          "#28212d",
+          "#463b4c",
+          "#64596b",
+          "#877b8e",
+          "#ab9fb3",
+          "#d0c6d7",
+          "#f2ecf6"
+        ]
+      },
+      "sheet-lavender-muted": {
+        "role": "tertiary",
+        "displayName": "Sheet Lavender Muted",
+        "canonical": "oklch(50.1% 0.043 310.1)",
+        "tonalRamp": [
+          "#0e0813",
+          "#291f30",
+          "#473951",
+          "#655770",
+          "#887994",
+          "#ad9eb9",
+          "#d1c5db",
+          "#f2ebf8"
+        ]
+      },
+      "sheet-lavender-box": {
+        "role": "tertiary",
+        "displayName": "Sheet Lavender Box",
+        "canonical": "oklch(96.6% 0.009 314.8)",
+        "tonalRamp": [
+          "#0c0b0d",
+          "#252326",
+          "#413e43",
+          "#5f5c61",
+          "#827f84",
+          "#a7a3a8",
+          "#ccc9ce",
+          "#efeef0"
+        ]
+      },
+      "sheet-lavender-cell": {
+        "role": "tertiary",
+        "displayName": "Sheet Lavender Cell",
+        "canonical": "oklch(92.6% 0.019 312.8)",
+        "tonalRamp": [
+          "#0d0a0e",
+          "#272229",
+          "#433d47",
+          "#615b66",
+          "#847d89",
+          "#a9a1ad",
+          "#cec8d2",
+          "#f0edf3"
+        ]
+      },
+      "court-brick": {
+        "role": "secondary",
+        "displayName": "Court Brick",
+        "canonical": "oklch(55.2% 0.159 32.9)",
+        "tonalRamp": [
+          "#220000",
+          "#480800",
+          "#721e0e",
+          "#9e3521",
+          "#c95942",
+          "#e78672",
+          "#ffb4a2",
+          "#ffded0"
+        ]
+      },
+      "sheet-brick-ink": {
+        "role": "secondary",
+        "displayName": "Sheet Brick Ink",
+        "canonical": "oklch(97.8% 0.022 83.3)",
+        "tonalRamp": [
+          "#0e0b06",
+          "#28231b",
+          "#453f33",
+          "#645d50",
+          "#867f72",
+          "#aba496",
+          "#d0cabf",
+          "#f2eee7"
+        ]
+      },
+      "print-white": {
+        "role": "neutral",
+        "displayName": "Print White",
+        "canonical": "oklch(97.8% 0.012 96.4)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#252420",
+          "#41403a",
+          "#5f5e57",
+          "#828079",
+          "#a6a59e",
+          "#cccbc5",
+          "#efeeea"
+        ]
+      },
+      "bench-slate": {
+        "role": "neutral",
+        "displayName": "Bench Slate",
+        "canonical": "oklch(25.3% 0.009 116.3)",
+        "tonalRamp": [
+          "#0b0b09",
+          "#242421",
+          "#3f403c",
+          "#5d5e59",
+          "#80817b",
+          "#a4a5a0",
+          "#cacbc7",
+          "#eeefec"
+        ]
+      },
+      "bench-slate-soft": {
+        "role": "neutral",
+        "displayName": "Bench Slate Soft",
+        "canonical": "oklch(77.1% 0.018 99.7)",
+        "tonalRamp": [
+          "#0c0b07",
+          "#26241c",
+          "#424035",
+          "#605e52",
+          "#838174",
+          "#a7a598",
+          "#cccbc1",
+          "#f0efe8"
+        ]
+      },
+      "bench-slate-muted": {
+        "role": "neutral",
+        "displayName": "Bench Slate Muted",
+        "canonical": "oklch(72.0% 0.019 99.7)",
+        "tonalRamp": [
+          "#0c0b07",
+          "#26241c",
+          "#424035",
+          "#605e52",
+          "#838174",
+          "#a7a598",
+          "#cccbc1",
+          "#f0efe8"
+        ]
+      },
+      "bench-slate-win": {
+        "role": "secondary",
+        "displayName": "Bench Slate Win",
+        "canonical": "oklch(84.6% 0.089 42.3)",
+        "tonalRamp": [
+          "#1b0300",
+          "#3e1605",
+          "#652d15",
+          "#874b34",
+          "#ad6e55",
+          "#d49278",
+          "#f3bca7",
+          "#ffe7da"
+        ]
+      },
+      "bench-slate-live": {
+        "role": "secondary",
+        "displayName": "Bench Slate Live",
+        "canonical": "oklch(74.6% 0.157 37.3)",
+        "tonalRamp": [
+          "#250000",
+          "#500000",
+          "#7e0000",
+          "#a33004",
+          "#cc5734",
+          "#f67d59",
+          "#ffae91",
+          "#ffdfcd"
+        ]
+      },
+      "bench-slate-up": {
+        "role": "secondary",
+        "displayName": "Bench Slate Rank Up",
+        "canonical": "oklch(79.7% 0.131 149.3)",
+        "tonalRamp": [
+          "#001200",
+          "#003002",
+          "#005110",
+          "#0a7131",
+          "#3c9553",
+          "#63bb77",
+          "#9bdea7",
+          "#d4fada"
+        ]
+      },
+      "bench-slate-down": {
+        "role": "secondary",
+        "displayName": "Bench Slate Rank Down",
+        "canonical": "oklch(76.3% 0.143 34.9)",
+        "tonalRamp": [
+          "#230000",
+          "#4d0000",
+          "#790f00",
+          "#9e361d",
+          "#c65b41",
+          "#f08065",
+          "#ffb099",
+          "#ffe0d2"
+        ]
+      },
+      "status-moss": {
+        "role": "neutral",
+        "displayName": "Status Moss",
+        "canonical": "oklch(63.4% 0.051 123.6)",
+        "tonalRamp": [
+          "#090d03",
+          "#212716",
+          "#3c432d",
+          "#586245",
+          "#7a8566",
+          "#9fa98e",
+          "#c6ceb9",
+          "#ebf1e1"
+        ]
+      },
+      "kj-line-red": {
+        "role": "secondary",
+        "displayName": "KJ Line Red",
+        "canonical": "oklch(59.2% 0.196 15.7)",
+        "tonalRamp": [
+          "#260001",
+          "#4e000f",
+          "#7b0024",
+          "#aa183a",
+          "#d7435a",
+          "#f47984",
+          "#ffaab1",
+          "#ffd7da"
+        ]
+      },
+      "kj-line-red-text": {
+        "role": "secondary",
+        "displayName": "KJ Line Red Text",
+        "canonical": "oklch(51.4% 0.182 16.0)",
+        "tonalRamp": [
+          "#280000",
+          "#550009",
+          "#86001c",
+          "#ac1339",
+          "#d6445a",
+          "#ff6c7d",
+          "#ffa2ab",
+          "#ffd9dc"
+        ]
+      },
+      "error-red": {
+        "role": "secondary",
+        "displayName": "Error Red",
+        "canonical": "oklch(52.3% 0.171 28.4)",
+        "tonalRamp": [
+          "#270000",
+          "#530000",
+          "#830000",
+          "#a9231c",
+          "#d34d41",
+          "#fe7465",
+          "#ffa899",
+          "#ffdcd2"
+        ]
+      },
+      "dialog-stage": {
+        "role": "neutral",
+        "displayName": "Dialog Media Stage",
+        "canonical": "oklch(20.3% 0.008 248.2)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222427",
+          "#3d4044",
+          "#5a5e62",
+          "#7d8185",
+          "#a1a5a9",
+          "#c8cbce",
+          "#edeff1"
+        ]
+      },
+      "obsidian": {
+        "role": "neutral",
+        "displayName": "Obsidian (X-Ray paper)",
+        "canonical": "oklch(15.4% 0.005 264.4)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#232425",
+          "#3f4042",
+          "#5c5e60",
+          "#7f8083",
+          "#a3a4a7",
+          "#c9cacc",
+          "#eeeef0"
+        ]
+      },
+      "xray-backdrop": {
+        "role": "neutral",
+        "displayName": "X-Ray Backdrop",
+        "canonical": "oklch(16.8% 0.007 258.4)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222427",
+          "#3d4044",
+          "#5b5e62",
+          "#7e8084",
+          "#a2a5a9",
+          "#c8cbce",
+          "#edeef1"
+        ]
+      },
+      "xray-panel": {
+        "role": "neutral",
+        "displayName": "X-Ray Panel",
+        "canonical": "rgba(11, 12, 14, 0.88)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#232425",
+          "#3f4042",
+          "#5c5e60",
+          "#7f8083",
+          "#a3a4a7",
+          "#c9cacc",
+          "#eeeef0"
+        ]
+      },
+      "bone": {
+        "role": "neutral",
+        "displayName": "Bone (X-Ray ink)",
+        "canonical": "oklch(94.1% 0.008 106.6)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242422",
+          "#40403c",
+          "#5e5e59",
+          "#81807b",
+          "#a5a5a0",
+          "#cbcbc7",
+          "#efefec"
+        ]
+      },
+      "xray-prose": {
+        "role": "neutral",
+        "displayName": "X-Ray Prose",
+        "canonical": "rgba(236, 236, 230, 0.88)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242422",
+          "#40403c",
+          "#5e5e59",
+          "#81807b",
+          "#a5a5a0",
+          "#cbcbc7",
+          "#efefec"
+        ]
+      },
+      "xray-secondary": {
+        "role": "neutral",
+        "displayName": "X-Ray Secondary",
+        "canonical": "oklch(79.2% 0.016 251.2)",
+        "tonalRamp": [
+          "#090b0f",
+          "#20252a",
+          "#3a4048",
+          "#575e66",
+          "#7a8189",
+          "#9ea5ae",
+          "#c5cbd2",
+          "#ebeff3"
+        ]
+      },
+      "xray-index": {
+        "role": "neutral",
+        "displayName": "X-Ray Index",
+        "canonical": "oklch(75.7% 0.019 253.4)",
+        "tonalRamp": [
+          "#080b0f",
+          "#1f252b",
+          "#39404a",
+          "#565e68",
+          "#79818b",
+          "#9da6b0",
+          "#c4cbd4",
+          "#ebeff4"
+        ]
+      },
+      "xray-steel": {
+        "role": "neutral",
+        "displayName": "X-Ray Steel",
+        "canonical": "oklch(70.2% 0.018 250.9)",
+        "tonalRamp": [
+          "#090b0f",
+          "#202429",
+          "#3b4047",
+          "#575e67",
+          "#79818a",
+          "#9ea5ad",
+          "#c5cbd1",
+          "#ebeff4"
+        ]
+      },
+      "xray-hairline": {
+        "role": "neutral",
+        "displayName": "X-Ray Hairline",
+        "canonical": "rgba(208, 218, 232, 0.14)",
+        "tonalRamp": [
+          "#090b0f",
+          "#20242b",
+          "#3a4049",
+          "#565e69",
+          "#78818d",
+          "#9ea5af",
+          "#c5cbd3",
+          "#eaeff5"
+        ]
+      },
+      "xray-hairline-strong": {
+        "role": "neutral",
+        "displayName": "X-Ray Hairline Strong",
+        "canonical": "rgba(208, 218, 232, 0.24)",
+        "tonalRamp": [
+          "#090b0f",
+          "#20242b",
+          "#3a4049",
+          "#565e69",
+          "#78818d",
+          "#9ea5af",
+          "#c5cbd3",
+          "#eaeff5"
+        ]
+      },
+      "xray-vermilion": {
+        "role": "primary",
+        "displayName": "X-Ray Vermilion",
+        "canonical": "oklch(66.6% 0.149 34.0)",
+        "tonalRamp": [
+          "#200000",
+          "#460c01",
+          "#6f2211",
+          "#9b3924",
+          "#c55c45",
+          "#e38974",
+          "#ffb6a4",
+          "#ffdfd1"
+        ]
+      },
+      "specimen-versus": {
+        "role": "tertiary",
+        "displayName": "Versus Specimen",
+        "canonical": "oklch(70.7% 0.187 34.1)",
+        "tonalRamp": [
+          "#250000",
+          "#4d0000",
+          "#791000",
+          "#a82704",
+          "#d44e30",
+          "#f08066",
+          "#ffaf99",
+          "#ffdbc9"
+        ]
+      },
+      "specimen-salaread": {
+        "role": "tertiary",
+        "displayName": "Salaread Specimen",
+        "canonical": "oklch(78.6% 0.081 129.4)",
+        "tonalRamp": [
+          "#070e01",
+          "#1c290e",
+          "#354622",
+          "#506638",
+          "#728959",
+          "#98ad84",
+          "#c1d1b0",
+          "#e7f4da"
+        ]
+      },
+      "specimen-metro": {
+        "role": "tertiary",
+        "displayName": "Metro Specimen",
+        "canonical": "oklch(76.4% 0.098 253.6)",
+        "tonalRamp": [
+          "#000b1d",
+          "#0d2540",
+          "#214166",
+          "#385f8f",
+          "#5883b6",
+          "#84a8d3",
+          "#b0cdf1",
+          "#daf1ff"
+        ]
+      },
+      "specimen-website": {
+        "role": "tertiary",
+        "displayName": "Website Specimen",
+        "canonical": "oklch(81.0% 0.061 307.1)",
+        "tonalRamp": [
+          "#0e0814",
+          "#291f32",
+          "#463953",
+          "#665676",
+          "#89789b",
+          "#ac9dbc",
+          "#d1c5de",
+          "#f3eafd"
+        ]
+      },
+      "specimen-default": {
+        "role": "tertiary",
+        "displayName": "Default Specimen",
+        "canonical": "oklch(88.8% 0.025 83.4)",
+        "tonalRamp": [
+          "#0d0b06",
+          "#28231c",
+          "#453f35",
+          "#645d4f",
+          "#877f71",
+          "#aaa497",
+          "#cfcac0",
+          "#f2eee6"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The single intro headline, balanced in graphite ink with a hand-drawn vermilion pencil mark under \"tinkering\"."
+      },
+      "object-title": {
+        "displayName": "Object Title",
+        "purpose": "The lead table object (Versus) only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "About heading (balanced), X-Ray making-of title, dialog title."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Secondary project objects (Salaread, KL Metro Typing)."
+      },
+      "title-compact": {
+        "displayName": "Title Compact",
+        "purpose": "Slim project objects (This website)."
+      },
+      "title-photo": {
+        "displayName": "Title Photo",
+        "purpose": "Photo print caption heading and bench-shelf object titles."
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "Table-side section headings paired with a hairline rule and no eyebrow."
+      },
+      "notebook-title": {
+        "displayName": "Notebook Title",
+        "purpose": "Notebook entry titles; the serif is reserved for writing."
+      },
+      "note-italic": {
+        "displayName": "Note Italic",
+        "purpose": "Loose fragments, entrance annotations, teardown part names."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "About copy and notebook previews (pretty-wrapped)."
+      },
+      "body-compact": {
+        "displayName": "Body Compact",
+        "purpose": "Copy inside table objects (12.5px)."
+      },
+      "footer": {
+        "displayName": "Footer",
+        "purpose": "Site footer status line, back-to-top link, and X-Ray teaser (12.5px)."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Desktop mono indices, statuses, buttons, object toplines and footers (10px floor)."
+      },
+      "label-mobile": {
+        "displayName": "Label Mobile",
+        "purpose": "Phone mono label floor under 540px (11px)."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "\"Mirza.\" with a vermilion full stop."
+      }
+    },
+    "shadows": [
+      {
+        "name": "print-rest",
+        "value": "0 2px 6px rgba(41,43,38,0.10), 0 10px 22px rgba(41,43,38,0.06)",
+        "purpose": "The photo print lying on the table."
+      },
+      {
+        "name": "print-lifted",
+        "value": "0 8px 18px rgba(41,43,38,0.14), 0 20px 32px rgba(41,43,38,0.08)",
+        "purpose": "Print on fine-pointer hover."
+      },
+      {
+        "name": "device",
+        "value": "0 10px 24px rgba(36,48,30,0.20)",
+        "purpose": "Tilted prototype screen, tinted to its sheet; 0 14px 28px rgba(36,48,30,0.26) on hover."
+      },
+      {
+        "name": "laid-object",
+        "value": "0 12px 28px rgba(72,19,10,0.28)",
+        "purpose": "Scorecard laid on the Versus sheet."
+      },
+      {
+        "name": "callout",
+        "value": "0 5px 14px rgba(35,37,31,0.22)",
+        "purpose": "Small dark sticky labels."
+      },
+      {
+        "name": "dialog",
+        "value": "0 22px 80px rgba(41,43,38,0.28)",
+        "purpose": "The project modal; backdrop rgba(41,43,38,0.48)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Default for presses, swaps, lifts, reveals and dialogs."
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.77, 0, 0.175, 1)",
+        "purpose": "On-screen travel."
+      },
+      {
+        "name": "press",
+        "value": "transform: scale(0.97) over 120–140ms",
+        "purpose": "Every button's :active state."
+      },
+      {
+        "name": "quick",
+        "value": "160ms",
+        "purpose": "Colour and border changes."
+      },
+      {
+        "name": "swap",
+        "value": "180–220ms",
+        "purpose": "Pane swaps, underline draw-ins, dialog entry (exit 160ms)."
+      },
+      {
+        "name": "lift",
+        "value": "280–320ms",
+        "purpose": "Physical objects lifting, section reveals."
+      },
+      {
+        "name": "veil",
+        "value": "200ms cover / 400ms reveal",
+        "purpose": "X-Ray veil; teardown phases run 400–600ms."
+      },
+      {
+        "name": "entrance-draw",
+        "value": "GSAP strokeDashoffset 0.52–0.62s, power2.out / sine.inOut",
+        "purpose": "Signature entrance drawing + hero red-pencil mark; once per session, skippable, replayable from \"This website\" Notes dialog."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "1500px"
+      },
+      {
+        "name": "tablet",
+        "value": "1100px"
+      },
+      {
+        "name": "stack",
+        "value": "800px"
+      },
+      {
+        "name": "xray-nav-wrap",
+        "value": "640px"
+      },
+      {
+        "name": "phone",
+        "value": "540px"
+      },
+      {
+        "name": "small",
+        "value": "380px"
+      },
+      {
+        "name": "tiny",
+        "value": "360px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Notes Trigger",
+      "kind": "button",
+      "refersTo": "button-notes",
+      "description": "Per-object ghost button that opens the project dialog; sibling to the object's own controls.",
+      "html": "<button class=\"ds-btn-notes\" type=\"button\">Notes <span aria-hidden=\"true\">+</span></button>",
+      "css": ".ds-btn-notes{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 8px;border:1px solid transparent;border-radius:2px;background:transparent;color:var(--ink,#292b26);font:500 10.5px \"IBM Plex Mono\",ui-monospace,monospace;white-space:nowrap;cursor:pointer;transition:border-color 160ms cubic-bezier(0.23,1,0.32,1),background-color 160ms cubic-bezier(0.23,1,0.32,1),transform 140ms cubic-bezier(0.23,1,0.32,1)}.ds-btn-notes:hover{border-color:currentColor;background:rgba(255,255,255,0.08)}.ds-btn-notes:focus-visible{outline:2px solid var(--accent,#c64c31);outline-offset:5px}.ds-btn-notes:active{transform:scale(0.97)}"
+    },
+    {
+      "name": "Solid Button",
+      "kind": "button",
+      "refersTo": "button-solid",
+      "description": "Graphite fill that turns vermilion on hover; the dialog's external live link.",
+      "html": "<a class=\"ds-btn-solid\" href=\"#\">Play kl-metro-typing.vercel.app <span aria-hidden=\"true\">↗</span></a>",
+      "css": ".ds-btn-solid{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:1px solid var(--ink,#292b26);border-radius:3px;background:var(--ink,#292b26);color:var(--paper,#f3f0e7);font:400 10.5px \"IBM Plex Mono\",ui-monospace,monospace;text-decoration:none;white-space:nowrap;transition:background-color 160ms cubic-bezier(0.23,1,0.32,1),border-color 160ms cubic-bezier(0.23,1,0.32,1),transform 140ms cubic-bezier(0.23,1,0.32,1)}.ds-btn-solid:hover{background:var(--accent,#c64c31);border-color:var(--accent,#c64c31)}.ds-btn-solid:focus-visible{outline:2px solid var(--accent,#c64c31);outline-offset:5px}.ds-btn-solid:active{transform:scale(0.97)}"
+    },
+    {
+      "name": "Footer X-Ray Teaser",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "12.5px footer prompt paired with a 44px hairline X-Ray entry button.",
+      "html": "<div class=\"ds-footer-xray\"><span class=\"ds-footer-copy\">See what&apos;s underneath</span><button class=\"ds-btn-outline\" type=\"button\">Enter X-Ray</button></div>",
+      "css": ".ds-footer-xray{display:inline-flex;align-items:center;gap:12px;flex-wrap:wrap}.ds-footer-copy{font:400 12.5px/1.5 \"DM Sans Variable\",Arial,sans-serif;color:var(--muted,#65685f)}.ds-btn-outline{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid var(--line,#cccbbf);border-radius:2px;background:transparent;color:var(--ink,#292b26);font:400 12.5px \"IBM Plex Mono\",ui-monospace,monospace;letter-spacing:.02em;white-space:nowrap;cursor:pointer;transition:border-color 180ms cubic-bezier(0.23,1,0.32,1),color 180ms cubic-bezier(0.23,1,0.32,1),transform 120ms cubic-bezier(0.23,1,0.32,1)}.ds-btn-outline:hover{border-color:var(--accent,#c64c31);color:var(--accent,#c64c31)}.ds-btn-outline:focus-visible{outline:2px solid var(--accent,#c64c31);outline-offset:2px}.ds-btn-outline:active{transform:scale(0.97)}"
+    },
+    {
+      "name": "Segmented Switcher",
+      "kind": "chip",
+      "refersTo": "segment-pill",
+      "description": "10px mono pill group with aria-pressed; Past / Present / Future.",
+      "html": "<div class=\"ds-seg\" role=\"group\" aria-label=\"Views\"><button class=\"ds-seg-pill\" type=\"button\" aria-pressed=\"false\">Past</button><button class=\"ds-seg-pill\" type=\"button\" aria-pressed=\"true\">Present</button><button class=\"ds-seg-pill\" type=\"button\" aria-pressed=\"false\">Future</button></div>",
+      "css": ".ds-seg{display:inline-flex;gap:3px;background:rgba(41,43,38,0.08);padding:2px;border-radius:3px}.ds-seg-pill{display:inline-flex;align-items:center;min-height:24px;border:0;background:transparent;color:var(--sheet-sage-ink,#4b5642);font:400 10px \"IBM Plex Mono\",ui-monospace,monospace;padding:0 7px;border-radius:2px;cursor:pointer;transition:background-color 160ms cubic-bezier(0.23,1,0.32,1),color 160ms cubic-bezier(0.23,1,0.32,1),transform 140ms cubic-bezier(0.23,1,0.32,1)}.ds-seg-pill[aria-pressed=\"true\"]{background:var(--bench-slate,#22231e);color:var(--paper,#f3f0e7);font-weight:500}.ds-seg-pill:focus-visible{outline:2px solid var(--accent,#c64c31);outline-offset:2px}.ds-seg-pill:active{transform:scale(0.97)}"
+    },
+    {
+      "name": "Typing Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Mono field inside KL Metro Typing, bordered in rail blue with vermilion focus.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Type &quot;KL SENTRAL&quot;…\" aria-label=\"Station name\">",
+      "css": ".ds-input{min-height:36px;width:260px;border:1px solid var(--sheet-blue-input-border,#9eb3bf);background:#fff;border-radius:3px;padding:6px 10px;font:400 11.5px \"IBM Plex Mono\",ui-monospace,monospace;color:var(--ink,#292b26);transition:border-color 150ms cubic-bezier(0.23,1,0.32,1)}.ds-input::placeholder{color:var(--sheet-blue-placeholder,#66767f);opacity:1}.ds-input:focus{outline:2px solid var(--accent,#c64c31);outline-offset:1px;border-color:var(--accent,#c64c31)}"
+    },
+    {
+      "name": "Masthead Nav",
+      "kind": "nav",
+      "refersTo": "nav",
+      "description": "Wordmark with vermilion stop, underline-drawing links, and quiet status slot that crossfades to Enter X-Ray.",
+      "html": "<header class=\"ds-mast\"><a class=\"ds-word\" href=\"#\">Mirza<span>.</span></a><nav class=\"ds-nav\"><a href=\"#\">Table</a><a href=\"#\">Notebook</a><a href=\"#\">About</a></nav><div class=\"ds-mast-note\"><span class=\"ds-mast-status\"><span class=\"ds-mast-dot\"></span>Kuala Lumpur · workbench</span><button class=\"ds-mast-xray\" type=\"button\">Enter X-Ray</button></div></header>",
+      "css": ".ds-mast{display:flex;align-items:center;gap:42px;min-height:98px;border-bottom:1px solid var(--line,#cccbbf);background:var(--paper,#f3f0e7);color:var(--ink,#292b26);padding:0 24px}.ds-word{font:600 26px/1 \"Space Grotesk Variable\",\"DM Sans Variable\",sans-serif;letter-spacing:-0.04em;color:inherit;text-decoration:none}.ds-word span{color:var(--accent,#c64c31)}.ds-nav{display:flex;gap:28px;margin-left:auto;font:500 13px \"DM Sans Variable\",Arial,sans-serif}.ds-nav a{position:relative;min-height:44px;display:flex;align-items:center;color:inherit;text-decoration:none}.ds-nav a::after{content:\"\";position:absolute;left:0;right:0;bottom:9px;height:1.5px;background:var(--accent,#c64c31);transform:scaleX(0);transform-origin:left;transition:transform 200ms cubic-bezier(0.23,1,0.32,1)}.ds-nav a:hover::after,.ds-nav a:focus-visible::after{transform:scaleX(1)}.ds-nav a:focus-visible{outline:2px solid var(--accent,#c64c31);outline-offset:5px}.ds-mast-note{display:inline-grid;grid-template-areas:\"slot\";align-items:center;padding-left:26px;border-left:1px solid var(--line,#cccbbf);min-height:44px;font:400 10px \"IBM Plex Mono\",ui-monospace,monospace;color:var(--muted,#65685f)}.ds-mast-status{grid-area:slot;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;transition:opacity 180ms cubic-bezier(0.23,1,0.32,1)}.ds-mast-dot{width:5px;height:5px;border-radius:50%;background:var(--status-moss,#84906e)}.ds-mast-xray{grid-area:slot;border:0;background:transparent;color:var(--ink,#292b26);font:400 10px \"IBM Plex Mono\",ui-monospace,monospace;letter-spacing:.04em;min-height:44px;text-align:left;cursor:pointer;opacity:0;transition:opacity 180ms cubic-bezier(0.23,1,0.32,1),color 180ms cubic-bezier(0.23,1,0.32,1)}.ds-mast-note:hover .ds-mast-status,.ds-mast-note:focus-within .ds-mast-status{opacity:0}.ds-mast-note:hover .ds-mast-xray,.ds-mast-note:focus-within .ds-mast-xray{opacity:1}.ds-mast-xray:hover{color:var(--accent,#c64c31)}"
+    },
+    {
+      "name": "Project Object",
+      "kind": "card",
+      "refersTo": "project-object",
+      "description": "Table object on its own sheet with 10px mono topline, 12.5px copy, external ↗ live link and Notes + trigger.",
+      "html": "<article class=\"ds-object\"><div class=\"ds-object-top\"><span>04 / Weekend toy</span><span class=\"ds-object-state\"><span class=\"ds-state-dot\"></span>Experiment</span></div><h3>KL Metro Typing</h3><p>Klang Valley rail typing game.</p><div class=\"ds-object-art\"><span class=\"ds-kj-pill\">KJ</span><span>KL SENTRAL</span></div><div class=\"ds-object-foot\"><a class=\"ds-object-link\" href=\"#\">Live at kl-metro-typing.vercel.app <span aria-hidden=\"true\">↗</span></a><button class=\"ds-btn-notes\" type=\"button\">Notes <span aria-hidden=\"true\">+</span></button></div></article>",
+      "css": ".ds-object{width:340px;min-height:300px;padding:20px 24px 14px;background:var(--sheet-blue,#dce6ed);border:1px solid #292b2620;border-radius:3px;display:flex;flex-direction:column;color:var(--ink,#292b26);font-family:\"DM Sans Variable\",Arial,sans-serif}.ds-object-top{display:flex;justify-content:space-between;align-items:center;font:500 10px/1.5 \"IBM Plex Mono\",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--sheet-blue-ink,#445762)}.ds-object-state{display:inline-flex;align-items:center;gap:6px;text-transform:none;letter-spacing:.03em}.ds-state-dot{width:5px;height:5px;border-radius:50%;background:currentColor}.ds-object h3{margin:10px 0 0;font:600 32px/1.04 \"Space Grotesk Variable\",sans-serif;letter-spacing:-0.035em}.ds-object p{margin:4px 0 0;font-size:12.5px;line-height:1.45;color:var(--sheet-blue-ink,#445762)}.ds-object-art{flex:1;margin:14px 0 12px;padding:12px;display:flex;align-items:center;gap:10px;background:var(--sheet-blue-stage,#eef4f7);border:1px solid var(--sheet-blue-border,#9ab0bc);border-radius:4px;font:600 15px \"IBM Plex Mono\",ui-monospace,monospace;color:var(--sheet-blue-deep,#203f50)}.ds-kj-pill{background:var(--kj-red-text,#b82442);color:#fff7f8;padding:2px 6px;border-radius:2px;font:600 10px \"IBM Plex Mono\",ui-monospace,monospace}.ds-object-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:8px;border-top:1px solid rgba(41,43,38,0.14);font:400 10px \"IBM Plex Mono\",ui-monospace,monospace;color:var(--sheet-blue-ink,#445762)}.ds-object-link{color:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(68,87,98,0.45);transition:color 160ms cubic-bezier(0.23,1,0.32,1)}.ds-object-link:hover{color:var(--accent,#c64c31);text-decoration-color:var(--accent,#c64c31)}.ds-object-foot .ds-btn-notes{min-height:36px;padding:0 8px;border:1px solid transparent;border-radius:2px;background:transparent;color:inherit;font:500 10.5px \"IBM Plex Mono\",ui-monospace,monospace;cursor:pointer}.ds-object-foot .ds-btn-notes:hover{border-color:currentColor}"
+    },
+    {
+      "name": "Notebook Entry",
+      "kind": "custom",
+      "refersTo": "notebook-entry",
+      "description": "Native disclosure row showing Draft · updated date before opening and related table project links inside the preview.",
+      "html": "<details class=\"ds-note\" open><summary><span class=\"ds-note-n\">01</span><span class=\"ds-note-k\"><span>Reflection</span><span class=\"ds-note-sub\">Draft · Dec 2026</span></span><span class=\"ds-note-t\">Three projects, three ways of building with AI.</span><span class=\"ds-note-i\" aria-hidden=\"true\">+</span></summary><div class=\"ds-note-preview\"><p class=\"ds-note-eyebrow\">Draft preview</p><p class=\"ds-note-excerpt\">Moving from shipping Versus fast in Cursor to slowing down and scoping Salaread properly.</p><div class=\"ds-note-related\"><span class=\"ds-note-rel-label\">On the table:</span><button class=\"ds-note-link\" type=\"button\">Versus <span aria-hidden=\"true\">+</span></button><button class=\"ds-note-link\" type=\"button\">Salaread <span aria-hidden=\"true\">+</span></button></div></div></details>",
+      "css": ".ds-note{border-top:1px solid var(--line,#cccbbf);border-bottom:1px solid var(--line,#cccbbf);color:var(--ink,#292b26);width:680px}.ds-note summary{display:grid;grid-template-columns:40px 140px minmax(0,1fr) 20px;gap:20px;align-items:start;padding:30px 0;cursor:pointer;list-style:none}.ds-note summary::-webkit-details-marker{display:none}.ds-note-n,.ds-note-k{padding-top:7px;font:500 10px/1.5 \"IBM Plex Mono\",ui-monospace,monospace;letter-spacing:.06em;color:var(--muted,#65685f)}.ds-note-k{display:flex;flex-direction:column;gap:2px;text-transform:uppercase}.ds-note-sub{opacity:.85;text-transform:none;letter-spacing:.02em}.ds-note-t{position:relative;width:fit-content;font:420 33px/1.2 \"Newsreader Variable\",Georgia,serif;letter-spacing:-.018em}.ds-note-t::after{content:\"\";position:absolute;left:0;right:0;bottom:-5px;height:1.5px;background:var(--accent,#c64c31);transform:scaleX(0);transform-origin:left;transition:transform 220ms cubic-bezier(0.23,1,0.32,1)}.ds-note summary:hover .ds-note-t::after,.ds-note[open] .ds-note-t::after{transform:scaleX(1)}.ds-note-i{padding-top:5px;font:400 18px/1.4 \"IBM Plex Mono\",ui-monospace,monospace;color:var(--muted,#65685f);transition:transform 200ms cubic-bezier(0.23,1,0.32,1),color 180ms}.ds-note[open] .ds-note-i{transform:rotate(45deg);color:var(--accent,#c64c31)}.ds-note summary:focus-visible{outline:2px solid var(--accent,#c64c31);outline-offset:5px}.ds-note-preview{margin:0 0 32px 220px;max-width:440px}.ds-note-eyebrow{margin:0 0 10px;font:500 10px/1.5 \"IBM Plex Mono\",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#65685f)}.ds-note-excerpt{margin:0;font:400 15px/1.8 \"DM Sans Variable\",Arial,sans-serif;color:var(--muted,#65685f)}.ds-note-related{margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ds-note-rel-label{font:500 10px \"IBM Plex Mono\",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#65685f);margin-right:4px}.ds-note-link{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 10px;border:1px solid var(--line,#cccbbf);border-radius:2px;background:transparent;color:var(--ink,#292b26);font:400 10px \"IBM Plex Mono\",ui-monospace,monospace;letter-spacing:.04em;cursor:pointer;transition:border-color 160ms cubic-bezier(0.23,1,0.32,1),color 160ms cubic-bezier(0.23,1,0.32,1),transform 140ms}.ds-note-link:hover{border-color:var(--accent,#c64c31);color:var(--accent,#c64c31)}.ds-note-link:active{transform:scale(0.97)}"
+    },
+    {
+      "name": "Project Dialog",
+      "kind": "custom",
+      "refersTo": "project-dialog",
+      "description": "Chalk-paper modal with Making note placed above the dark screenshot stage, short thumb labels, and live/replay action.",
+      "html": "<div class=\"ds-dialog\" role=\"dialog\" aria-label=\"Salaread notes\"><div class=\"ds-dlg-top\"><span>Project notes</span><button class=\"ds-dlg-close\" type=\"button\">Close <span aria-hidden=\"true\">×</span></button></div><div class=\"ds-dlg-head\"><div><h2>Salaread</h2><p class=\"ds-dlg-status\">In the making · Updated Dec 2026</p></div></div><p class=\"ds-dlg-summary\">A personal finance app built around paydays—splitting your month into Past spend, Present safe-to-spend, and Future cash floor.</p><div class=\"ds-dlg-note\"><h3>Making note</h3><p>Slowed down on purpose: scoping product decisions, data modeling, and clear issues before writing implementation code.</p></div><div class=\"ds-dlg-stage\"><span>Portrait stage · min(420px, 48dvh)</span></div><div class=\"ds-dlg-thumbs\"><button class=\"ds-dlg-thumb\" type=\"button\" aria-pressed=\"false\">01 Past</button><button class=\"ds-dlg-thumb\" type=\"button\" aria-pressed=\"true\">02 Present</button><button class=\"ds-dlg-thumb\" type=\"button\" aria-pressed=\"false\">03 Future</button></div></div>",
+      "css": ".ds-dialog{width:540px;padding:26px 30px 30px;background:var(--paper,#f3f0e7);color:var(--ink,#292b26);border:1px solid var(--dialog-border,#aaa999);border-radius:4px;box-shadow:0 22px 80px rgba(41,43,38,0.28);font-family:\"DM Sans Variable\",Arial,sans-serif}.ds-dlg-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;font:500 10px \"IBM Plex Mono\",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#65685f)}.ds-dlg-close{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 8px;border:0;background:transparent;color:var(--ink,#292b26);font:400 11px \"IBM Plex Mono\",ui-monospace,monospace;cursor:pointer;transition:color 160ms,transform 140ms}.ds-dlg-close:hover{color:var(--accent,#c64c31)}.ds-dlg-close:active{transform:scale(0.97)}.ds-dlg-head h2{margin:0;font:600 34px/1.04 \"Space Grotesk Variable\",sans-serif;letter-spacing:-0.04em}.ds-dlg-status{margin:8px 0 0;font:400 10.5px \"IBM Plex Mono\",ui-monospace,monospace;color:var(--muted,#65685f);text-transform:uppercase;letter-spacing:.05em}.ds-dlg-summary{margin:16px 0 0;font-size:14.5px;line-height:1.68}.ds-dlg-note{border-top:1px solid var(--line,#cccbbf);margin-top:16px;padding-top:14px}.ds-dlg-note h3{margin:0;font:600 16px/1.2 \"Space Grotesk Variable\",sans-serif;letter-spacing:-0.02em}.ds-dlg-note p{margin:8px 0 0;font-size:14px;line-height:1.7;color:var(--muted,#65685f)}.ds-dlg-stage{margin-top:18px;height:130px;background:var(--dialog-stage-bg,#14171a);color:var(--dialog-stage-ink,#d6d2c8);border:1px solid var(--line,#cccbbf);border-radius:4px;display:grid;place-items:center;font:400 10px \"IBM Plex Mono\",ui-monospace,monospace}.ds-dlg-thumbs{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}.ds-dlg-thumb{min-height:34px;padding:4px 9px;border:1px solid var(--line,#cccbbf);border-radius:2px;background:transparent;color:var(--muted,#65685f);font:400 10px \"IBM Plex Mono\",ui-monospace,monospace;cursor:pointer;transition:border-color 160ms,color 160ms,background-color 160ms,transform 140ms}.ds-dlg-thumb[aria-pressed=\"true\"]{border-color:var(--ink,#292b26);background:var(--ink,#292b26);color:var(--paper,#f3f0e7)}.ds-dlg-thumb:not([aria-pressed=\"true\"]):hover{border-color:var(--ink,#292b26);color:var(--ink,#292b26)}.ds-dlg-thumb:active{transform:scale(0.97)}"
+    },
+    {
+      "name": "X-Ray Making-Of & Tabs",
+      "kind": "custom",
+      "refersTo": "xray-panel",
+      "description": "Obsidian X-Ray panel with exact table numbering (01, 03, 04, 05), making-of actions (Notes + and ↗), and specimen tabs.",
+      "html": "<div class=\"ds-xr-wrap\"><div class=\"ds-xr-panel\"><p class=\"ds-xr-kicker\"><span class=\"ds-xr-dot\"></span>04 / Weekend experiment</p><h3>KL Metro Typing</h3><div class=\"ds-xr-actions\"><button class=\"ds-xr-btn\" type=\"button\">Notes <span aria-hidden=\"true\">+</span></button><a class=\"ds-xr-btn\" href=\"#\">Play kl-metro-typing.vercel.app <span aria-hidden=\"true\">↗</span></a></div></div><div class=\"ds-xr-tabs\"><button class=\"ds-xr-tab\" type=\"button\" aria-selected=\"false\"><span class=\"ds-xr-i\">01</span>Versus</button><button class=\"ds-xr-tab\" type=\"button\" aria-selected=\"false\"><span class=\"ds-xr-i\">03</span>Salaread</button><button class=\"ds-xr-tab\" type=\"button\" aria-selected=\"true\"><span class=\"ds-xr-i\">04</span>KL Metro Typing</button><button class=\"ds-xr-tab\" type=\"button\" aria-selected=\"false\"><span class=\"ds-xr-i\">05</span>This website</button></div></div>",
+      "css": ".ds-xr-wrap{display:grid;gap:12px;width:440px;--stage-accent:#86b6f0;font-family:\"DM Sans Variable\",Arial,sans-serif}.ds-xr-panel,.ds-xr-tabs{padding:18px 20px;background:var(--xray-panel,rgba(11,12,14,0.88));border:1px solid rgba(208,218,232,0.14);border-radius:3px;color:#ecece6}.ds-xr-kicker{margin:0;display:inline-flex;align-items:center;gap:8px;font:500 10px/1.4 \"IBM Plex Mono\",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:#97a0aa}.ds-xr-dot{width:5px;height:5px;border-radius:50%;background:var(--stage-accent)}.ds-xr-panel h3{margin:8px 0 0;font:600 28px/1.06 \"Space Grotesk Variable\",sans-serif;letter-spacing:-0.04em}.ds-xr-actions{margin-top:14px;padding-top:12px;border-top:1px solid rgba(208,218,232,0.14);display:flex;flex-wrap:wrap;gap:8px 12px}.ds-xr-btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border:1px solid rgba(208,218,232,0.14);border-radius:2px;background:transparent;color:#ecece6;font:400 10px \"IBM Plex Mono\",ui-monospace,monospace;letter-spacing:.04em;text-decoration:none;cursor:pointer;transition:border-color 160ms,color 160ms,background-color 160ms,transform 140ms}.ds-xr-btn:hover{border-color:var(--stage-accent);color:var(--stage-accent);background:rgba(208,218,232,0.028)}.ds-xr-btn:focus-visible{outline:2px solid var(--stage-accent);outline-offset:2px}.ds-xr-btn:active{transform:scale(0.97)}.ds-xr-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ds-xr-tab{display:flex;align-items:center;gap:7px;min-height:44px;padding:7px 10px;border:1px solid rgba(208,218,232,0.14);border-radius:2px;background:rgba(208,218,232,0.02);color:#97a0aa;font:400 11px/1.3 \"DM Sans Variable\",Arial,sans-serif;text-align:left;cursor:pointer;transition:color 160ms,border-color 160ms,transform 120ms}.ds-xr-i{font:500 10px/1 \"IBM Plex Mono\",ui-monospace,monospace;color:#a8b1bc}.ds-xr-tab[aria-selected=\"true\"]{border-color:var(--stage-accent);background:rgba(208,218,232,0.06);color:#ecece6}.ds-xr-tab[aria-selected=\"true\"] .ds-xr-i{color:var(--stage-accent)}.ds-xr-tab:hover{border-color:rgba(208,218,232,0.34);color:#ecece6}.ds-xr-tab:focus-visible{outline:2px solid var(--stage-accent);outline-offset:2px}.ds-xr-tab:active{transform:scale(0.97)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Open Workbench",
+    "overview": "This is a real person's bench, caught mid-project. The surface is warm chalk paper with a faint grain. On it sit real artifacts: a live scorecard, a real photograph laid at an angle (Annapurna massif), a tilted phone prototype, a typing toy that works, and a wireframe of the page itself. Each object keeps its own colour and character. What ties them together is the table: a precise 12-column grid, hairline rules, and small monospaced labels that number and tag things the way a maker labels parts. The content can be messy; the bench is kept in order.\n\nTwo lenses show the same bench. **Editorial** is the default: chalk paper, graphite ink and one drafting-vermilion accent, calm and readable. **X-Ray** flips the bench over, not into a different site. Obsidian ground, bone text, steel hairlines and a single particle specimen stage show one project at a time with its making notes, indexed with the table's exact numbers (`01`, `03`, `04`, `05`). X-Ray inverts the palette but keeps the same type and labels, so it reads as the same voice. It never becomes a generic dark theme.\n\nType sets the pace. Space Grotesk, DM Sans and IBM Plex Mono carry the table and the shared chrome: quick, technical, hands-on. Newsreader serif appears only where writing slows down: the Notebook, the loose italic notes on the table, and the teardown's part names. When the serif shows up, the reader is meant to slow down.",
+    "keyCharacteristics": [
+      "Warm chalk paper with a fixed grain layer (12% Editorial, 7% X-Ray).",
+      "An asymmetric 12-column bento of distinct objects, never uniform cards.",
+      "One accent, drafting vermilion, used like a red pencil: the wordmark dot, the hand-drawn mark under \"tinkering\", underlines, focus rings, drafting strokes.",
+      "Sans and mono for making; serif for thinking.",
+      "Flat paper surfaces; only physical objects cast shadows and lift.",
+      "Motion that draws, assembles and unfolds, always with strong ease-out curves."
+    ],
+    "rules": [
+      {
+        "name": "The Red Pencil Rule",
+        "body": "Drafting vermilion marks things; it does not fill them. It appears as strokes, dots, underlines, outlines and the hand-drawn mark beneath the intro headline. A filled vermilion area is allowed only as a hover state on one small control.",
+        "section": "colors"
+      },
+      {
+        "name": "The Same Variables Rule",
+        "body": "Editorial and X-Ray share one set of custom properties (`--paper`, `--ink`, `--muted`, `--line`, `--accent`). New components read those variables, so they work in both lenses without a second stylesheet.",
+        "section": "colors"
+      },
+      {
+        "name": "The Project Owns Its Sheet Rule",
+        "body": "A project's colour lives inside its object. It never leaks into the shared chrome (masthead, section headings, notebook, footer).",
+        "section": "colors"
+      },
+      {
+        "name": "The Slow Ink Rule",
+        "body": "The serif is for writing, not for making. It appears in the Notebook (both lenses), loose italic notes and teardown names. It never appears on project objects, buttons or navigation.",
+        "section": "typography"
+      },
+      {
+        "name": "The Labelled Parts Rule",
+        "body": "Every object carries a mono topline (index, name, status) and a mono footer. Labels are numbered `01`, `02`… and separated with ` / ` or ` · `. Uppercase belongs to mono labels only, never to headings.",
+        "section": "typography"
+      },
+      {
+        "name": "The Role Not Rank Rule",
+        "body": "An object's size reflects its role in the composition, not its importance or effort. A weekend toy can be large; a long-running project can be small.",
+        "section": "layout"
+      },
+      {
+        "name": "The Objects Lift Rule",
+        "body": "Panels and sections are flat. Only things that would physically sit on a desk cast a shadow. They may tilt (−1.5° to 2°) and they lift on fine-pointer hover. A shadow is tinted toward the surface beneath it, never pure black.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Cut Paper Rule",
+        "body": "No radius above 4px except on a depicted device. No pill-shaped buttons.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** build every new surface on `--paper / --ink / --muted / --line / --accent` so it works in both Editorial and X-Ray.",
+      "**Do** give each new table object its own artifact (a real screen, a working miniature, a real print, a plan), a mono topline and footer, and a separate \"Notes +\" trigger (plus an underlined external `↗` link in the footer when `liveUrl` exists).",
+      "**Do** keep drafting vermilion to strokes, dots, underlines, focus outlines, and the hand-drawn pencil mark under one hero word rather than colouring headline text.",
+      "**Do** use Newsreader only for written reflection: Notebook titles, loose italic notes, teardown names.",
+      "**Do** gate hover effects behind `(hover: hover) and (pointer: fine)`, press at `scale(0.97)`, and use the ease-out curve.",
+      "**Do** keep radii at 2–4px and lines at 1px; let a slight tilt (≤2°) and an object-tinted shadow say \"physical thing\".",
+      "**Do** keep X-Ray restrained: obsidian, bone and steel hairlines, warmth only in the reveal window and selected states, with exact table numbering (`01`, `03`, `04`, `05`) and paused-by-default cycling on touch devices. Per the creative direction, no telemetry readouts, sensor HUDs or neon."
+    ],
+    "donts": [
+      "**Don't** build a dev-portfolio card grid: uniform promo cards with a static illustration, a title and a full-card \"Explore\" button.",
+      "**Don't** build a dark SaaS bento: glassy dark tiles filled with metrics, integrations or widgets that exist to fill space.",
+      "**Don't** fall back on the generic editorial template, with serif headlines, intro kickers, section eyebrows/indices, an italic accent word and tiny uppercase labels on every surface. The table speaks grotesk and mono; the serif is earned.",
+      "**Don't** let a project's colour leak into shared chrome, or fill large areas with vermilion.",
+      "**Don't** use pill buttons, radii above 4px (except a depicted device), drop shadows on flat panels, or pure-black shadows.",
+      "**Don't** nest interactive controls inside a clickable card, animate from `scale(0)`, use `transition: all`, or delay keyboard typing feedback.",
+      "**Don't** let X-Ray become an automatic dark mode: Editorial always opens first, whatever the system theme."
+    ]
+  }
+}

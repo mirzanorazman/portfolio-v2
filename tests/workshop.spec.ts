@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { notebookEntries, photoStudy, projectById, tableFragment } from "../src/content/workshop";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { notebookEntries, photoStudy, projectById, projects, salareadViews, tableFragment } from "../src/content/workshop";
 
 test("the workshop introduces its table, notebook, and point of view", async ({ page }) => {
   await page.goto("/");
@@ -63,25 +65,38 @@ test("Salaread switches real Past/Present/Future screens and loads each PNG clea
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
+test("every media path is a plain slug that exists in public/", () => {
+  // `next dev` serves paths like "Dark@2x.png" that `next start` 404s, so the
+  // in-browser image checks above cannot catch a filename that breaks in production.
+  const sources = [photoStudy.src, ...projects.flatMap((project) => project.media?.map((item) => item.src) ?? [])];
+  expect(sources.length).toBeGreaterThan(0);
+  for (const src of sources) {
+    expect(src, src).toMatch(/^\/images\/[a-z0-9-]+(\/[a-z0-9-]+)*\.(png|jpe?g|webp|avif|svg)$/);
+    expect(existsSync(join(process.cwd(), "public", src)), `${src} is missing from public/`).toBe(true);
+  }
+});
+
 test("KL Metro Typing responds to lowercase typing, tolerates typos + backspace, and moves the train", async ({ page }) => {
   await page.goto("/");
   const metro = page.locator('#table [data-assemble="metro"]');
-  const input = metro.getByRole("textbox", { name: "Type the next Klang Valley station name", exact: true });
+  const input = metro.getByRole("textbox", { name: /^Type the station name shown: / });
   const train = metro.getByTestId("train");
 
+  await expect(input).toHaveAccessibleName("Type the station name shown: KL SENTRAL");
   await expect(train).toHaveAttribute("data-stop-index", "0");
   await input.fill("kl sentrX");
   await expect(metro.getByText("Check spelling")).toBeVisible();
   await input.fill("kl sentral");
   await expect(train).toHaveAttribute("data-stop-index", "1");
   await expect(input).toHaveValue("");
+  await expect(input).toHaveAccessibleName("Type the station name shown: MASJID JAMEK");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("project dialogs render real screenshots and live app link without broken images", async ({ page }) => {
   await page.goto("/");
 
-  await page.getByRole("button", { name: "Explore KL Metro Typing", exact: true }).click();
+  await page.getByRole("button", { name: "Notes on KL Metro Typing", exact: true }).click();
   const metroDialog = page.getByRole("dialog", { name: "KL Metro Typing", exact: true });
   await expect(metroDialog).toBeVisible();
   const liveLink = metroDialog.getByRole("link", { name: /kl-metro-typing\.vercel\.app/ });
@@ -94,7 +109,7 @@ test("project dialogs render real screenshots and live app link without broken i
   await expect.poll(() => metroImg.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
   await metroDialog.getByRole("button", { name: "Close details", exact: true }).click();
 
-  await page.getByRole("button", { name: "Explore Versus", exact: true }).click();
+  await page.getByRole("button", { name: "Notes on Versus", exact: true }).click();
   const versusDialog = page.getByRole("dialog", { name: "Versus", exact: true });
   const versusImg = versusDialog.locator(".dialog-media-stage img");
   await expect.poll(() => versusImg.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
@@ -103,7 +118,7 @@ test("project dialogs render real screenshots and live app link without broken i
 
 test("project dialog keeps its content mounted while its exit transition runs", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Explore Versus", exact: true }).click();
+  await page.getByRole("button", { name: "Notes on Versus", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Versus", exact: true });
   await expect(dialog).toBeVisible();
 
@@ -178,13 +193,15 @@ test("the table arrives early and the mobile page fits its viewport", async ({ p
 
 test("project details close with Escape and return focus to their trigger", async ({ page }) => {
   await page.goto("/");
-  const trigger = page.getByRole("button", { name: "Explore Versus", exact: true });
+  const trigger = page.getByRole("button", { name: "Notes on Versus", exact: true });
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "Versus", exact: true });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText("Making note", { exact: true })).toBeVisible();
+  const heading = dialog.getByRole("heading", { level: 2 });
   const close = dialog.getByRole("button", { name: "Close details", exact: true });
-  await expect(close).toBeFocused();
+  await expect(heading).toBeFocused();
+  await expect(close).not.toBeFocused();
   for (const key of ["Tab", "Tab", "Shift+Tab", "Shift+Tab"]) {
     await page.keyboard.press(key);
     // Native dialogs may briefly put focus on the browser boundary (body).
@@ -202,12 +219,15 @@ test("project details close with Escape and return focus to their trigger", asyn
 test("each project opens its own content and the close button restores focus", async ({ page }) => {
   await page.goto("/");
   for (const project of Object.values(projectById)) {
-    const trigger = page.getByRole("button", { name: `Explore ${project.title}`, exact: true });
+    const trigger = page.getByRole("button", { name: `Notes on ${project.title}`, exact: true });
     await trigger.click();
     const dialog = page.getByRole("dialog", { name: project.title, exact: true });
     await expect(dialog).toBeVisible();
     for (const text of [project.summary, project.status, project.makingNote]) {
       await expect(dialog.getByText(text, { exact: true })).toBeVisible();
+    }
+    if (project.updated) {
+      await expect(dialog.locator(".dialog-status")).toContainText(`Updated ${project.updated}`);
     }
     await dialog.getByRole("button", { name: "Close details", exact: true }).click();
     await expect(dialog).toBeHidden();
@@ -223,7 +243,7 @@ test("a touch caption toggles on and off without opening project details", async
   try {
     const page = await context.newPage();
     await page.goto("/");
-    const trigger = page.getByRole("button", { name: "Show photo caption", exact: true });
+    const trigger = page.getByRole("button", { name: `${photoStudy.alt} — photo caption`, exact: true });
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
     await expect(trigger).toHaveAccessibleDescription(photoStudy.caption);
     const captionId = await trigger.getAttribute("aria-controls");
@@ -302,12 +322,15 @@ test("notebook entries reveal draft previews", async ({ page }) => {
   await expect(first).toHaveAttribute("open", "");
 });
 
-test("a missing illustration keeps a readable photograph placeholder", async ({ page }) => {
-  await page.route("**/images/photo-study.svg", (route) => route.abort());
+test("a missing photograph keeps a readable photograph placeholder", async ({ page }) => {
+  await page.route(
+    (url) => url.pathname === photoStudy.src || url.searchParams.get("url") === photoStudy.src,
+    (route) => route.abort(),
+  );
   await page.goto("/");
   await expect(page.getByRole("img", { name: "Photo placeholder", exact: true })).toBeVisible();
   await expect(page.getByText("Room for a photograph.", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Show photo caption", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: `${photoStudy.alt} — photo caption`, exact: true })).toBeEnabled();
 });
 
 test("content and notebook previews remain usable without JavaScript", async ({ browser, baseURL }) => {
@@ -328,4 +351,291 @@ test("content and notebook previews remain usable without JavaScript", async ({ 
   } finally {
     await context.close();
   }
+});
+
+function contrastRatio(fg: number[], bg: number[]) {
+  const lum = ([r, g, b]: number[]) => {
+    const [lr, lg, lb] = [r, g, b].map((c) => {
+      const s = c / 255;
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+  };
+  const [a, b] = [lum(fg), lum(bg)];
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+for (const { width, height, floor } of [
+  { width: 1440, height: 900, floor: 10 },
+  { width: 1024, height: 768, floor: 10 },
+  { width: 390, height: 844, floor: 11 },
+  { width: 320, height: 700, floor: 11 },
+]) {
+  test(`table labels render at ${floor}px or more at ${width}px wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await expect(page.locator('#table [data-assemble="metro"]')).toBeVisible();
+    const undersized = await page.locator("#table").evaluate((table, min) => {
+      const found: string[] = [];
+      const walker = document.createTreeWalker(table, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const el = node.parentElement;
+        if (!node.textContent?.trim() || !el || el.closest(".visually-hidden")) continue;
+        const style = getComputedStyle(el);
+        if (style.display === "none" || el.getClientRects().length === 0) continue;
+        // SVG text scales with its viewBox, so measure what is actually drawn.
+        const scale = el instanceof SVGGraphicsElement ? el.getScreenCTM()?.a ?? 1 : 1;
+        const size = parseFloat(style.fontSize) * scale;
+        if (size < min - 0.01) found.push(`${node.textContent.trim()} (${size.toFixed(1)}px)`);
+      }
+      return found;
+    }, floor);
+    expect(undersized).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+}
+
+test("narrow rails show station codes instead of shrinking the names", async ({ page }) => {
+  const metro = page.locator('#table [data-assemble="metro"]');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(metro.locator(".rail-label-name").first()).toBeVisible();
+  await expect(metro.locator(".rail-label-code").first()).toBeHidden();
+
+  await page.setViewportSize({ width: 320, height: 700 });
+  await expect(metro.locator(".rail-label-code").first()).toHaveText("KJ15");
+  await expect(metro.locator(".rail-label-code").first()).toBeVisible();
+  await expect(metro.locator(".rail-label-name").first()).toBeHidden();
+});
+
+test("KL Metro rail labels and the input placeholder meet readable contrast", async ({ page }) => {
+  await page.goto("/");
+  const metro = page.locator('#table [data-assemble="metro"]');
+  const rgb = (value: string) => (value.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+  for (const label of await metro.locator(".rail-label:not(.rail-label-active)").all()) {
+    const color = await label.evaluate((el) => getComputedStyle(el).color);
+    expect(contrastRatio(rgb(color), [0xdc, 0xe6, 0xed])).toBeGreaterThanOrEqual(4.5);
+  }
+  const input = metro.locator(".metro-input");
+  const placeholder = await input.evaluate((el) => getComputedStyle(el, "::placeholder").color);
+  const field = await input.evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(contrastRatio(rgb(placeholder), rgb(field))).toBeGreaterThanOrEqual(4.5);
+});
+
+test("in-object switches take a 24px target, and 32px or more on touch with a 16px metro field", async ({ page, browser, baseURL }) => {
+  const switches = ".scorecard-tab, .scorecard-next, .salaread-pill";
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  for (const control of await page.locator(switches).all()) {
+    expect((await control.boundingBox())?.height).toBeGreaterThanOrEqual(24);
+  }
+
+  const context = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true, baseURL });
+  try {
+    const touch = await context.newPage();
+    await touch.goto("/");
+    expect(await touch.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
+    for (const control of await touch.locator(switches).all()) {
+      await control.scrollIntoViewIfNeeded();
+      // The pill keeps its small face; the hit area reaches past it.
+      const reach = await control.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const x = box.left + box.width / 2;
+        let top = box.top;
+        while (top > box.top - 20 && el.contains(document.elementFromPoint(x, top - 1))) top -= 1;
+        let bottom = box.bottom;
+        while (bottom < box.bottom + 20 && el.contains(document.elementFromPoint(x, bottom))) bottom += 1;
+        return bottom - top;
+      });
+      expect(reach).toBeGreaterThanOrEqual(32);
+    }
+    await expect(touch.locator(".metro-input")).toHaveCSS("font-size", "16px");
+    expect(await touch.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  } finally {
+    await context.close();
+  }
+});
+
+test("a screen that fails to load is drawn as a plan that says what it would show", async ({ page }) => {
+  const present = salareadViews.find((view) => view.id === "present")!;
+  const versusShot = projectById.versus.media![0];
+  await page.route(`**${present.src}`, (route) => route.abort());
+  await page.route(`**${versusShot.src}`, (route) => route.abort());
+  await page.goto("/");
+
+  const salaread = page.locator('#table [data-assemble="salaread"] [data-missing-screen]');
+  await expect(salaread).toContainText("Screen didn’t load");
+  await expect(salaread).toContainText(present.alt);
+
+  // The other views still load; the broken one stays drawn when you come back to it.
+  await page.getByRole("button", { name: "Past", exact: true }).click();
+  await expect(page.locator('#table [data-assemble="salaread"] img')).toBeVisible();
+  await page.getByRole("button", { name: "Present", exact: true }).click();
+  await expect(salaread).toBeVisible();
+
+  await page.getByRole("button", { name: "Notes on Versus", exact: true }).click();
+  const dialogFallback = page.getByRole("dialog").locator("[data-missing-screen]");
+  await expect(dialogFallback).toContainText("Screen didn’t load");
+  await expect(dialogFallback).toContainText(versusShot.alt);
+});
+
+test("About says where Mirza works and links out to LinkedIn and GitHub", async ({ page }) => {
+  await page.goto("/");
+  const about = page.locator("#about");
+  await expect(about).toContainText("Currently at Astro, building software systems across OTT, platform integrations and digital product.");
+
+  const links = about.getByRole("list", { name: "Find Mirza elsewhere" });
+  for (const [name, href] of [
+    ["LinkedIn", "https://www.linkedin.com/in/mirza-norazman/"],
+    ["GitHub", "https://github.com/mirzanorazman"],
+  ]) {
+    const link = links.getByRole("link", { name, exact: true });
+    await expect(link).toHaveAttribute("href", href);
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", /noopener/);
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test("↗ only marks links that leave the site", async ({ page }) => {
+  await page.goto("/");
+  const misused = await page.evaluate(() =>
+    [...document.querySelectorAll("button, a")]
+      .filter((el) => el.textContent?.includes("↗"))
+      .filter((el) => !(el instanceof HTMLAnchorElement && el.target === "_blank"))
+      .map((el) => el.textContent?.trim()),
+  );
+  expect(misused).toEqual([]);
+});
+
+test("KL Metro Typing footer links directly to the live Vercel app", async ({ page }) => {
+  await page.goto("/");
+  const metro = page.locator('#table [data-assemble="metro"]');
+  const link = metro.locator(".tile-footer").getByRole("link", { name: /Live at kl-metro-typing\.vercel\.app/ });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("href", "https://kl-metro-typing.vercel.app");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", /noopener/);
+  await expect(link).toHaveAttribute("rel", /noreferrer/);
+});
+
+test("KL Metro Typing announces status via role=status without making station letters live", async ({ page }) => {
+  await page.goto("/");
+  const metro = page.locator('#table [data-assemble="metro"]');
+  const status = metro.getByRole("status");
+  const input = metro.getByRole("textbox", { name: /^Type the station name shown: / });
+
+  await expect(status).toHaveText("Ready");
+  await expect(metro.locator(".station-word")).not.toHaveAttribute("aria-live", /.*/);
+
+  await input.fill("kl sentrX");
+  await expect(status).toHaveText("Check spelling");
+
+  await input.fill("kl sentral");
+  await expect(status).toContainText("Arrived");
+  await expect(status).toContainText("MASJID JAMEK");
+});
+
+test("Versus brick copy, KL Metro next letter, and KJ pill meet 4.5:1 contrast", async ({ page }) => {
+  await page.goto("/");
+  const rgb = (value: string) => (value.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+
+  const versusCopyFg = await page.locator(".versus-copy p").evaluate((el) => getComputedStyle(el).color);
+  expect(contrastRatio(rgb(versusCopyFg), [0xbd, 0x45, 0x2e])).toBeGreaterThanOrEqual(4.5);
+
+  const nextCharFg = await page.locator(".station-word .char-next").first().evaluate((el) => getComputedStyle(el).color);
+  expect(contrastRatio(rgb(nextCharFg), [0xee, 0xf4, 0xf7])).toBeGreaterThanOrEqual(4.5);
+
+  const pillColors = await page.locator(".metro-kj-pill").evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { fg: style.color, bg: style.backgroundColor };
+  });
+  expect(contrastRatio(rgb(pillColors.fg), rgb(pillColors.bg))).toBeGreaterThanOrEqual(4.5);
+});
+
+test("Editorial hero omits decorative kickers and section indices while rendering the red-pencil mark", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".intro-kicker")).toHaveCount(0);
+  await expect(page.locator(".section-index")).toHaveCount(0);
+
+  const pencilWord = page.locator("h1 .intro-pencil-word");
+  await expect(pencilWord).toContainText("tinkering");
+  const pencilMark = pencilWord.locator("[data-pencil-mark]");
+  await expect(pencilMark).toHaveCount(1);
+  await expect(pencilWord.locator("svg.intro-pencil-mark")).toBeVisible();
+});
+
+test("Notebook rows show Draft before opening and link directly to related project Notes dialogs", async ({ page }) => {
+  await page.goto("/");
+  const entries = page.locator("#notebook details");
+  for (let i = 0; i < notebookEntries.length; i++) {
+    await expect(entries.nth(i)).not.toHaveAttribute("open");
+    await expect(entries.nth(i).locator("summary")).toContainText("Draft");
+  }
+
+  const first = entries.first();
+  await first.locator("summary").click();
+  await expect(first).toHaveAttribute("open", "");
+
+  const related = first.locator(".notebook-related");
+  for (const title of ["Versus", "Salaread", "KL Metro Typing"]) {
+    const button = related.getByRole("button", { name: title, exact: true });
+    await expect(button).toBeVisible();
+    await button.click();
+    const dialog = page.getByRole("dialog", { name: title, exact: true });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Close details", exact: true }).click();
+    await expect(dialog).toBeHidden();
+  }
+});
+
+test("Salaread Notes opens on the active view, places Making note above portrait media, and closes on backdrop click", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+
+  const salaread = page.locator('#table [data-assemble="salaread"]');
+  await salaread.getByRole("button", { name: "Notes on Salaread", exact: true }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Salaread", exact: true });
+  await expect(dialog).toBeVisible();
+
+  const presentThumb = dialog.locator(".dialog-media-thumb", { hasText: "Present" });
+  await expect(presentThumb).toHaveAttribute("aria-pressed", "true");
+  await expect(presentThumb).not.toContainText("safe-to-spend model");
+
+  await expect(dialog.locator(".dialog-media-stage")).toHaveAttribute("data-orientation", "portrait");
+
+  const makingBox = await dialog.locator(".dialog-making-note").boundingBox();
+  const mediaBox = await dialog.locator(".dialog-media").boundingBox();
+  expect(makingBox).not.toBeNull();
+  expect(mediaBox).not.toBeNull();
+  expect(makingBox!.y).toBeLessThan(mediaBox!.y);
+
+  const dialogBox = await dialog.boundingBox();
+  expect(dialogBox).not.toBeNull();
+  await page.mouse.click(Math.max(4, dialogBox!.x / 2), Math.max(4, dialogBox!.y / 2));
+  await expect(dialog).toBeHidden();
+
+  await salaread.getByRole("button", { name: "Future", exact: true }).click();
+  await salaread.getByRole("button", { name: "Notes on Salaread", exact: true }).click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator(".dialog-media-thumb", { hasText: "Future" })).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByRole("button", { name: "Close details", exact: true }).click();
+});
+
+test("Footer shows Last rearranged at readable size and Replay entrance lives in This website Notes", async ({ page }) => {
+  await page.goto("/");
+  const footer = page.getByRole("contentinfo");
+  await expect(footer).toContainText("Last rearranged");
+  await expect(footer.getByRole("button", { name: "Replay entrance", exact: true })).toHaveCount(0);
+
+  const footerTextSize = await footer.locator("p").evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  const footerLinkSize = await footer.getByRole("link", { name: /Back to the top/ }).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(footerTextSize).toBeGreaterThanOrEqual(12);
+  expect(footerLinkSize).toBeGreaterThanOrEqual(12);
+
+  await page.getByRole("button", { name: "Notes on This website", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "This website", exact: true });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Replay entrance", exact: true })).toBeVisible();
 });

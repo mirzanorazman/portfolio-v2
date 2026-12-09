@@ -11,7 +11,8 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { Project, ProjectId } from "@/content/workshop";
+import { fragments, photos, tableUpdated, type Project, type TableItem } from "@/content/workshop";
+import { projectTableNumbers } from "@/components/worktable/table-plan";
 import { MOTION_PROFILE } from "@/components/xray/motion-profile";
 import {
   TEARDOWN_CARDS,
@@ -24,6 +25,7 @@ import {
 import { TeardownOverlay } from "@/components/xray/teardown-overlay";
 import { useTeardown, type TeardownState } from "@/components/xray/use-teardown";
 import { XRayStage } from "@/components/xray/xray-stage";
+import { ProjectDialog } from "@/components/worktable/project-dialog";
 import { Worktable } from "@/components/worktable/worktable";
 import { Entrance } from "@/components/entrance";
 
@@ -61,6 +63,9 @@ export type WorkshopModeContextValue = {
   teardown: TeardownState | null;
   reportStageCanvas: (kind: "canvas" | "fallback") => void;
   reportStageLabels: (labels: TeardownLabel[]) => void;
+  openProject: (project: Project, initialMediaIndex?: number) => void;
+  replayEntrance: () => void;
+  registerReplayEntrance: (fn: () => void) => void;
 };
 
 type ControlOrigin = "masthead" | "footer";
@@ -70,6 +75,10 @@ type PendingScroll =
   | { kind: "anchor"; notebookTopBefore: number };
 
 const WorkshopModeContext = createContext<WorkshopModeContextValue | null>(null);
+
+export function useOptionalWorkshopMode(): WorkshopModeContextValue | null {
+  return useContext(WorkshopModeContext);
+}
 
 export function useWorkshopMode(): WorkshopModeContextValue {
   const value = useContext(WorkshopModeContext);
@@ -91,18 +100,22 @@ function useHydrated(): boolean {
 
 export function WorkshopShell({
   projects,
-  projectList,
+  table,
   notebookSlot,
   aboutSlot,
 }: {
-  projects: Record<ProjectId, Project>;
-  projectList: Project[];
+  projects: Project[];
+  table: TableItem[];
   notebookSlot: React.ReactNode;
   aboutSlot: React.ReactNode;
 }): React.JSX.Element {
   const hydrated = useHydrated();
   const [mode, setMode] = useState<WorkshopMode>("editorial");
   const [veilPhase, setVeilPhase] = useState<VeilPhase>("idle");
+  const [selectedProject, setSelectedProject] = useState<{
+    project: Project;
+    initialMediaIndex?: number;
+  } | null>(null);
 
   const modeRef = useRef<WorkshopMode>("editorial");
   const veilPhaseRef = useRef<VeilPhase>("idle");
@@ -112,9 +125,40 @@ export function WorkshopShell({
   const pendingEntryFocusRef = useRef(false);
   const pendingExitFocusRef = useRef<ControlOrigin | null>(null);
   const pendingScrollRef = useRef<PendingScroll | null>(null);
+  const replayFnRef = useRef<() => void>(() => {});
 
   const mastheadEnterRef = useRef<HTMLButtonElement>(null);
   const footerEnterRef = useRef<HTMLButtonElement>(null);
+
+  const openProject = useCallback((project: Project, initialMediaIndex?: number) => {
+    setSelectedProject({ project, initialMediaIndex });
+  }, []);
+
+  const closeProject = useCallback(() => {
+    setSelectedProject(null);
+  }, []);
+
+  const registerReplayEntrance = useCallback((fn: () => void) => {
+    replayFnRef.current = fn;
+  }, []);
+
+  const replayEntrance = useCallback(() => {
+    replayFnRef.current();
+  }, []);
+
+  const handleReplayFromDialog = useCallback(() => {
+    setSelectedProject(null);
+    window.requestAnimationFrame(() => replayFnRef.current());
+  }, []);
+
+  const tableNumbers = useMemo(
+    () =>
+      projectTableNumbers(projects, table, {
+        photos: new Set(photos.map((p) => p.id)),
+        fragments: new Set(fragments.map((f) => f.id)),
+      }),
+    [projects, table],
+  );
 
   const clearTimers = useCallback(() => {
     for (const timer of timersRef.current) {
@@ -317,8 +361,23 @@ export function WorkshopShell({
       teardown,
       reportStageCanvas: reportCanvas,
       reportStageLabels: reportLabels,
+      openProject,
+      replayEntrance,
+      registerReplayEntrance,
     }),
-    [mode, veilPhase, teardownPlaying, enterXRay, exitXRay, teardown, reportCanvas, reportLabels],
+    [
+      mode,
+      veilPhase,
+      teardownPlaying,
+      enterXRay,
+      exitXRay,
+      teardown,
+      reportCanvas,
+      reportLabels,
+      openProject,
+      replayEntrance,
+      registerReplayEntrance,
+    ],
   );
 
   return (
@@ -343,7 +402,7 @@ export function WorkshopShell({
                   onFocus={warmXRayStageChunk}
                   onClick={enterXRay}
                 >
-                  Enter X-Ray <span aria-hidden="true">↗</span>
+                  Enter X-Ray
                 </button>
               )}
             </div>
@@ -365,24 +424,39 @@ export function WorkshopShell({
             <>
               <section className="introduction" aria-labelledby="intro-heading">
                 <div>
-                  <p className="eyebrow intro-kicker">Mirza / personal bench</p>
-                  <h1 id="intro-heading">Things I build, shoot, and keep<br className="mobile-break" /> <span className="intro-accent">tinkering with.</span></h1>
+                  <h1 id="intro-heading">
+                    Things I build, shoot, and keep<br className="mobile-break" />{" "}
+                    <span className="intro-pencil-word">
+                      tinkering
+                      <svg className="intro-pencil-mark" viewBox="0 0 184 18" fill="none" aria-hidden="true" preserveAspectRatio="none">
+                        <path
+                          data-pencil-mark=""
+                          pathLength="1"
+                          strokeDasharray="1"
+                          strokeDashoffset="0"
+                          d="M2 12.5C38 7.5 112 5.5 182 10.5M14 15.5C64 11.8 128 11.2 174 13.8"
+                          stroke="currentColor"
+                          strokeWidth="2.4"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </span>{" "}
+                    with.
+                  </h1>
                 </div>
-                <p className="intro-description">Apps for friends, weekend rail toys,<br className="desktop-break" /> photos from around KL, and notes I haven&apos;t finished yet.</p>
+                <p className="intro-description">Apps for friends, weekend rail toys,<br className="desktop-break" /> photographs from the road, and notes I haven&apos;t finished yet.</p>
               </section>
 
               <section id="table" className="table-section" aria-labelledby="table-heading">
                 <div className="section-heading">
                   <h2 id="table-heading">On the table.</h2>
                   <span className="heading-rule" />
-                  <span className="eyebrow">Artifacts & works in progress</span>
-                  <span className="section-index" aria-hidden="true">[ 01 — 06 ]</span>
                 </div>
-                <Worktable projects={projects} />
+                <Worktable projects={projects} table={table} onOpenProject={openProject} />
               </section>
             </>
           ) : (
-            <XRayStage projects={projectList} />
+            <XRayStage projects={projects} tableNumbers={tableNumbers} />
           )}
 
           {notebookSlot}
@@ -391,8 +465,7 @@ export function WorkshopShell({
 
         <footer className="site-footer">
           <span className="footer-wordmark">Mirza<span>.</span></span>
-          <p>Still rearranging.</p>
-          <Entrance />
+          <p>Still rearranging · Last rearranged {tableUpdated}.</p>
           {hydrated && (
             mode === "editorial" ? (
               <div className="footer-xray-teaser" onPointerEnter={warmXRayStageChunk}>
@@ -404,7 +477,7 @@ export function WorkshopShell({
                   onFocus={warmXRayStageChunk}
                   onClick={enterXRay}
                 >
-                  Switch on X-Ray <span aria-hidden="true">↗</span>
+                  Enter X-Ray
                 </button>
               </div>
             ) : (
@@ -414,7 +487,7 @@ export function WorkshopShell({
                   className="footer-xray-button"
                   onClick={() => exitXRayFrom("footer")}
                 >
-                  Back to warm editorial <span aria-hidden="true">↩</span>
+                  Exit X-Ray <span aria-hidden="true">×</span>
                 </button>
               </div>
             )
@@ -422,6 +495,15 @@ export function WorkshopShell({
           <a href="#main-content">Back to the top <span aria-hidden="true">↑</span></a>
         </footer>
       </div>
+
+      <Entrance />
+
+      <ProjectDialog
+        project={selectedProject?.project ?? null}
+        initialMediaIndex={selectedProject?.initialMediaIndex}
+        onClose={closeProject}
+        onReplayEntrance={mode === "editorial" ? handleReplayFromDialog : undefined}
+      />
 
       <div
         className="xray-veil"

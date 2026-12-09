@@ -1,7 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const skipEntrance = (page: Page) => page.getByRole("button", { name: "Skip entrance", exact: true });
-const replayEntrance = (page: Page) => page.getByRole("button", { name: "Replay entrance", exact: true });
+
+async function triggerReplayEntrance(page: Page) {
+  await page.getByRole("button", { name: "Notes on This website", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "This website", exact: true });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Replay entrance", exact: true }).click();
+}
 
 async function expectComposedTable(page: Page) {
   const objects = page.locator("#table [data-assemble]");
@@ -16,7 +22,7 @@ test("a first visit draws its entrance and naturally leaves a usable table", asy
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(skipEntrance(page)).toBeVisible();
   await expect(page.getByRole("heading", { name: "On the table.", exact: true })).toBeAttached();
-  await expect(page.getByRole("button", { name: "Explore Versus", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Notes on Versus", exact: true })).toBeEnabled();
   const notebook = page.getByRole("navigation", { name: "Main", exact: true }).getByRole("link", { name: "Notebook", exact: true });
   await notebook.focus();
   await expect(skipEntrance(page)).toBeHidden({ timeout: 4000 });
@@ -26,7 +32,7 @@ test("a first visit draws its entrance and naturally leaves a usable table", asy
 
 test("a deliberate replay can be skipped and a reload keeps the session composed", async ({ page }) => {
   await page.goto("/");
-  await replayEntrance(page).click();
+  await triggerReplayEntrance(page);
   await expect(skipEntrance(page)).toBeVisible();
   await skipEntrance(page).focus();
   await page.keyboard.press("Enter");
@@ -40,7 +46,7 @@ test("a deliberate replay can be skipped and a reload keeps the session composed
 
 test("navigation during a replay interrupts the entrance and follows the link", async ({ page }) => {
   await page.goto("/");
-  await replayEntrance(page).click();
+  await triggerReplayEntrance(page);
   await expect(skipEntrance(page)).toBeVisible();
   await page.getByRole("navigation", { name: "Main", exact: true }).getByRole("link", { name: "Notebook", exact: true }).click();
   await expect(page).toHaveURL(/#notebook$/);
@@ -51,10 +57,9 @@ test("navigation during a replay interrupts the entrance and follows the link", 
 test("reduced motion always presents the final composition, including replay", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await expect(replayEntrance(page)).toBeVisible();
   await expect(skipEntrance(page)).toBeHidden();
   await expectComposedTable(page);
-  await replayEntrance(page).click();
+  await triggerReplayEntrance(page);
   await expect(skipEntrance(page)).toBeHidden();
   await expectComposedTable(page);
 });
@@ -70,17 +75,17 @@ test("unavailable session storage never blocks content, replay, or skip", async 
   await expect(skipEntrance(page)).toBeVisible();
   await skipEntrance(page).click();
   await expect(skipEntrance(page)).toBeHidden();
-  await replayEntrance(page).click();
+  await triggerReplayEntrance(page);
   await expect(skipEntrance(page)).toBeVisible();
   await skipEntrance(page).click();
   await expectComposedTable(page);
-  await page.getByRole("button", { name: "Explore Versus", exact: true }).click();
+  await page.getByRole("button", { name: "Notes on Versus", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Versus", exact: true })).toBeVisible();
 });
 
 test("enabling reduced motion during replay resolves the table immediately", async ({ page }) => {
   await page.goto("/");
-  await replayEntrance(page).click();
+  await triggerReplayEntrance(page);
   await expect(skipEntrance(page)).toBeVisible();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(skipEntrance(page)).toBeHidden();
@@ -93,7 +98,7 @@ test("enabling reduced motion during replay resolves the table immediately", asy
 for (const key of ["Tab", "Escape"]) {
   test(`keyboard ${key} interrupts the entrance without trapping focus`, async ({ page }) => {
     await page.goto("/");
-    await replayEntrance(page).click();
+    await triggerReplayEntrance(page);
     await expect(skipEntrance(page)).toBeVisible();
     await page.keyboard.press(key);
     await expect(skipEntrance(page)).toBeHidden({ timeout: 500 });

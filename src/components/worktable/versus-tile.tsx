@@ -1,17 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { versusMatches, versusRankings, type Project } from "@/content/workshop";
+import { versusMatches, versusRankings } from "@/content/workshop";
 import { BadmintonArt } from "./project-art";
-
-type VersusTileProps = {
-  project: Project;
-  onOpen: (project: Project) => void;
-};
+import { ProjectObject, type TileProps } from "./project-object";
 
 type ScorecardTab = "matches" | "ranking";
 
-export function VersusTile({ project, onOpen }: VersusTileProps) {
+export function VersusTile(props: TileProps) {
+  const { project } = props;
   const [tab, setTab] = useState<ScorecardTab>("matches");
   const [matchIndex, setMatchIndex] = useState(0);
   const activeMatch = versusMatches[matchIndex % versusMatches.length];
@@ -21,14 +18,7 @@ export function VersusTile({ project, onOpen }: VersusTileProps) {
   }
 
   return (
-    <article className="project-object versus-object" data-assemble="versus">
-      <BadmintonArt />
-
-      <div className="object-topline">
-        <span>01 / Badgerminton league</span>
-        <span className="status-dot">{project.status}</span>
-      </div>
-
+    <ProjectObject {...props} className="versus-object" backdrop={<BadmintonArt />} footerClassName="versus-footer">
       <div className="versus-body">
         <div className="versus-copy">
           <h3>{project.title}</h3>
@@ -106,18 +96,6 @@ export function VersusTile({ project, onOpen }: VersusTileProps) {
           )}
         </div>
       </div>
-
-      <div className="tile-footer versus-footer">
-        <span className="tile-footer-note">Built fast in Cursor — used on court weekly</span>
-        <button
-          type="button"
-          className="tile-notes-trigger"
-          aria-label={`Explore ${project.title}`}
-          onClick={() => onOpen(project)}
-        >
-          Notes <span aria-hidden="true">↗</span>
-        </button>
-      </div>
-    </article>
+    </ProjectObject>
   );
 }

@@ -3,6 +3,8 @@
  * No React and no `three`: this ships with the first page load.
  */
 import type { SpecimenPieceId } from "./specimens";
+import { tablePlan, tablePlanKeys } from "@/components/worktable/table-layout";
+import { PLAN_AREA, type PlanSlot } from "@/components/worktable/table-plan";
 
 export const TEARDOWN_TIMING = {
   coverMs: 400,
@@ -17,9 +19,9 @@ export const TEARDOWN_TIMING = {
 
 export const TEARDOWN_SESSION_KEY = "workshop:teardown-seen:v1";
 
-/** The table's cards in its own 01–05 numbering (`data-assemble` values). */
-export const TEARDOWN_CARDS = ["versus", "photo", "salaread", "metro", "website"] as const;
-export type TeardownCardId = (typeof TEARDOWN_CARDS)[number];
+/** The table's drawn objects in table order (`data-assemble` values), from the content list. */
+export const TEARDOWN_CARDS: readonly string[] = tablePlanKeys;
+export type TeardownCardId = string;
 
 export type TeardownPhase = "cover" | "draw" | "wait" | "separate" | "hold" | "close" | "arrive";
 
@@ -64,32 +66,19 @@ export function teardownPose(msSinceOpen: number): { gather: number; apart: numb
   };
 }
 
-// The Editorial opening's drawing (viewBox 560×360): x, y, width, height, tilt.
-const PLAN_SLOTS: Record<TeardownCardId, readonly [number, number, number, number, number]> = {
-  versus: [107, 106, 199, 68, 0],
-  photo: [325, 104, 112, 72, -3.5],
-  salaread: [107, 189, 94, 57, 0],
-  metro: [214, 189, 128, 57, 0],
-  website: [355, 189, 83, 57, 0],
-};
-const PLAN_CENTRE_X = 272.5;
-const PLAN_CENTRE_Y = 174.5;
-
-export function planBoxes(viewport: Viewport): PlanBox[] {
+/** The plan from the Editorial opening's drawing, laid out at the centre of the viewport. */
+export function planBoxes(viewport: Viewport, slots: readonly PlanSlot[] = tablePlan): PlanBox[] {
   const scale = Math.min(560, viewport.width * 0.88) / 560;
-  return TEARDOWN_CARDS.map((id, index) => {
-    const [x, y, width, height, tilt] = PLAN_SLOTS[id];
-    return {
-      id,
-      number: String(index + 1).padStart(2, "0"),
-      x: viewport.width / 2 + (x - PLAN_CENTRE_X) * scale,
-      y: viewport.height / 2 + (y - PLAN_CENTRE_Y) * scale,
-      width: width * scale,
-      height: height * scale,
-      tilt,
-      accent: index === 0,
-    };
-  });
+  return slots.map((slot, index) => ({
+    id: slot.key,
+    number: slot.number,
+    x: viewport.width / 2 + (slot.x - PLAN_AREA.centreX) * scale,
+    y: viewport.height / 2 + (slot.y - PLAN_AREA.centreY) * scale,
+    width: slot.width * scale,
+    height: slot.height * scale,
+    tilt: slot.tilt,
+    accent: index === 0,
+  }));
 }
 
 /** The card's own rect when enough of it is on screen to be traced where it sits. */
@@ -104,7 +93,8 @@ export function tracedRect(card: ViewportRect | null, viewport: Viewport): Viewp
 /** Where box 01 opens: over the shuttlecock's place on the stage canvas. */
 export function originRect(canvas: ViewportRect): ViewportRect {
   const width = Math.min(canvas.width * 0.5, 300);
-  const height = (width * 68) / 199;
+  const lead = tablePlan[0];
+  const height = lead ? (width * lead.height) / lead.width : width * 0.34;
   return {
     x: canvas.x + (canvas.width - width) / 2,
     y: canvas.y + canvas.height * 0.4 - height / 2,

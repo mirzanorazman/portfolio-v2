@@ -1,14 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { metroStations, type Project } from "@/content/workshop";
-
-type MetroToyProps = {
-  project: Project;
-  onOpen: (project: Project) => void;
-};
+import { metroStations } from "@/content/workshop";
+import { ProjectObject, type TileProps } from "./project-object";
 
 const TRAIN_Y = 16;
+const RAIL_WIDTH = 420;
 
 function trainTransform(x: number) {
   return `translate(${x}px, ${TRAIN_Y}px)`;
@@ -25,7 +22,8 @@ function sampleLiveX(train: SVGGElement, fallback: number): number {
   }
 }
 
-export function MetroToy({ project, onOpen }: MetroToyProps) {
+export function MetroToy(props: TileProps) {
+  const { project } = props;
   const trainRef = useRef<SVGGElement>(null);
   const animationRef = useRef<Animation | null>(null);
   const currentXRef = useRef<number>(metroStations[0].x);
@@ -34,6 +32,7 @@ export function MetroToy({ project, onOpen }: MetroToyProps) {
   const [stopIndex, setStopIndex] = useState(0);
   const [typed, setTyped] = useState("");
   const [statusText, setStatusText] = useState("Ready");
+  const [statusDetail, setStatusDetail] = useState("");
   const [arrived, setArrived] = useState(false);
 
   const activeStation = metroStations[stopIndex];
@@ -64,11 +63,13 @@ export function MetroToy({ project, onOpen }: MetroToyProps) {
   const moveToStop = useCallback(
     (nextIndex: number, reason: string) => {
       const train = trainRef.current;
-      const toX = metroStations[nextIndex].x;
+      const nextStation = metroStations[nextIndex];
+      const toX = nextStation.x;
       targetStopRef.current = nextIndex;
       setStopIndex(nextIndex);
       setTyped("");
       setStatusText(reason);
+      setStatusDetail(` — next station: ${nextStation.name}`);
 
       if (!train) return;
       const fromX = sampleLiveX(train, currentXRef.current);
@@ -106,6 +107,7 @@ export function MetroToy({ project, onOpen }: MetroToyProps) {
     }
 
     setTyped(raw);
+    setStatusDetail("");
     if (normalized.length === 0) {
       setStatusText("Ready");
     } else if (target.startsWith(normalized)) {
@@ -124,16 +126,14 @@ export function MetroToy({ project, onOpen }: MetroToyProps) {
   const targetChars = activeStation.name.split("");
 
   return (
-    <article className="project-object metro-object" data-assemble="metro">
-      <div className="object-topline">
-        <span>04 / Weekend toy</span>
-        <span className="metro-line-badge">
-          <span className="metro-kj-pill">KJ</span> Kelana Jaya
-        </span>
-      </div>
-
+    <ProjectObject {...props} className="metro-object" footerClassName="metro-footer">
       <div className="metro-head">
-        <h3>{project.title}</h3>
+        <div className="metro-head-title">
+          <h3>{project.title}</h3>
+          <span className="metro-line-badge">
+            <span className="metro-kj-pill">KJ</span> Kelana Jaya
+          </span>
+        </div>
         <p>Type the active station name to dispatch the train.</p>
       </div>
 
@@ -142,12 +142,19 @@ export function MetroToy({ project, onOpen }: MetroToyProps) {
           <span>
             {activeStation.code} · Stop {stopIndex + 1}/{metroStations.length}
           </span>
-          <span className={statusText === "Check spelling" ? "typing-status-err" : "typing-status"}>
+          <span
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            className={statusText === "Check spelling" ? "typing-status-err" : "typing-status"}
+          >
             {statusText}
+            {statusDetail && <span className="visually-hidden">{statusDetail}</span>}
           </span>
         </div>
 
-        <div className="station-word" aria-live="polite" aria-label={`Target station: ${activeStation.name}`}>
+        <div className="station-word">
+          <span className="visually-hidden">Target station: {activeStation.name}</span>
           {targetChars.map((char, index) => {
             const typedChar = upperTyped[index];
             let cls = "char-todo";
@@ -157,7 +164,7 @@ export function MetroToy({ project, onOpen }: MetroToyProps) {
               cls = "char-next";
             }
             return (
-              <span key={`${activeStation.code}-${index}`} className={cls}>
+              <span key={`${activeStation.code}-${index}`} className={cls} aria-hidden="true">
                 {char === " " ? "\u00A0" : char}
               </span>
             );
@@ -168,7 +175,7 @@ export function MetroToy({ project, onOpen }: MetroToyProps) {
           <input
             type="text"
             className="metro-input"
-            aria-label="Type the next Klang Valley station name"
+            aria-label={`Type the station name shown: ${activeStation.name}`}
             placeholder={`Type "${activeStation.name}"...`}
             value={typed}
             onChange={(event) => handleTyping(event.target.value)}
@@ -189,7 +196,7 @@ export function MetroToy({ project, onOpen }: MetroToyProps) {
       </div>
 
       <div className="metro-rail-wrap" aria-hidden="true">
-        <svg className="metro-rail-svg" viewBox="0 0 420 52" fill="none">
+        <svg className="metro-rail-svg" viewBox={`0 6 ${RAIL_WIDTH} 32`} fill="none">
           <path d="M18 30 H402" stroke="#9eb5c2" strokeWidth="3" strokeLinecap="round" opacity="0.5" />
           <path
             data-metro-rail=""
@@ -201,24 +208,15 @@ export function MetroToy({ project, onOpen }: MetroToyProps) {
             strokeLinecap="round"
           />
           {metroStations.map((station, index) => (
-            <g key={station.code}>
-              <circle
-                cx={station.x}
-                cy={30}
-                r={index === stopIndex ? 5.5 : 4.5}
-                fill={index === stopIndex ? "#d93855" : "#dce6ed"}
-                stroke="#355160"
-                strokeWidth="2"
-              />
-              <text
-                x={station.x}
-                y={47}
-                textAnchor="middle"
-                className={index === stopIndex ? "rail-label rail-label-active" : "rail-label"}
-              >
-                {station.name}
-              </text>
-            </g>
+            <circle
+              key={station.code}
+              cx={station.x}
+              cy={30}
+              r={index === stopIndex ? 5.5 : 4.5}
+              fill={index === stopIndex ? "#d93855" : "#dce6ed"}
+              stroke="#355160"
+              strokeWidth="2"
+            />
           ))}
           <g
             ref={trainRef}
@@ -232,19 +230,20 @@ export function MetroToy({ project, onOpen }: MetroToyProps) {
             <path d="M-7 -2 H-2 M3 -2 H8" stroke="#e4eef2" strokeWidth="2.4" strokeLinecap="round" />
           </g>
         </svg>
+        {/* Labels sit outside the SVG so they keep a readable size when the rail scales down. */}
+        <div className="metro-rail-labels">
+          {metroStations.map((station, index) => (
+            <span
+              key={station.code}
+              className={index === stopIndex ? "rail-label rail-label-active" : "rail-label"}
+              style={{ left: `${(station.x / RAIL_WIDTH) * 100}%` }}
+            >
+              <span className="rail-label-name">{station.name}</span>
+              <span className="rail-label-code">{station.code}</span>
+            </span>
+          ))}
+        </div>
       </div>
-
-      <div className="tile-footer metro-footer">
-        <span className="tile-footer-note">Live at kl-metro-typing.vercel.app</span>
-        <button
-          type="button"
-          className="tile-notes-trigger"
-          aria-label={`Explore ${project.title}`}
-          onClick={() => onOpen(project)}
-        >
-          Notes <span aria-hidden="true">↗</span>
-        </button>
-      </div>
-    </article>
+    </ProjectObject>
   );
 }

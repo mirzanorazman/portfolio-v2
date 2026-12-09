@@ -169,7 +169,7 @@ export function TeardownOverlay({ teardown }: { teardown: TeardownState }): Reac
 
       {/* `useTeardown` listens for every click and key, this button's included. */}
       <button ref={skipRef} type="button" className="entrance-skip">
-        Skip teardown <span aria-hidden="true">↗</span>
+        Skip teardown <span aria-hidden="true">→</span>
       </button>
     </div>
   );

@@ -17,6 +17,7 @@ import { XRayEmblem } from "./xray-emblem";
 
 export type XRayStageProps = {
   projects: Project[];
+  tableNumbers?: ReadonlyMap<string, string>;
 };
 
 const SCRAMBLE_GLYPHS = "0123456789abcdef.:-+";
@@ -71,13 +72,27 @@ function getHiddenServerSnapshot(): boolean {
   return false;
 }
 
+function subscribeCoarsePointer(onChange: () => void): () => void {
+  const media = window.matchMedia("(pointer: coarse)");
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+function getCoarsePointerSnapshot(): boolean {
+  return window.matchMedia("(pointer: coarse)").matches;
+}
+
+function getCoarsePointerServerSnapshot(): boolean {
+  return false;
+}
+
 /**
  * Unified X-Ray Stage replacing the Editorial intro and bento worktable inside `#table`.
  * Pairs the lazy-loaded Three.js particle canvas with the on-stage Making-Of lens
  * and accessible specimen switcher.
  */
-export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
-  const { veilPhase, teardown, reportStageCanvas, reportStageLabels } = useWorkshopMode();
+export function XRayStage({ projects, tableNumbers }: XRayStageProps): React.JSX.Element {
+  const { veilPhase, teardown, reportStageCanvas, reportStageLabels, openProject } = useWorkshopMode();
   const stageRef = useRef<HTMLElement>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const cycleElapsedMsRef = useRef(0);
@@ -95,9 +110,15 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
     getHiddenSnapshot,
     getHiddenServerSnapshot,
   );
+  const coarsePointer = useSyncExternalStore(
+    subscribeCoarsePointer,
+    getCoarsePointerSnapshot,
+    getCoarsePointerServerSnapshot,
+  );
 
   const [activeIndex, setActiveIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [pausedOverride, setPausedOverride] = useState<boolean | null>(null);
+  const paused = pausedOverride ?? coarsePointer;
   const [panelHovered, setPanelHovered] = useState(false);
   const [controlsFocused, setControlsFocused] = useState(false);
   const [inView, setInView] = useState(true);
@@ -106,7 +127,9 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
 
   const safeIndex = projects.length > 0 ? activeIndex % projects.length : 0;
   const activeProject = projects[safeIndex];
-  const indexLabel = String(safeIndex + 1).padStart(2, "0");
+  const indexLabel =
+    (activeProject ? tableNumbers?.get(activeProject.id) : undefined) ??
+    String(safeIndex + 1).padStart(2, "0");
   const targetKicker = activeProject ? `${indexLabel} / ${activeProject.status}` : "";
 
   const [kickerState, setKickerState] = useState(() => ({
@@ -235,6 +258,8 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
   const selectIndex = useCallback((nextIndex: number) => {
     cycleElapsedMsRef.current = 0;
     cycleStartedAtRef.current = null;
+    // Choosing a specimen means reading it: the cycle stops until Resume.
+    setPausedOverride(true);
     setActiveIndex(nextIndex);
     setCycleEpoch((prev) => prev + 1);
   }, []);
@@ -272,11 +297,23 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
   }
 
   const accent = getSpecimenAccent(activeProject.id);
+  // The Notes dialog already shows summary and making note; X-Ray shows the log instead.
+  const makingOf = activeProject.makingOf ?? [];
   const kickerText = reducedMotion
     ? targetKicker
     : kickerState.target === targetKicker
       ? kickerState.text
       : scrambleKickerText(targetKicker, 0);
+
+  // Any hand on the stage (orbiting, a tap to read, a tab) stops the cycle, so the
+  // note never rotates away mid-read. Mouse and touch starts rather than pointerdown:
+  // the teardown swallows the rest of a skipping double-click at mousedown, and the
+  // press that skips it changes nothing. The cycle toggle keeps its own say.
+  const holdCycleOnPress = (event: React.SyntheticEvent) => {
+    if (teardownPlaying) return;
+    if ((event.target as Element).closest(".xray-cycle-toggle")) return;
+    setPausedOverride(true);
+  };
 
   const schedulePointerReset = () => {
     if (pointerResetTimerRef.current !== null) {
@@ -301,7 +338,7 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
         Mirza, underneath.
       </h1>
 
-      <div className="xray-stage-frame">
+      <div className="xray-stage-frame" onMouseDownCapture={holdCycleOnPress} onTouchStartCapture={holdCycleOnPress}>
         <div className="xray-stage-backdrop" aria-hidden="true">
           <div className="xray-stage-grid" />
           <span className="xray-corner xray-corner-tl" />
@@ -390,10 +427,40 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
                 <span>{kickerText}</span>
               </p>
               <h2 className="xray-making-title">{activeProject.title}</h2>
-              <p className="xray-making-summary">{activeProject.summary}</p>
+              <p className="xray-making-summary">{activeProject.label}</p>
               <div className="xray-making-note">
-                <p className="xray-making-note-label">Making note</p>
-                <p>{activeProject.makingNote}</p>
+                <p className="xray-making-note-label">Making of</p>
+                {makingOf.length > 0 ? (
+                  <ol data-testid="xray-making-log">
+                    {makingOf.map((line) => (
+                      <li key={line} className="xray-making-summary">
+                        {line}
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p>{activeProject.makingNote}</p>
+                )}
+              </div>
+              <div className="xray-making-actions">
+                <button
+                  type="button"
+                  className="xray-notes-trigger"
+                  aria-label={`Notes on ${activeProject.title}`}
+                  onClick={() => openProject(activeProject)}
+                >
+                  Notes <span aria-hidden="true">+</span>
+                </button>
+                {activeProject.liveUrl && (
+                  <a
+                    className="xray-live-link"
+                    href={activeProject.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {activeProject.liveLabel ?? activeProject.liveUrl} <span aria-hidden="true">↗</span>
+                  </a>
+                )}
               </div>
             </div>
           </div>
@@ -405,7 +472,7 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
                 type="button"
                 className="xray-cycle-toggle"
                 aria-pressed={paused}
-                onClick={() => setPaused((prev) => !prev)}
+                onClick={() => setPausedOverride((prev) => !(prev ?? coarsePointer))}
               >
                 {paused ? (
                   <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
@@ -444,7 +511,7 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
             <div className="xray-tablist" role="tablist" aria-label="Workshop specimens">
               {projects.map((project, index) => {
                 const isSelected = index === safeIndex;
-                const tabNumber = String(index + 1).padStart(2, "0");
+                const tabNumber = tableNumbers?.get(project.id) ?? String(index + 1).padStart(2, "0");
                 return (
                   <button
                     key={project.id}

@@ -1,51 +1,48 @@
 "use client";
 
-import type { Project } from "@/content/workshop";
+import type { CSSProperties } from "react";
+import { ProjectObject, type TileProps } from "./project-object";
+import { useTableCells } from "./table-context";
+import { planItems } from "./table-plan";
 
-type WebsiteTileProps = {
-  project: Project;
-  onOpen: (project: Project) => void;
-};
+export function WebsiteTile(props: TileProps) {
+  const { project, number } = props;
+  const cells = planItems(useTableCells());
 
-export function WebsiteTile({ project, onOpen }: WebsiteTileProps) {
   return (
-    <article className="project-object website-object" data-assemble="website">
-      <div className="object-topline">
-        <span>05 / Meta</span>
-        <span>v0.2</span>
-      </div>
-
+    <ProjectObject {...props} className="website-object" footerClassName="website-footer">
       <div className="wireframe-box" aria-hidden="true">
         <div className="wire-dim">
-          <span>12-COL GRID</span>
-          <span>26PX GAP</span>
+          <span className="wire-dim-desktop">
+            <span>12-COL GRID</span>
+            <span>26PX GAP</span>
+          </span>
+          <span className="wire-dim-mobile">
+            <span>1-COL STACK</span>
+            <span>20PX GAP</span>
+          </span>
         </div>
         <div className="wire-grid">
-          <div className="wire-cell wire-c1" data-wire-cell="">01</div>
-          <div className="wire-cell wire-c2" data-wire-cell="">02</div>
-          <div className="wire-cell wire-c3" data-wire-cell="">03</div>
-          <div className="wire-cell wire-c4" data-wire-cell="">04</div>
-          <div className="wire-cell wire-c5" data-wire-cell="">05</div>
+          {cells.map((cell) => (
+            <div
+              key={cell.key}
+              className="wire-cell"
+              data-wire-cell=""
+              data-wire-tone={cell.tone}
+              data-wire-self={cell.key === project.id ? "" : undefined}
+              style={{ "--wire-span": cell.span } as CSSProperties}
+            >
+              {cell.number}
+            </div>
+          ))}
         </div>
-        <div className="wire-note">← you are inside cell 05</div>
+        <div className="wire-note">← you are inside cell {number}</div>
       </div>
 
       <div className="website-copy">
         <h3>{project.title}</h3>
         <p>{project.label}.</p>
       </div>
-
-      <div className="tile-footer website-footer">
-        <span className="tile-footer-note">Still rearranging</span>
-        <button
-          type="button"
-          className="tile-notes-trigger"
-          aria-label={`Explore ${project.title}`}
-          onClick={() => onOpen(project)}
-        >
-          Notes <span aria-hidden="true">↗</span>
-        </button>
-      </div>
-    </article>
+    </ProjectObject>
   );
 }

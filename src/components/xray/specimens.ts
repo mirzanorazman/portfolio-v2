@@ -1,4 +1,5 @@
-import type { ProjectId } from "@/content/workshop";
+/** Projects with a hand-tuned specimen; every other project gets the procedural default. */
+type SpecimenId = "versus" | "salaread" | "metro" | "website";
 
 export const PARTICLE_COUNT = 3200;
 
@@ -43,7 +44,7 @@ export type SpecimenGeometryData = {
   teardown?: SpecimenTeardown;
 };
 
-const PROJECT_ACCENTS: Record<ProjectId, SpecimenAccent> = {
+const PROJECT_ACCENTS: Record<SpecimenId, SpecimenAccent> = {
   versus: {
     hex: "#ff6b4a",
     rgb: [255 / 255, 107 / 255, 74 / 255],
@@ -72,7 +73,7 @@ const FALLBACK_ACCENT: SpecimenAccent = {
   shapeLabel: "Workshop Specimen",
 };
 
-const SPECIMEN_SEEDS: Record<ProjectId, number> = {
+const SPECIMEN_SEEDS: Record<SpecimenId, number> = {
   versus: 0x56455253,
   salaread: 0x53414c41,
   metro: 0x4d455452,
@@ -81,7 +82,7 @@ const SPECIMEN_SEEDS: Record<ProjectId, number> = {
 
 const TWO_PI = Math.PI * 2;
 
-function isKnownProjectId(projectId: string): projectId is ProjectId {
+function isKnownProjectId(projectId: string): projectId is SpecimenId {
   return Object.prototype.hasOwnProperty.call(PROJECT_ACCENTS, projectId);
 }
 

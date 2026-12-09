@@ -3,6 +3,17 @@
 import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { useWorkshopMode } from "@/components/xray/workshop-mode";
+import { tablePlan } from "@/components/worktable/table-layout";
+import { planBoxPath, type PlanTone } from "@/components/worktable/table-plan";
+
+const PLAN_TONE_CLASS: Record<PlanTone, string | undefined> = {
+  accent: "entrance-vermilion-line",
+  plain: undefined,
+  muted: "entrance-muted-line",
+};
+
+/** Objects with their own entrance choreography below; any other object settles in plainly. */
+const CHOREOGRAPHED = new Set(["versus", "salaread", "metro", "website"]);
 
 const sessionKey = "workshop:entrance-seen:v1";
 let seenInMemory = false;
@@ -26,13 +37,12 @@ function rememberEntrance() {
 }
 
 export function Entrance() {
-  const { mode, isTransitioning } = useWorkshopMode();
+  const { mode, isTransitioning, registerReplayEntrance } = useWorkshopMode();
   const modeRef = useRef(mode);
   const transitioningRef = useRef(isTransitioning);
   const stageRef = useRef<HTMLDivElement>(null);
   const drawingRef = useRef<SVGSVGElement>(null);
   const skipRef = useRef<HTMLButtonElement>(null);
-  const replayRef = useRef<() => void>(() => {});
   const finishRef = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -89,13 +99,14 @@ export function Entrance() {
       const versus = table.querySelector<HTMLElement>('[data-assemble="versus"]');
       const courtLines = Array.from(table.querySelectorAll<SVGPathElement>("[data-court-line]"));
       const shuttle = table.querySelector<SVGGElement>(".badminton-shuttle");
-      const photoPrint = table.querySelector<HTMLElement>('[data-assemble="photo"] .photo-print');
+      const photoPrints = Array.from(table.querySelectorAll<HTMLElement>('[data-assemble-kind="photo"] .photo-print'));
       const salareadFrame = table.querySelector<HTMLElement>("[data-salaread-frame]");
       const salareadCallout = table.querySelector<HTMLElement>("[data-salaread-callout]");
       const metro = table.querySelector<HTMLElement>('[data-assemble="metro"]');
       const metroRail = table.querySelector<SVGPathElement>("[data-metro-rail]");
       const wireCells = Array.from(table.querySelectorAll<HTMLElement>("[data-wire-cell]"));
-      const fragment = table.querySelector<HTMLElement>('[data-assemble="fragment"]');
+      const fragments = Array.from(table.querySelectorAll<HTMLElement>('[data-assemble-kind="note"]'));
+      const pencilMarks = Array.from(document.querySelectorAll<SVGPathElement>("[data-pencil-mark]"));
 
       try {
         // Keep setup paused and the default-hidden stage out of the way until
@@ -135,11 +146,19 @@ export function Entrance() {
               0.82,
             );
           }
-          if (photoPrint) {
+          if (photoPrints.length > 0) {
             timeline.from(
-              photoPrint,
-              { y: 12, rotate: 3.4, opacity: 0.5, duration: 0.5, ease: "power3.out", immediateRender: false },
+              photoPrints,
+              { y: 12, rotate: 3.4, opacity: 0.5, stagger: 0.06, duration: 0.5, ease: "power3.out", immediateRender: false },
               0.81,
+            );
+          }
+          if (pencilMarks.length > 0) {
+            timeline.fromTo(
+              pencilMarks,
+              { strokeDashoffset: 1 },
+              { strokeDashoffset: 0, duration: 0.56, stagger: 0.08, ease: "power2.out", autoRound: false, immediateRender: false },
+              0.86,
             );
           }
           if (salareadFrame) {
@@ -178,11 +197,24 @@ export function Entrance() {
               0.96,
             );
           }
-          if (fragment) {
+          if (fragments.length > 0) {
             timeline.from(
-              fragment,
-              { y: 6, opacity: 0.35, duration: 0.38, ease: "power2.out", immediateRender: false },
+              fragments,
+              { y: 6, opacity: 0.35, stagger: 0.05, duration: 0.38, ease: "power2.out", immediateRender: false },
               1.04,
+            );
+          }
+          const plainObjects = objects.filter(
+            (object) =>
+              !CHOREOGRAPHED.has(object.dataset.assemble ?? "") &&
+              object.dataset.assembleKind !== "photo" &&
+              object.dataset.assembleKind !== "note",
+          );
+          if (plainObjects.length > 0) {
+            timeline.from(
+              plainObjects,
+              { y: 10, opacity: 0.45, stagger: 0.05, duration: 0.44, ease: "power3.out", immediateRender: false },
+              0.98,
             );
           }
         });
@@ -214,7 +246,7 @@ export function Entrance() {
       if (reducedMotion.matches) finish();
     }
 
-    replayRef.current = start;
+    registerReplayEntrance(start);
     finishRef.current = () => finish(true);
     document.addEventListener("pointerdown", interrupt, true);
     document.addEventListener("click", interrupt, true);
@@ -225,51 +257,52 @@ export function Entrance() {
     return () => {
       // StrictMode's rehearsal must not consume the first real entrance.
       restore();
-      replayRef.current = () => {};
+      registerReplayEntrance(() => {});
       finishRef.current = () => {};
       document.removeEventListener("pointerdown", interrupt, true);
       document.removeEventListener("click", interrupt, true);
       document.removeEventListener("keydown", interrupt, true);
       reducedMotion.removeEventListener("change", preferenceChanged);
     };
-  }, []);
+  }, [registerReplayEntrance]);
 
   return (
-    <>
-      <div className="entrance-stage" ref={stageRef} hidden>
-        <div className="entrance-study" aria-hidden="true">
-          <p className="entrance-overline">Mirza <span>/</span> Workbench</p>
-          <div className="entrance-drafting">
-            <svg ref={drawingRef} className="entrance-drawing" viewBox="0 0 560 360" fill="none" aria-hidden="true">
-              <g className="entrance-registration" stroke="currentColor" strokeWidth="1">
-                <path data-draw="" pathLength="1" strokeDasharray="1" d="M58 58H78M68 48V68M474 288H494M484 278V298" />
-                <path data-draw="" pathLength="1" strokeDasharray="1" d="M92 310H448M92 306V314M448 306V314" />
-              </g>
-              <g stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round">
-                <path className="entrance-offset" data-draw="" pathLength="1" strokeDasharray="1" d="M106 80H470V280H106Z" />
-                <path data-draw="" pathLength="1" strokeDasharray="1" d="M90 64H454V264H90ZM90 90H454" />
-                <path className="entrance-muted-line" data-draw="" pathLength="1" strokeDasharray="1" d="M105 77H124M130 77H138M424 77H439" />
-                <path className="entrance-vermilion-line" data-draw="" pathLength="1" strokeDasharray="1" d="M107 106H306V174H107Z" />
-                <path data-draw="" pathLength="1" strokeDasharray="1" d="M325 110L433 103L438 169L330 176Z" />
-                <path className="entrance-muted-line" data-draw="" pathLength="1" strokeDasharray="1" d="M107 189H201V246H107Z" />
-                <path data-draw="" pathLength="1" strokeDasharray="1" d="M214 189H342V246H214Z" />
-                <path className="entrance-muted-line" data-draw="" pathLength="1" strokeDasharray="1" d="M355 189H438V246H355Z" />
-                <path className="entrance-vermilion-line" data-draw="" pathLength="1" strokeDasharray="1" d="M256 283Q277 274 297 283M292 279L297 283L292 288" />
-              </g>
-              <g className="entrance-drawing-notes" fill="currentColor">
-                <text x="117" y="123">01</text><text x="337" y="126">02</text>
-                <text x="117" y="206">03</text><text x="224" y="206">04</text><text x="365" y="206">05</text>
-                <text x="272" y="330" textAnchor="middle">room to keep rearranging</text>
-              </g>
-            </svg>
-          </div>
-          <p className="entrance-annotation"><span aria-hidden="true">↳</span> Setting the table<span className="entrance-annotation-dot">.</span></p>
+    <div className="entrance-stage" ref={stageRef} hidden>
+      <div className="entrance-study" aria-hidden="true">
+        <p className="entrance-overline">Mirza <span>/</span> Workbench</p>
+        <div className="entrance-drafting">
+          <svg ref={drawingRef} className="entrance-drawing" viewBox="0 0 560 360" fill="none" aria-hidden="true">
+            <g className="entrance-registration" stroke="currentColor" strokeWidth="1">
+              <path data-draw="" pathLength="1" strokeDasharray="1" d="M58 58H78M68 48V68M474 288H494M484 278V298" />
+              <path data-draw="" pathLength="1" strokeDasharray="1" d="M92 310H448M92 306V314M448 306V314" />
+            </g>
+            <g stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round">
+              <path className="entrance-offset" data-draw="" pathLength="1" strokeDasharray="1" d="M106 80H470V280H106Z" />
+              <path data-draw="" pathLength="1" strokeDasharray="1" d="M90 64H454V264H90ZM90 90H454" />
+              <path className="entrance-muted-line" data-draw="" pathLength="1" strokeDasharray="1" d="M105 77H124M130 77H138M424 77H439" />
+              {tablePlan.map((slot) => (
+                <path
+                  key={slot.key}
+                  className={PLAN_TONE_CLASS[slot.tone]}
+                  data-draw=""
+                  pathLength="1"
+                  strokeDasharray="1"
+                  d={planBoxPath(slot)}
+                />
+              ))}
+              <path className="entrance-vermilion-line" data-draw="" pathLength="1" strokeDasharray="1" d="M256 283Q277 274 297 283M292 279L297 283L292 288" />
+            </g>
+            <g className="entrance-drawing-notes" fill="currentColor">
+              {tablePlan.map((slot) => (
+                <text key={slot.key} x={Math.round(slot.x + 10)} y={Math.round(slot.y + 17)}>{slot.number}</text>
+              ))}
+              <text x="272" y="330" textAnchor="middle">room to keep rearranging</text>
+            </g>
+          </svg>
         </div>
-        <button ref={skipRef} className="entrance-skip" type="button" data-entrance-control="" onClick={() => finishRef.current()}>Skip entrance <span aria-hidden="true">↗</span></button>
+        <p className="entrance-annotation"><span aria-hidden="true">↳</span> Setting the table<span className="entrance-annotation-dot">.</span></p>
       </div>
-      {mode === "editorial" && (
-        <button className="entrance-replay" type="button" data-entrance-control="" onClick={() => replayRef.current()}>Replay entrance <span aria-hidden="true">↺</span></button>
-      )}
-    </>
+      <button ref={skipRef} className="entrance-skip" type="button" data-entrance-control="" onClick={() => finishRef.current()}>Skip entrance <span aria-hidden="true">→</span></button>
+    </div>
   );
 }

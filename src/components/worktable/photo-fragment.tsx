@@ -1,18 +1,25 @@
 import Image from "next/image";
 import { useId, useState } from "react";
-import { photoStudy } from "@/content/workshop";
+import type { PhotoStudy } from "@/content/workshop";
 
-export function PhotoFragment() {
+type PhotoFragmentProps = {
+  photo: PhotoStudy;
+  assembleKey: string;
+  number: string;
+  span: number;
+};
+
+export function PhotoFragment({ photo, assembleKey, number, span }: PhotoFragmentProps) {
   const [expanded, setExpanded] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   const captionId = useId();
 
   return (
-    <figure className="photo-object" data-assemble="photo">
+    <figure className="photo-object" data-assemble={assembleKey} data-assemble-kind="photo" data-span={span}>
       <button
         type="button"
         className="photo-print"
-        aria-label="Show photo caption"
+        aria-label={`${photo.alt} — photo caption`}
         aria-describedby={captionId}
         aria-expanded={expanded}
         aria-controls={captionId}
@@ -28,29 +35,32 @@ export function PhotoFragment() {
           </span>
         ) : (
           <Image
-            src={photoStudy.src}
-            alt={photoStudy.alt}
-            width={800}
-            height={500}
+            src={photo.src}
+            alt={photo.alt}
+            width={1600}
+            height={1067}
+            sizes="(max-width: 800px) 100vw, 520px"
             preload
             onError={() => setImageFailed(true)}
           />
         )}
         <span id={captionId} className="photo-caption">
-          {photoStudy.caption}
+          {photo.caption}
         </span>
         <span className="photo-print-label">
-          <span>{photoStudy.frameLabel}</span>
-          <span>{photoStudy.specLabel}</span>
+          <span>{photo.frameLabel}</span>
+          <span>{photo.specLabel}</span>
         </span>
       </button>
       <figcaption>
         <div>
-          <span className="eyebrow">02 / Camera roll</span>
-          <h3>{photoStudy.title}</h3>
+          <span className="eyebrow">
+            {number} / {photo.tag}
+          </span>
+          <h3>{photo.title}</h3>
         </div>
-        {photoStudy.isPlaceholder && (
-          <span className="photo-disclosure">{photoStudy.disclosure}</span>
+        {photo.isPlaceholder && photo.disclosure && (
+          <span className="photo-disclosure">{photo.disclosure}</span>
         )}
       </figcaption>
     </figure>

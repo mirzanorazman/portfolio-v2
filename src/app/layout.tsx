@@ -10,7 +10,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Mirza — Workbench & notes",
-  description: "Apps for friends, weekend rail toys, photos from around KL, and notes in progress.",
+  description: "Apps for friends, weekend rail toys, photographs from the road, and notes in progress.",
 };
 
 export default function RootLayout({

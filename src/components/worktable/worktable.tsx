@@ -1,40 +1,147 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import { tableFragment, type Project, type ProjectId } from "@/content/workshop";
+import { useCallback, useMemo, useState, type ComponentType } from "react";
+import {
+  fragments as defaultFragments,
+  photos as defaultPhotos,
+  type PhotoStudy,
+  type Project,
+  type TableFragment,
+  type TableItem,
+} from "@/content/workshop";
 import { VersusTile } from "./versus-tile";
 import { PhotoFragment } from "./photo-fragment";
 import { SalareadTile } from "./salaread-tile";
 import { MetroToy } from "./metro-toy";
 import { WebsiteTile } from "./website-tile";
+import { DefaultTile, ShelfTile } from "./default-tile";
 import { ProjectDialog } from "./project-dialog";
+import type { TileProps } from "./project-object";
+import { TableContext, type TableCell } from "./table-context";
+import { placeTable, shelfProjects, tableNumber } from "./table-plan";
 
-type WorktableProps = { projects: Record<ProjectId, Project> };
+/**
+ * Projects with a hand-made artifact of their own. Any other project gets the
+ * default object, so a new project needs no code to sit on the table.
+ */
+const ARTIFACTS: Record<string, ComponentType<TileProps>> = {
+  versus: VersusTile,
+  salaread: SalareadTile,
+  metro: MetroToy,
+  website: WebsiteTile,
+};
 
-export function Worktable({ projects }: WorktableProps) {
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const closeDetails = useCallback(() => setSelectedProject(null), []);
+export type WorktableProps = {
+  projects: readonly Project[];
+  table: readonly TableItem[];
+  photos?: readonly PhotoStudy[];
+  fragments?: readonly TableFragment[];
+  onOpenProject?: (project: Project, initialMediaIndex?: number) => void;
+};
+
+export function Worktable({
+  projects,
+  table,
+  photos = defaultPhotos,
+  fragments = defaultFragments,
+  onOpenProject,
+}: WorktableProps) {
+  const [selected, setSelected] = useState<{ project: Project; initialMediaIndex?: number } | null>(null);
+  const closeDetails = useCallback(() => setSelected(null), []);
+  const handleOpen = useCallback(
+    (project: Project, initialMediaIndex?: number) => {
+      if (onOpenProject) {
+        onOpenProject(project, initialMediaIndex);
+      } else {
+        setSelected({ project, initialMediaIndex });
+      }
+    },
+    [onOpenProject],
+  );
+
+  const { cells, shelf, byId, photoMap, fragmentMap } = useMemo(() => {
+    const byId = new Map(projects.map((project) => [project.id, project]));
+    const photoMap = new Map(photos.map((photo) => [photo.id, photo]));
+    const fragmentMap = new Map(fragments.map((fragment) => [fragment.id, fragment]));
+    const cells: TableCell[] = placeTable(table, {
+      projects: new Set(byId.keys()),
+      photos: new Set(photoMap.keys()),
+      fragments: new Set(fragmentMap.keys()),
+    }).map((placed) => ({
+      ...placed,
+      tone: placed.item.kind === "project" ? (byId.get(placed.item.id)?.sheet ?? "paper") : "print",
+    }));
+    return { cells, shelf: shelfProjects(projects, table), byId, photoMap, fragmentMap };
+  }, [projects, table, photos, fragments]);
 
   return (
-    <div className="worktable-grid">
-      <VersusTile project={projects.versus} onOpen={setSelectedProject} />
-      <PhotoFragment />
-      <SalareadTile project={projects.salaread} onOpen={setSelectedProject} />
-      <MetroToy project={projects.metro} onOpen={setSelectedProject} />
+    <TableContext.Provider value={cells}>
+      <div className="worktable-grid">
+        {cells.map((cell) => {
+          const { item } = cell;
+          if (item.kind === "photo") {
+            const photo = photoMap.get(item.id)!;
+            return (
+              <PhotoFragment
+                key={cell.key}
+                photo={photo}
+                assembleKey={cell.key}
+                number={cell.number}
+                span={cell.span}
+              />
+            );
+          }
+          if (item.kind === "note") {
+            const fragment = fragmentMap.get(item.id)!;
+            return (
+              <aside
+                key={cell.key}
+                className="loose-fragment"
+                data-assemble={cell.key}
+                data-assemble-kind="note"
+                data-span={cell.span}
+              >
+                <span className="fragment-mark" aria-hidden="true">↳</span>
+                <p>{fragment.quote}</p>
+                <span className="fragment-note">
+                  {cell.number}
+                  <span className="fragment-sep" aria-hidden="true"> / </span>
+                  <br />
+                  {fragment.noteSubtitle}
+                </span>
+              </aside>
+            );
+          }
+          const project = byId.get(item.id)!;
+          const Tile = ARTIFACTS[project.id] ?? DefaultTile;
+          return <Tile key={cell.key} project={project} number={cell.number} span={cell.span} onOpen={handleOpen} />;
+        })}
+      </div>
 
-      <aside className="loose-fragment" data-assemble="fragment">
-        <span className="fragment-mark" aria-hidden="true">↳</span>
-        <p>{tableFragment.quote}</p>
-        <span className="fragment-note">
-          {tableFragment.noteTitle}
-          <span className="fragment-sep" aria-hidden="true"> · </span>
-          <br />
-          {tableFragment.noteSubtitle}
-        </span>
-      </aside>
+      {shelf.length > 0 && (
+        <section className="bench-shelf" aria-labelledby="bench-shelf-heading">
+          <h3 id="bench-shelf-heading" className="bench-shelf-heading">Also on the bench.</h3>
+          <div className="bench-shelf-grid">
+            {shelf.map((project, index) => (
+              <ShelfTile
+                key={project.id}
+                project={project}
+                number={tableNumber(cells.length + index)}
+                span={4}
+                onOpen={handleOpen}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
-      <WebsiteTile project={projects.website} onOpen={setSelectedProject} />
-      <ProjectDialog project={selectedProject} onClose={closeDetails} />
-    </div>
+      {!onOpenProject && (
+        <ProjectDialog
+          project={selected?.project ?? null}
+          initialMediaIndex={selected?.initialMediaIndex}
+          onClose={closeDetails}
+        />
+      )}
+    </TableContext.Provider>
   );
 }
