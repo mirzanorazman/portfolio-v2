@@ -166,10 +166,97 @@ h1, h2, h3, p, figure { margin: 0; }
 }
 .masthead-xray-enter:focus-visible, .masthead-xray-exit:focus-visible, .footer-xray-button:focus-visible, .footer-replay-button:focus-visible { outline-offset: 2px; }
 .masthead-xray-enter:active, .masthead-xray-exit:active, .footer-xray-button:active, .footer-replay-button:active { transform: scale(0.97); }
-.introduction { padding: 48px 0 46px; display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; }
+.introduction { position: relative; z-index: 3; padding: 48px 0 46px; display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; }
 .introduction h1 { font: 600 var(--text-display)/1.04 var(--display); letter-spacing: -0.04em; max-width: 17ch; text-wrap: balance; }
-.intro-pencil-word { position: relative; display: inline-block; }
+.intro-pencil-word, .intro-verb { position: relative; display: inline-block; }
 .intro-pencil-mark { position: absolute; left: -3px; right: -3px; bottom: -0.14em; width: calc(100% + 6px); height: 0.24em; color: var(--accent); pointer-events: none; overflow: visible; }
+.intro-verb-float { position: absolute; left: 50%; z-index: 6; opacity: 0; pointer-events: none; transition: opacity 160ms var(--ease-out), transform 220ms var(--ease-out); }
+.intro-verb-float-above { bottom: calc(100% - 2px); transform: translate(-50%, 10px) scale(0.92); transform-origin: center bottom; }
+.intro-verb-float-below { top: calc(100% + 6px); transform: translate(-50%, -8px) scale(0.92); transform-origin: center top; }
+.intro-verb-svg { display: block; overflow: visible; }
+.intro-verb-paper { filter: drop-shadow(0 5px 10px rgba(41, 43, 38, 0.16)) drop-shadow(0 1px 2px rgba(41, 43, 38, 0.12)); }
+.intro-code-line { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.intro-code-caret { opacity: 0; }
+.intro-cam-body { transform-origin: 36px 34px; transform: rotate(-4deg); }
+.intro-cam-shutter { transform-origin: 48px 18px; }
+.intro-cam-iris { transform-origin: 36px 32px; }
+.intro-cam-flash { opacity: 0; transform-origin: 54px 12px; }
+.intro-tech-beam { transform-origin: 48px 29px; transform: rotate(-1.5deg); }
+.intro-tech-pin { transform: translateY(-14px); opacity: 0; }
+.intro-snap-ticks { opacity: 0; transform-origin: 62.5px 15px; }
+@media (hover: hover) and (pointer: fine) {
+  .intro-verb-cue::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0.08em; height: 1.5px; background: repeating-linear-gradient(to right, rgba(41, 43, 38, 0.28) 0 3px, transparent 3px 6px); pointer-events: none; transition: opacity 180ms var(--ease-out); }
+  .intro-verb-cue:hover::after { opacity: 0; }
+  .intro-verb:hover .intro-verb-float { opacity: 1; transform: translate(-50%, 0) scale(1); transition: opacity 180ms var(--ease-out) 40ms, transform 240ms var(--ease-out) 40ms; }
+  .intro-verb:hover .intro-code-line-1 { animation: introCodeDraw 360ms var(--ease-out) 40ms both; }
+  .intro-verb:hover .intro-code-line-2 { animation: introCodeDraw 360ms var(--ease-out) 95ms both; }
+  .intro-verb:hover .intro-code-line-3 { animation: introCodeDraw 360ms var(--ease-out) 145ms both; }
+  .intro-verb:hover .intro-code-line-4 { animation: introCodeDraw 360ms var(--ease-out) 195ms both; }
+  .intro-verb:hover .intro-code-line-5 { animation: introCodeDraw 360ms var(--ease-out) 245ms both; }
+  .intro-verb:hover .intro-code-line-6 { animation: introCodeDraw 360ms var(--ease-out) 295ms both; }
+  .intro-verb:hover .intro-code-caret { animation: introCaretBlink 900ms steps(2, start) 300ms infinite; }
+  .intro-verb:hover .intro-cam-body { animation: introCamSnap 700ms var(--ease-out) 40ms forwards; }
+  .intro-verb:hover .intro-cam-shutter { animation: introShutterPress 700ms var(--ease-out) 40ms forwards; }
+  .intro-verb:hover .intro-cam-iris { animation: introIrisClick 700ms var(--ease-out) 40ms forwards; }
+  .intro-verb:hover .intro-cam-flash { animation: introFlashPop 760ms var(--ease-out) 40ms forwards; }
+  .intro-verb:hover .intro-pencil-mark path { animation: introPencilRetrace 520ms var(--ease-out) 40ms both; }
+  .intro-verb:hover .intro-tech-beam { animation: introBeamRecoil 640ms var(--ease-out) 130ms forwards; }
+  .intro-verb:hover .intro-tech-pin { animation: introPinSnap 640ms var(--ease-out) 130ms forwards; }
+  .intro-verb:hover .intro-snap-ticks { animation: introSnapBurst 680ms var(--ease-out) 460ms forwards; }
+}
+@keyframes introCodeDraw {
+  0% { stroke-dashoffset: 1; opacity: 0.25; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes introCaretBlink {
+  0% { opacity: 1; }
+  50% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes introCamSnap {
+  0% { transform: rotate(-6deg) translateY(3px); }
+  30% { transform: rotate(-2deg) translateY(0); }
+  48% { transform: rotate(-3.5deg) translateY(1.5px); }
+  65% { transform: rotate(-2deg) translateY(0); }
+  100% { transform: rotate(-2.5deg) translateY(0); }
+}
+@keyframes introShutterPress {
+  0%, 28% { transform: translateY(0); }
+  44% { transform: translateY(2.2px); }
+  62%, 100% { transform: translateY(0); }
+}
+@keyframes introIrisClick {
+  0%, 34% { transform: scale(1); }
+  48% { transform: scale(0.76); }
+  68%, 100% { transform: scale(1); }
+}
+@keyframes introFlashPop {
+  0%, 36% { opacity: 0; transform: scale(0.7); }
+  48% { opacity: 1; transform: scale(1.08); }
+  72% { opacity: 0.75; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.06); }
+}
+@keyframes introPencilRetrace {
+  0% { stroke-dashoffset: 0.28; }
+  100% { stroke-dashoffset: 0; }
+}
+@keyframes introBeamRecoil {
+  0%, 58% { transform: translateY(0) rotate(-1.5deg); }
+  72% { transform: translateY(1.8px) rotate(-0.5deg); }
+  100% { transform: translateY(0) rotate(-1deg); }
+}
+@keyframes introPinSnap {
+  0% { transform: translateY(-14px); opacity: 0; }
+  25% { opacity: 1; }
+  68% { transform: translateY(1.2px); opacity: 1; }
+  84% { transform: translateY(-0.8px); opacity: 1; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+@keyframes introSnapBurst {
+  0% { opacity: 0; transform: scale(0.7); }
+  35% { opacity: 1; transform: scale(1.06); }
+  100% { opacity: 0; transform: scale(1.12); }
+}
 .intro-description { color: var(--muted); font-size: 13.5px; line-height: 1.68; max-width: 34ch; padding-bottom: 4px; margin-right: 12px; text-wrap: pretty; }
 .mobile-break { display: none; }
 .section-heading { display: flex; align-items: baseline; gap: 18px; margin-bottom: 24px; }
@@ -1012,6 +1099,14 @@ html[data-teardown] .xray-emblem-underlay { opacity: 0; }
   .section-reveal .about-body { transition-delay: 0ms !important; transform: none !important; }
   .profile-links a:hover .profile-link-arrow { transform: none !important; }
   .footer-replay-button:hover .footer-replay-glyph { transform: none !important; }
+  .intro-verb-float-above, .intro-verb-float-below { transform: translate(-50%, 0) scale(1) !important; }
+  .intro-code-line { stroke-dashoffset: 0; }
+  .intro-code-caret { opacity: 1; }
+  .intro-cam-body { transform: rotate(-2.5deg); }
+  .intro-cam-flash { opacity: 0.7; }
+  .intro-tech-beam { transform: rotate(-1deg); }
+  .intro-tech-pin { transform: none; opacity: 1; }
+  .intro-snap-ticks { opacity: 0.65; }
   html[data-mode="editorial"] * { transition-property: opacity, color, border-color, background-color !important; transition-duration: 150ms !important; transition-timing-function: ease !important; }
 }
 

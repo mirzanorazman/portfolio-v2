@@ -28,6 +28,7 @@ import { XRayStage } from "@/components/xray/xray-stage";
 import { ProjectDialog } from "@/components/worktable/project-dialog";
 import { Worktable } from "@/components/worktable/worktable";
 import { Entrance } from "@/components/entrance";
+import { IntroHeadline } from "@/components/intro-headline";
 
 let stageChunk: Promise<unknown> | null = null;
 
@@ -486,25 +487,7 @@ export function WorkshopShell({
             <>
               <section className="introduction" aria-labelledby="intro-heading">
                 <div>
-                  <h1 id="intro-heading">
-                    Things I build, shoot, and keep<br className="mobile-break" />{" "}
-                    <span className="intro-pencil-word">
-                      tinkering
-                      <svg className="intro-pencil-mark" viewBox="0 0 184 18" fill="none" aria-hidden="true" preserveAspectRatio="none">
-                        <path
-                          data-pencil-mark=""
-                          pathLength="1"
-                          strokeDasharray="1"
-                          strokeDashoffset="0"
-                          d="M2 12.5C38 7.5 112 5.5 182 10.5M14 15.5C64 11.8 128 11.2 174 13.8"
-                          stroke="currentColor"
-                          strokeWidth="2.4"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                    </span>{" "}
-                    with.
-                  </h1>
+                  <IntroHeadline />
                 </div>
                 <p className="intro-description">Apps for friends, weekend rail toys,<br className="desktop-break" /> photographs from the road, and notes I haven&apos;t finished yet.</p>
               </section>

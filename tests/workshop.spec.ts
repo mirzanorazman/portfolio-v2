@@ -641,3 +641,60 @@ test("Footer shows Last rearranged, Replay entrance, and Enter X-Ray at readable
   await expect(dialog.getByRole("button", { name: "Replay entrance", exact: true })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Replay X-Ray teardown", exact: true })).toBeVisible();
 });
+
+test("Editorial headline verbs reveal hover objects above build/shoot and below tinkering without shifting words", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Things I build, shoot, and keep tinkering with.");
+
+  const cases: Array<{ verb: "build" | "shoot" | "tinkering"; placement: "above" | "below" }> = [
+    { verb: "build", placement: "above" },
+    { verb: "shoot", placement: "above" },
+    { verb: "tinkering", placement: "below" },
+  ];
+
+  for (const { verb, placement } of cases) {
+    const trigger = page.locator(`h1 [data-intro-verb="${verb}"]`);
+    const floatEl = trigger.locator(".intro-verb-float");
+    await expect(floatEl).toHaveAttribute("aria-hidden", "true");
+    await expect(floatEl).toHaveCSS("opacity", "0");
+
+    const beforeWordBox = await trigger.boundingBox();
+    expect(beforeWordBox).not.toBeNull();
+
+    await trigger.hover();
+    await expect(floatEl).toHaveCSS("opacity", "1");
+
+    const afterWordBox = await trigger.boundingBox();
+    const floatBox = await floatEl.boundingBox();
+    expect(afterWordBox).not.toBeNull();
+    expect(floatBox).not.toBeNull();
+
+    // Hovered word stays stationary; only its child float animates.
+    expect(Math.abs(afterWordBox!.x - beforeWordBox!.x)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(afterWordBox!.y - beforeWordBox!.y)).toBeLessThanOrEqual(0.5);
+
+    if (placement === "above") {
+      expect(floatBox!.y + floatBox!.height).toBeLessThanOrEqual(afterWordBox!.y + 4);
+    } else {
+      expect(floatBox!.y).toBeGreaterThanOrEqual(afterWordBox!.y + afterWordBox!.height);
+    }
+
+    // Move pointer away and verify clean exit.
+    await page.mouse.move(4, 4);
+    await expect(floatEl).toHaveCSS("opacity", "0");
+  }
+});
+
+test("Headline verb hover objects stay calm and static under prefers-reduced-motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+
+  const tinkering = page.locator('h1 [data-intro-verb="tinkering"]');
+  const floatEl = tinkering.locator(".intro-verb-float");
+  const pin = tinkering.locator(".intro-tech-pin");
+
+  await tinkering.hover();
+  await expect(floatEl).toHaveCSS("opacity", "1");
+  await expect(pin).toHaveCSS("opacity", "1");
+  await expect(pin).toHaveCSS("animation-name", "none");
+});
