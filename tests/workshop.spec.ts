@@ -623,11 +623,12 @@ test("Salaread Notes opens on the active view, places Making note above portrait
   await dialog.getByRole("button", { name: "Close details", exact: true }).click();
 });
 
-test("Footer shows Last rearranged at readable size and Replay entrance lives in This website Notes", async ({ page }) => {
+test("Footer shows Last rearranged, Replay entrance, and Enter X-Ray at readable size alongside This website Notes", async ({ page }) => {
   await page.goto("/");
   const footer = page.getByRole("contentinfo");
   await expect(footer).toContainText("Last rearranged");
-  await expect(footer.getByRole("button", { name: "Replay entrance", exact: true })).toHaveCount(0);
+  await expect(footer.getByRole("button", { name: "Replay entrance", exact: true })).toBeVisible();
+  await expect(footer.getByRole("button", { name: "Enter X-Ray", exact: true })).toBeVisible();
 
   const footerTextSize = await footer.locator("p").evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   const footerLinkSize = await footer.getByRole("link", { name: /Back to the top/ }).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
@@ -638,4 +639,5 @@ test("Footer shows Last rearranged at readable size and Replay entrance lives in
   const dialog = page.getByRole("dialog", { name: "This website", exact: true });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Replay entrance", exact: true })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Replay X-Ray teardown", exact: true })).toBeVisible();
 });

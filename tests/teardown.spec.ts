@@ -680,6 +680,34 @@ test.describe("replaying the teardown", () => {
     await expect(stageHeading(page)).toBeFocused();
   });
 
+  test("replays from the X-Ray footer alongside Exit X-Ray", async ({ page }) => {
+    await page.addInitScript(() => {
+      window.sessionStorage.setItem("workshop:entrance-seen:v1", "true");
+      window.sessionStorage.setItem("workshop:teardown-seen:v1", "true");
+    });
+    await recordPhases(page);
+    await page.goto("/");
+
+    await enterFooter(page).scrollIntoViewIfNeeded();
+    await enterFooter(page).click();
+    await expect(page.locator("html")).toHaveAttribute("data-mode", "xray");
+
+    const footer = page.getByRole("contentinfo");
+    const replayBtn = footer.getByRole("button", { name: "Replay X-Ray teardown", exact: true });
+    const exitBtn = footer.getByRole("button", { name: "Exit X-Ray", exact: true });
+    await replayBtn.scrollIntoViewIfNeeded();
+    await expect(replayBtn).toBeVisible();
+    await expect(exitBtn).toBeVisible();
+
+    await replayBtn.click();
+    await reach(page, "hold");
+    await expect(page.locator(".xray-teardown-name")).toHaveCount(5);
+    await ended(page);
+
+    expect(await phaseNames(page)).toEqual(["cover", "draw", "separate", "hold", "close", "arrive", null]);
+    await expect(stageHeading(page)).toBeFocused();
+  });
+
   test("skips the teardown animation on replay when reduced motion is enabled", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openEditorial(page);

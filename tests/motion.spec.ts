@@ -116,3 +116,20 @@ test("entrance shows Mirza workbench drafting overline and cleanly reverts inlin
   );
   expect(inlineLeftover).toBe(0);
 });
+
+test("footer Replay entrance scrolls to the top and replays cleanly without self-interrupting", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.sessionStorage.setItem("workshop:entrance-seen:v1", "true");
+  });
+  await page.goto("/");
+  const footerReplay = page.getByRole("contentinfo").getByRole("button", { name: "Replay entrance", exact: true });
+  await footerReplay.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+
+  await footerReplay.click();
+  await expect(skipEntrance(page)).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBeLessThan(10);
+  await skipEntrance(page).click();
+  await expect(skipEntrance(page)).toBeHidden();
+  await expectComposedTable(page);
+});

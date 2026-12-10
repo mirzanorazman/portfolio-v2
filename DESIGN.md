@@ -307,7 +307,7 @@ All four families are self-hosted through Fontsource and never fetched from Goog
 - **The shelf:** a project in the content but not in the `table` list sits in an "Also on the bench." strip under the table: a hairline, a section-style heading and a 3-column grid of small objects (2 under 1100px, 1 under 640px), numbered after the table. The strip only renders when something is on it. The table arrives above the fold (`#table` y < 650px at 1440×900).
 - **Notebook:** 92px top margin. Each entry is a grid of index (40px), kind + draft/updated sub-line (140px), title and indicator, separated by full-width hairlines. Previews indent 220px (234px in X-Ray) and cap at 650px.
 - **About:** a 2-column grid (identity column / copy column) with 65px column gap, hairline above. The identity column pairs the balanced heading (with a vermilion full stop) directly over the full-ink Astro lead line; the copy column holds the muted paragraphs and a row of outline profile links (LinkedIn, GitHub) beneath them.
-- **Footer:** 96px min-height, wordmark, 12.5px status note (`"Still rearranging · Last rearranged {date}."`), the 12.5px X-Ray teaser (`"See what's underneath"` + `"Enter X-Ray"`, switching to `"Exit X-Ray ×"` in X-Ray), and back-to-top.
+- **Footer:** 96px min-height, two-zone layout: left identity/status (`Mirza.` + `"Still rearranging · Last rearranged {date}."`) and right controls separated by a vertical hairline (`"Replay entrance ↺"` + outline `"Enter X-Ray"` in Editorial; `"Replay X-Ray teardown ↺"` + outline `"Exit X-Ray ×"` in X-Ray) alongside `"Back to the top ↑"`. Under 540px it stacks cleanly into two hairline-separated bands.
 - **X-Ray stage:** a single framed stage, `min-height: clamp(560px, 74vh, 700px)`. The making-of panel and specimen controls sit in a 1.2 / 0.8 grid at the bottom over the canvas. Under 800px the canvas becomes a 270–360px band and the controls stack first.
 - **Breakpoints:** 1500, 1100, 800, 640, 540, 380, 360px. Everything must fit from 320px to 1440px.
 - **Touch targets:** interactive controls are at least 44px tall in chrome (nav, X-Ray toggles, dialog close). Inside objects, controls are at least 24px tall to the eye and the Notes button 36px; on coarse pointers the small pills grow an invisible hit area to 36px, and on phones they are 36px to the eye (44px for the Notes trigger and typing action).
@@ -367,7 +367,7 @@ Controls are **small, typed and tactile**: mono labels, 2–3px corners, hairlin
 ### Navigation
 - **Masthead nav:** DM Sans 13px/500, 44px tall targets. A 1.5px vermilion underline draws in from the left over 200ms on fine-pointer hover.
 - **Status note:** a hairline-separated mono slot. On hover or focus-within, "Kuala Lumpur · workbench" crossfades to the quiet "Enter X-Ray" button. In X-Ray the slot becomes an outline "Exit X-Ray ×" button.
-- **Footer X-Ray teaser:** `"See what's underneath"` paired with an outline `"Enter X-Ray"` button at 12.5px alongside `"Still rearranging · Last rearranged {date}."`, giving mobile and desktop readers a visible entry into X-Ray.
+- **Footer controls:** Quiet borderless `"Replay entrance ↺"` paired with an outline `"Enter X-Ray"` button in Editorial (switching to `"Replay X-Ray teardown ↺"` + `"Exit X-Ray ×"` in X-Ray), separated from `"Back to the top ↑"` by a vertical hairline.
 - **Mobile:** nav shrinks to 11px. In X-Ray under 640px it wraps onto its own row under a hairline.
 
 ### Notebook entry (signature)

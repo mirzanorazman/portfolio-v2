@@ -153,6 +153,11 @@ export function WorkshopShell({
     window.requestAnimationFrame(() => replayFnRef.current());
   }, []);
 
+  const handleReplayEntranceFromFooter = useCallback(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+    window.requestAnimationFrame(() => replayFnRef.current());
+  }, []);
+
   const tableNumbers = useMemo(
     () =>
       projectTableNumbers(projects, table, {
@@ -268,6 +273,10 @@ export function WorkshopShell({
 
   const handleReplayTeardownFromDialog = useCallback(() => {
     setSelectedProject(null);
+    window.requestAnimationFrame(() => replayTeardown());
+  }, [replayTeardown]);
+
+  const handleReplayTeardownFromFooter = useCallback(() => {
     window.requestAnimationFrame(() => replayTeardown());
   }, [replayTeardown]);
 
@@ -517,35 +526,53 @@ export function WorkshopShell({
         </main>
 
         <footer className="site-footer">
-          <span className="footer-wordmark">Mirza<span>.</span></span>
-          <p>Still rearranging · Last rearranged {tableUpdated}.</p>
-          {hydrated && (
-            mode === "editorial" ? (
-              <div className="footer-xray-teaser" onPointerEnter={warmXRayStageChunk}>
-                <span className="footer-xray-copy">See what&apos;s underneath</span>
-                <button
-                  ref={footerEnterRef}
-                  type="button"
-                  className="footer-xray-button"
-                  onFocus={warmXRayStageChunk}
-                  onClick={enterXRay}
-                >
-                  Enter X-Ray
-                </button>
-              </div>
-            ) : (
-              <div className="footer-xray-teaser">
-                <button
-                  type="button"
-                  className="footer-xray-button"
-                  onClick={() => exitXRayFrom("footer")}
-                >
-                  Exit X-Ray <span aria-hidden="true">×</span>
-                </button>
-              </div>
-            )
-          )}
-          <a href="#main-content">Back to the top <span aria-hidden="true">↑</span></a>
+          <div className="footer-meta">
+            <span className="footer-wordmark">Mirza<span>.</span></span>
+            <p>Still rearranging · Last rearranged {tableUpdated}.</p>
+          </div>
+          <div className="footer-end">
+            {hydrated && (
+              mode === "editorial" ? (
+                <div className="footer-actions" onPointerEnter={warmXRayStageChunk}>
+                  <button
+                    type="button"
+                    className="footer-replay-button"
+                    data-entrance-control=""
+                    onClick={handleReplayEntranceFromFooter}
+                  >
+                    Replay entrance <span className="footer-replay-glyph" aria-hidden="true">↺</span>
+                  </button>
+                  <button
+                    ref={footerEnterRef}
+                    type="button"
+                    className="footer-xray-button"
+                    onFocus={warmXRayStageChunk}
+                    onClick={enterXRay}
+                  >
+                    Enter X-Ray
+                  </button>
+                </div>
+              ) : (
+                <div className="footer-actions">
+                  <button
+                    type="button"
+                    className="footer-replay-button"
+                    onClick={handleReplayTeardownFromFooter}
+                  >
+                    Replay X-Ray teardown <span className="footer-replay-glyph" aria-hidden="true">↺</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="footer-xray-button"
+                    onClick={() => exitXRayFrom("footer")}
+                  >
+                    Exit X-Ray <span aria-hidden="true">×</span>
+                  </button>
+                </div>
+              )
+            )}
+            <a className="footer-top-link" href="#main-content">Back to the top <span aria-hidden="true">↑</span></a>
+          </div>
         </footer>
       </div>
 
