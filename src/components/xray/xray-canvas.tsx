@@ -192,6 +192,7 @@ export default function XRayCanvas({
 }: XRayCanvasProps): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null);
   const cursorBoxRef = useRef<HTMLDivElement>(null);
+  const notesRef = useRef<HTMLUListElement>(null);
   const controllerRef = useRef<CanvasController | null>(null);
 
   const activeProjectIdRef = useRef(activeProjectId);
@@ -500,10 +501,76 @@ export default function XRayCanvas({
       );
     };
 
+    // The parts a specimen names: each note shows while the reveal window covers its
+    // anchor, or, for a moment worth naming, while that moment plays.
+    const noteAnchor = new THREE.Vector3();
+    let noteEls: HTMLLIElement[] = [];
+    let noteShown: boolean[] = [];
+
+    const buildNotes = (): void => {
+      const list = notesRef.current;
+      if (!list) return;
+      list.replaceChildren();
+      noteEls = (currentSpecimen.data.notes ?? []).map((note) => {
+        const item = document.createElement("li");
+        item.className = "xray-reveal-note";
+        item.dataset.side = note.side;
+        item.dataset.note = note.id;
+        const name = document.createElement("span");
+        name.textContent = note.name;
+        item.appendChild(name);
+        list.appendChild(item);
+        return item;
+      });
+      noteShown = noteEls.map(() => false);
+    };
+    buildNotes();
+
+    const noteX: number[] = [];
+    const noteY: number[] = [];
+    const noteWants: boolean[] = [];
+
+    // Two notes may not share a line: a timed moment wins, then the note listed first.
+    const collides = (a: number, b: number): boolean =>
+      Math.abs(noteY[a] - noteY[b]) < 20 && Math.abs(noteX[a] - noteX[b]) < 240;
+
+    const updateNotes = (): void => {
+      const notes = currentSpecimen.data.notes;
+      if (!notes || noteEls.length !== notes.length) return;
+      const reach = windowSizePx * 0.55;
+      const quiet = drive !== null || morphActive;
+      for (let i = 0; i < notes.length; i++) {
+        const note = notes[i];
+        noteAnchor.set(note.anchor[0], note.anchor[1], note.anchor[2]).project(camera);
+        noteX[i] = ((noteAnchor.x + 1) / 2) * viewportWidth;
+        noteY[i] = ((1 - noteAnchor.y) / 2) * viewportHeight;
+        noteWants[i] =
+          !quiet &&
+          (note.showsAt
+            ? note.showsAt(motionTimeSec) > 0.5
+            : cursorMix > 0.5 && Math.abs(noteX[i] - cursorX) <= reach && Math.abs(noteY[i] - cursorY) <= reach);
+      }
+      for (let i = 0; i < notes.length; i++) {
+        let show = noteWants[i];
+        for (let j = 0; show && j < notes.length; j++) {
+          if (j === i || !noteWants[j] || notes[j].side !== notes[i].side) continue;
+          const jFirst = notes[j].showsAt ? !notes[i].showsAt || j < i : !notes[i].showsAt && j < i;
+          if (jFirst && collides(j, i)) show = false;
+        }
+        const item = noteEls[i];
+        if (show) item.style.transform = `translate3d(${noteX[i].toFixed(1)}px, ${noteY[i].toFixed(1)}px, 0)`;
+        if (show !== noteShown[i]) {
+          item.dataset.visible = String(show);
+          noteShown[i] = show;
+        }
+      }
+    };
+
     const renderFrame = (): void => {
       if (disposed || contextLost) return;
       updateCameraTransform();
       renderer.render(scene, camera);
+      updateNotes();
     };
 
     const stopLoop = (): void => {
@@ -517,7 +584,8 @@ export default function XRayCanvas({
       if (disposed || contextLost || document.hidden || !inView || reducedState) {
         return false;
       }
-      if (drive || !pausedState) return true;
+      // Pausing holds the cycle and the orbit, not the specimen's own moving part.
+      if (drive || !pausedState || currentSpecimen.hasMotion) return true;
 
       const hasCursorMotion =
         Math.abs(cursorMix - targetCursorMix) > 0.002 ||
@@ -542,6 +610,7 @@ export default function XRayCanvas({
             motionTimeSec,
             posArr,
             i * 3,
+            motion.rest,
           );
         }
         positionAttr.addUpdateRange(range.start * 3, range.count * 3);
@@ -605,11 +674,11 @@ export default function XRayCanvas({
 
         ambientCycleMs = (ambientCycleMs + dtMs) % MOTION_PROFILE.ambientSweepPeriodMs;
         uniforms.uAmbientPhase.value = mapAmbientCycleToPhase(ambientCycleMs);
+      }
 
-        if (!morphActive && currentSpecimen.hasMotion) {
-          motionTimeSec += dtSec;
-          updateAnimatedSpecimenParts();
-        }
+      if (!morphActive && currentSpecimen.hasMotion) {
+        motionTimeSec += dtSec;
+        updateAnimatedSpecimenParts();
       }
 
       // Orbit inertia: coast gently back to idle rotation when active, or decay to rest when paused.
@@ -907,6 +976,7 @@ export default function XRayCanvas({
         currentProjectId = nextProjectId;
         currentSpecimen = nextSpecimen;
         motionTimeSec = 0;
+        buildNotes();
 
         const rgb = nextSpecimen.data.accent.rgb;
         fromAccent.copy(currentAccent);
@@ -1016,6 +1086,11 @@ export default function XRayCanvas({
 
         if (next) {
           condenseActive = false;
+          if (!wasDriven) {
+            // The pieces are measured from the opening pose, so moving parts start there.
+            motionTimeSec = 0;
+            resetAnimatedSpecimenToRest();
+          }
           updateTeardownOrigin();
           applyTeardownPose();
           if (opened) reportTeardownLabels();
@@ -1146,6 +1221,7 @@ export default function XRayCanvas({
           <XRayEmblem projectId={activeProjectId} />
         </div>
       )}
+      <ul ref={notesRef} className="xray-reveal-notes" aria-hidden="true" />
       <div
         ref={cursorBoxRef}
         className="xray-cursor-window"

@@ -16,32 +16,34 @@ function SpecimenWireframe({
     case "versus":
       return (
         <g>
-          {/* Dotted flight trajectory trailing behind the cork */}
+          {/* The court, in three-quarter view: boundary, short service lines, centre lines */}
+          <path d="M 98 178 L 290 178 L 262 216 L 70 216 Z" stroke={LINE_BRIGHT} strokeWidth="1.15" />
           <path
-            d="M 76 208 Q 116 192 156 172"
+            d="M 162 178 L 134 216 M 226 178 L 198 216 M 84 197 L 148 197 M 212 197 L 276 197"
+            stroke={LINE_MUTED}
+            strokeWidth="1"
+          />
+          {/* The net, posts and tape */}
+          <path d="M 194 178 V 158 M 166 216 V 196" stroke={LINE_BRIGHT} strokeWidth="1.2" />
+          <path d="M 194 158 L 166 196" stroke={LINE_BRIGHT} strokeWidth="1.3" />
+          <path
+            d="M 194 168 L 166 206 M 187 160 V 177 M 180 170 V 187 M 173 179 V 196"
+            stroke={LINE_FAINT}
+            strokeWidth="1"
+          />
+          {/* The rally's loop: a high clear over, a flat drive back */}
+          <path
+            d="M 112 150 C 150 30, 232 24, 262 150 C 226 118, 150 116, 112 150"
             stroke={accentHex}
-            strokeWidth="1.4"
-            strokeDasharray="3 5"
+            strokeWidth="1.3"
+            strokeDasharray="2 5"
             strokeLinecap="round"
           />
-          <g transform="translate(192 122) rotate(28)">
-            {/* Cork base & collar */}
-            <path
-              d="M -20 34 C -20 56, 20 56, 20 34 Z"
-              stroke={accentHex}
-              strokeWidth="1.4"
-            />
-            <line x1="-20" y1="30" x2="20" y2="30" stroke={LINE_BRIGHT} strokeWidth="1.2" />
-            {/* Fanned feather ribs */}
-            <path
-              d="M -18 30 L -58 -62 M -12 30 L -38 -70 M -4 30 L -14 -74 M 4 30 L 14 -74 M 12 30 L 38 -70 M 18 30 L 58 -62"
-              stroke={LINE_MUTED}
-              strokeWidth="1.1"
-            />
-            {/* Woven hoop rings & scalloped crown */}
-            <ellipse cx="0" cy="-2" rx="34" ry="8" stroke={LINE_BRIGHT} strokeWidth="1.15" />
-            <ellipse cx="0" cy="-34" rx="48" ry="10" stroke={LINE_MUTED} strokeWidth="1.1" />
-            <ellipse cx="0" cy="-64" rx="60" ry="12" stroke={LINE_BRIGHT} strokeWidth="1.25" />
+          {/* The shuttle, cork first, rising */}
+          <g transform="translate(152 72) rotate(48)">
+            <circle cx="0" cy="-5" r="4.5" stroke={accentHex} strokeWidth="1.3" />
+            <path d="M -4 -2 L -10 18 M 0 -1 L 0 19 M 4 -2 L 10 18" stroke={LINE_MUTED} strokeWidth="1" />
+            <ellipse cx="0" cy="18" rx="10" ry="3" stroke={LINE_BRIGHT} strokeWidth="1.1" />
           </g>
         </g>
       );
@@ -49,99 +51,61 @@ function SpecimenWireframe({
     case "salaread":
       return (
         <g>
-          {/* Volumetric dial outer/inner arches */}
+          {/* Turned end plates */}
+          <ellipse cx="180" cy="52" rx="64" ry="9" stroke={LINE_MUTED} strokeWidth="1.1" />
+          <ellipse cx="180" cy="58" rx="64" ry="9" stroke={LINE_BRIGHT} strokeWidth="1.2" />
+          <ellipse cx="180" cy="204" rx="64" ry="9" stroke={LINE_BRIGHT} strokeWidth="1.2" />
+          <ellipse cx="180" cy="210" rx="64" ry="9" stroke={LINE_MUTED} strokeWidth="1.1" />
+          {/* Posts */}
+          <path d="M 122 62 V 200 M 238 62 V 200" stroke={LINE_MUTED} strokeWidth="1.1" />
+          <path d="M 180 49 V 60 M 180 202 V 213" stroke={LINE_FAINT} strokeWidth="1" />
+          {/* Glass bulbs meeting at the neck */}
           <path
-            d="M 96 154 A 84 84 0 0 1 264 154"
+            d="M 162 62 C 128 66, 128 104, 177 129 L 177 133 C 128 156, 128 194, 162 200 M 198 62 C 232 66, 232 104, 183 129 L 183 133 C 232 156, 232 194, 198 200"
             stroke={LINE_BRIGHT}
-            strokeWidth="1.4"
+            strokeWidth="1.2"
           />
-          <path
-            d="M 102 154 A 78 78 0 0 1 258 154"
-            stroke={LINE_FAINT}
-            strokeWidth="1"
-            transform="translate(6 -4)"
-          />
-          <path
-            d="M 122 154 A 58 58 0 0 1 238 154"
-            stroke={LINE_MUTED}
-            strokeWidth="1.1"
-          />
-          <line x1="96" y1="154" x2="264" y2="154" stroke={LINE_MUTED} strokeWidth="1" />
-          {/* Graduated radial ticks */}
-          <path
-            d="M 105 124 L 116 128 M 122 96 L 131 104 M 150 76 L 155 88 M 180 70 L 180 83 M 210 76 L 205 88 M 238 96 L 229 104 M 255 124 L 244 128"
-            stroke={LINE_BRIGHT}
-            strokeWidth="1.1"
-          />
-          {/* Pivot hub & sweeping needle */}
-          <circle cx="180" cy="154" r="10" stroke={LINE_BRIGHT} strokeWidth="1.2" />
-          <line
-            x1="168"
-            y1="163.4"
-            x2="232"
-            y2="113.4"
-            stroke={accentHex}
-            strokeWidth="1.7"
-            strokeLinecap="round"
-          />
-          {/* Minimal ledger bars below datum */}
-          <rect x="114" y="182" width="18" height="22" stroke={LINE_MUTED} strokeWidth="1" />
-          <rect x="142" y="172" width="18" height="32" stroke={LINE_MUTED} strokeWidth="1" />
-          <rect x="171" y="178" width="18" height="26" stroke={LINE_MUTED} strokeWidth="1" />
-          <rect x="200" y="166" width="18" height="38" stroke={accentHex} strokeWidth="1.1" strokeOpacity="0.8" />
-          <rect x="228" y="174" width="18" height="30" stroke={LINE_MUTED} strokeWidth="1" />
-          <line x1="98" y1="204" x2="262" y2="204" stroke={LINE_FAINT} strokeWidth="1" />
+          {/* Future: sand settled above the cash floor */}
+          <path d="M 151 111 Q 180 121 209 111" stroke={accentHex} strokeWidth="1.4" />
+          {/* Cash floor, notched out to the post */}
+          <path d="M 166 124 H 238" stroke={LINE_BRIGHT} strokeWidth="1" strokeDasharray="3 3" />
+          {/* Present: the stream through the neck */}
+          <path d="M 180 133 V 170" stroke={accentHex} strokeWidth="1.4" strokeDasharray="2 4" strokeLinecap="round" />
+          {/* Past: the pile below */}
+          <path d="M 147 192 Q 164 182 180 172 Q 196 182 213 192" stroke={accentHex} strokeWidth="1.4" />
         </g>
       );
 
     case "metro":
       return (
         <g>
-          {/* Intersecting elevated rail lines */}
-          <ellipse
-            cx="180"
-            cy="130"
-            rx="116"
-            ry="44"
-            transform="rotate(-14 180 130)"
+          {/* Viaduct behind the towers, piers down to the plaza */}
+          <path d="M 92 200 C 92 172, 268 172, 268 200" stroke={LINE_MUTED} strokeWidth="1.15" />
+          <path d="M 112 188 V 200 M 248 188 V 200 M 140 181 V 200 M 220 181 V 200" stroke={LINE_FAINT} strokeWidth="1" />
+          {/* Plaza */}
+          <line x1="78" y1="200" x2="282" y2="200" stroke={LINE_FAINT} strokeWidth="1" />
+          {/* Petronas Twin Towers: shaft, setbacks, crown and spire */}
+          <path
+            d="M 151 200 V 115 H 152.3 V 98 H 153.5 V 87 H 154.8 V 80 H 156 L 157.5 72 L 158.4 67 L 160 40 L 161.6 67 L 162.5 72 L 164 80 H 165.2 V 87 H 166.5 V 98 H 167.7 V 115 H 169 V 200 M 191 200 V 115 H 192.3 V 98 H 193.5 V 87 H 194.8 V 80 H 196 L 197.5 72 L 198.4 67 L 200 40 L 201.6 67 L 202.5 72 L 204 80 H 205.2 V 87 H 206.5 V 98 H 207.7 V 115 H 209 V 200"
             stroke={LINE_BRIGHT}
             strokeWidth="1.2"
+            strokeLinejoin="round"
           />
-          <ellipse
-            cx="180"
-            cy="130"
-            rx="108"
-            ry="42"
-            transform="rotate(26 180 130)"
-            stroke={LINE_MUTED}
-            strokeWidth="1.15"
-          />
-          {/* Central interchange loop */}
-          <circle cx="180" cy="130" r="26" stroke={LINE_MUTED} strokeWidth="1.1" />
-          <circle cx="180" cy="130" r="15" stroke={LINE_FAINT} strokeWidth="1" />
-          {/* Station beacons aligned on Track A and Track B */}
-          <circle cx="82.5" cy="173.4" r="4.5" stroke={LINE_BRIGHT} strokeWidth="1.1" />
-          <circle cx="252.1" cy="80" r="4.5" stroke={LINE_BRIGHT} strokeWidth="1.1" />
-          <circle cx="99.8" cy="71.1" r="4.5" stroke={LINE_BRIGHT} strokeWidth="1.1" />
-          <circle cx="248.9" cy="190.5" r="4.5" stroke={LINE_BRIGHT} strokeWidth="1.1" />
-          {/* Articulated train cars aligned on Track A and Track B */}
+          <path d="M 151 184 H 169 M 151 168 H 169 M 151 152 H 169 M 151 136 H 169 M 191 184 H 209 M 191 168 H 209 M 191 152 H 209 M 191 136 H 209" stroke={LINE_FAINT} strokeWidth="1" />
+          {/* Skybridge on its legs */}
+          <rect x="169" y="138" width="22" height="4" stroke={LINE_BRIGHT} strokeWidth="1.1" />
+          <path d="M 169 159 L 180 142 L 191 159" stroke={LINE_MUTED} strokeWidth="1.1" />
+          {/* Underground run beneath the plaza, KLCC station */}
+          <path d="M 92 200 C 92 236, 268 236, 268 200" stroke={LINE_MUTED} strokeWidth="1.1" strokeDasharray="4 4" />
+          <rect x="160" y="222" width="40" height="10" stroke={LINE_FAINT} strokeWidth="1" />
+          {/* The train on the viaduct */}
           <rect
-            x="181"
-            y="79"
-            width="24"
+            x="227"
+            y="178"
+            width="26"
             height="7"
             rx="3.5"
-            transform="rotate(-9.4 193 82.5)"
-            stroke={accentHex}
-            strokeWidth="1.5"
-          />
-          <rect
-            x="133"
-            y="155.5"
-            width="24"
-            height="7"
-            rx="3.5"
-            transform="rotate(30 145 159)"
+            transform="rotate(12 240 181.5)"
             stroke={accentHex}
             strokeWidth="1.5"
           />
@@ -151,30 +115,23 @@ function SpecimenWireframe({
     case "website":
       return (
         <g>
-          {/* Offset back plane */}
-          <rect x="92" y="64" width="188" height="134" stroke={LINE_FAINT} strokeWidth="1" />
-          {/* Primary front drafting frame */}
-          <rect x="78" y="52" width="188" height="134" stroke={LINE_BRIGHT} strokeWidth="1.25" />
-          <line x1="78" y1="74" x2="266" y2="74" stroke={LINE_MUTED} strokeWidth="1" />
-          {/* Window dots */}
-          <circle cx="90" cy="63" r="2" stroke={LINE_BRIGHT} strokeWidth="1" />
-          <circle cx="99" cy="63" r="2" stroke={LINE_BRIGHT} strokeWidth="1" />
-          <circle cx="108" cy="63" r="2" stroke={LINE_BRIGHT} strokeWidth="1" />
-          {/* Five bento card wireframes */}
-          <rect x="92" y="88" width="96" height="38" stroke={accentHex} strokeWidth="1.2" />
-          <rect x="196" y="88" width="56" height="38" stroke={LINE_MUTED} strokeWidth="1.1" />
-          <rect x="92" y="135" width="46" height="36" stroke={LINE_MUTED} strokeWidth="1.1" />
-          <rect x="146" y="135" width="58" height="36" stroke={LINE_MUTED} strokeWidth="1.1" />
-          <rect x="212" y="135" width="40" height="36" stroke={LINE_MUTED} strokeWidth="1.1" />
-          {/* Floating pointer cursor */}
+          {/* The trestle table, its top tilted toward you like a drafting table */}
+          <path d="M 104 70 L 268 70 L 292 150 L 80 150 Z" stroke={LINE_BRIGHT} strokeWidth="1.2" />
+          <path d="M 80 150 V 156 L 292 156 V 150" stroke={LINE_MUTED} strokeWidth="1" />
           <path
-            d="M 248 164 L 244 146 L 260 153 L 253 156 Z"
-            stroke={accentHex}
-            strokeWidth="1.35"
-            strokeLinejoin="round"
+            d="M 118 156 L 104 220 M 136 156 L 150 214 M 110 190 H 144 M 254 156 L 240 214 M 272 156 L 286 220 M 246 190 H 280 M 130 196 H 262"
+            stroke={LINE_MUTED}
+            strokeWidth="1"
           />
-          {/* Dimension span below */}
-          <path d="M 92 204 H 252 M 92 200 V 208 M 252 200 V 208" stroke={LINE_FAINT} strokeWidth="1" />
+          {/* The table list laid on it: 01 wide and 02 a print askew, then 03 04 05, then the note */}
+          <path d="M 111 77 L 194 77 L 199 104 L 104 104 Z" stroke={accentHex} strokeWidth="1.3" />
+          <path d="M 203 76 L 262 78 L 268 104 L 206 103 Z" stroke={LINE_BRIGHT} strokeWidth="1.1" />
+          <path
+            d="M 102 110 L 150 110 L 154 136 L 96 136 Z M 156 110 L 214 110 L 220 136 L 160 136 Z M 220 110 L 270 110 L 277 136 L 226 136 Z"
+            stroke={LINE_BRIGHT}
+            strokeWidth="1.1"
+          />
+          <path d="M 94 141 L 280 141 L 282 146 L 92 146 Z" stroke={LINE_MUTED} strokeWidth="1" />
         </g>
       );
 

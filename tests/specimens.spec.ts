@@ -10,6 +10,7 @@ import {
 import {
   MOTION_CHANNEL,
   PARTICLE_COUNT,
+  buildTeardownShuttle,
   evaluateMotionPoint,
   generateSpecimenBuffer,
   getSpecimenAccent,
@@ -197,126 +198,209 @@ test("each project produces a distinct bounding profile and distinct normalized 
   }
 });
 
-test("assigns motion channels only to metro trains and salaread needle", () => {
+test("moves the rally's shuttle, the metro train, the hourglass and the table's objects", () => {
+  const versus = generateSpecimenBuffer("versus");
+  expect(versus.motion!.rest).toHaveLength(PARTICLE_COUNT * 3);
+  const rally = new Map<number, number>();
+  for (const ch of versus.motion!.channel) rally.set(ch, (rally.get(ch) ?? 0) + 1);
+  expect(rally.get(MOTION_CHANNEL.shuttle)).toBeGreaterThan(400);
+  expect(rally.get(MOTION_CHANNEL.wake)).toBeGreaterThan(100);
+  expect(rally.get(MOTION_CHANNEL.static)! + rally.get(MOTION_CHANNEL.shuttle)! + rally.get(MOTION_CHANNEL.wake)!).toBe(PARTICLE_COUNT);
+
   const metro = generateSpecimenBuffer("metro");
   expect(metro.motion).toBeDefined();
-  expect(metro.motion!.channel.length).toBe(PARTICLE_COUNT);
-  expect(metro.motion!.offset.length).toBe(PARTICLE_COUNT);
-
-  let trainACount = 0;
-  let trainBCount = 0;
-  let metroOtherCount = 0;
+  let trainCount = 0;
+  let firstTrain = -1;
+  let metroOther = 0;
   for (let i = 0; i < PARTICLE_COUNT; i++) {
     const ch = metro.motion!.channel[i];
-    if (ch === MOTION_CHANNEL.trainA) trainACount++;
-    else if (ch === MOTION_CHANNEL.trainB) trainBCount++;
-    else if (ch !== MOTION_CHANNEL.static) metroOtherCount++;
+    if (ch === MOTION_CHANNEL.train) {
+      trainCount++;
+      if (firstTrain === -1) firstTrain = i;
+    } else if (ch !== MOTION_CHANNEL.static) metroOther++;
   }
-  expect(trainACount).toBeGreaterThan(0);
-  expect(trainBCount).toBeGreaterThan(0);
-  expect(trainACount + trainBCount).toBeGreaterThanOrEqual(120);
-  expect(metroOtherCount).toBe(0);
+  expect(trainCount).toBeGreaterThanOrEqual(120);
+  expect(metroOther).toBe(0);
+  // The train sits contiguously at the buffer tail, so the canvas updates one range.
+  expect(firstTrain + trainCount).toBe(PARTICLE_COUNT);
 
+  // The hourglass turns over as a whole: every particle moves, from a stored rest pose.
   const salaread = generateSpecimenBuffer("salaread");
-  expect(salaread.motion).toBeDefined();
-  expect(salaread.motion!.channel.length).toBe(PARTICLE_COUNT);
-  expect(salaread.motion!.offset.length).toBe(PARTICLE_COUNT);
+  expect(salaread.motion!.rest).toHaveLength(PARTICLE_COUNT * 3);
+  const counts = new Map<number, number>();
+  for (const ch of salaread.motion!.channel) counts.set(ch, (counts.get(ch) ?? 0) + 1);
+  expect(counts.get(MOTION_CHANNEL.static) ?? 0).toBe(0);
+  expect(counts.get(MOTION_CHANNEL.glass)).toBeGreaterThan(1000);
+  expect(counts.get(MOTION_CHANNEL.grainsA)).toBeGreaterThan(400);
+  expect(counts.get(MOTION_CHANNEL.grainsB)).toBeGreaterThan(400);
+  expect(counts.get(MOTION_CHANNEL.sand)).toBeGreaterThanOrEqual(120);
+  expect(counts.get(MOTION_CHANNEL.train) ?? 0).toBe(0);
 
-  let needleCount = 0;
-  let salareadOtherCount = 0;
-  for (let i = 0; i < PARTICLE_COUNT; i++) {
-    const ch = salaread.motion!.channel[i];
-    if (ch === MOTION_CHANNEL.needle) needleCount++;
-    else if (ch !== MOTION_CHANNEL.static) salareadOtherCount++;
-  }
-  expect(needleCount).toBeGreaterThanOrEqual(40);
-  expect(salareadOtherCount).toBe(0);
+  // Every object on the website's table lifts in turn; the table itself stays put.
+  const website = generateSpecimenBuffer("website").motion!;
+  const lifting = website.channel.filter((ch) => ch === MOTION_CHANNEL.lift).length;
+  expect(lifting).toBeGreaterThan(1500);
+  expect(lifting + website.channel.filter((ch) => ch === MOTION_CHANNEL.static).length).toBe(PARTICLE_COUNT);
 
-  for (const staticId of ["versus", "website", "new-future-project"]) {
+  for (const staticId of ["new-future-project"]) {
     const spec = generateSpecimenBuffer(staticId);
     if (spec.motion) {
-      let nonStaticAt = -1;
-      for (let i = 0; i < spec.motion.channel.length; i++) {
-        if (spec.motion.channel[i] !== MOTION_CHANNEL.static) {
-          nonStaticAt = i;
-          break;
-        }
-      }
-      expect(nonStaticAt).toBe(-1);
+      expect(spec.motion.channel.every((ch) => ch === MOTION_CHANNEL.static)).toBe(true);
     } else {
       expect(spec.motion).toBeUndefined();
     }
   }
 });
 
-test("evaluateMotionPoint is finite across [0,60]s and [0,1] offsets and matches t=0 poses", () => {
-  const nonStaticChannels: MotionChannel[] = [
-    MOTION_CHANNEL.trainA,
-    MOTION_CHANNEL.trainB,
-    MOTION_CHANNEL.needle,
-  ];
-  const sampleTimes = [0, 0.25, 0.5, 1, 2.5, 5, 10, 23.7, 45, 60];
+/** Every moving particle of a specimen, posed at `timeSec`. */
+function poseAt(id: string, timeSec: number, spec = generateSpecimenBuffer(id)): Float32Array {
+  const motion = spec.motion!;
+  const out = new Float32Array(spec.positions);
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    const ch = motion.channel[i] as MotionChannel;
+    if (ch !== MOTION_CHANNEL.static) evaluateMotionPoint(ch, motion.offset[i], timeSec, out, i * 3, motion.rest);
+  }
+  return out;
+}
+
+test("moving parts stay finite and in bounds, really move, and match their stored pose at t = 0", () => {
   const out = new Float32Array(9);
   out.fill(-99);
-
-  for (const ch of nonStaticChannels) {
-    let evalViolation: string | null = null;
-    for (let step = 0; step <= 20 && !evalViolation; step++) {
-      const offset = step / 20;
-      for (const t of sampleTimes) {
-        evaluateMotionPoint(ch, offset, t, out, 3);
-        for (let k = 3; k < 6; k++) {
-          if (!Number.isFinite(out[k]) || out[k] < -2.2 || out[k] > 2.2) {
-            evalViolation = `ch=${ch} offset=${offset} t=${t} out[${k}]=${out[k]}`;
-            break;
-          }
-        }
-        if (out[0] !== -99 || out[6] !== -99) {
-          evalViolation = `ch=${ch} mutated adjacent out slots: [${out[0]}, ${out[6]}]`;
-          break;
-        }
-      }
+  const channels: MotionChannel[] = [
+    MOTION_CHANNEL.train,
+    MOTION_CHANNEL.sand,
+    MOTION_CHANNEL.glass,
+    MOTION_CHANNEL.grainsA,
+    MOTION_CHANNEL.grainsB,
+  ];
+  // Without a rest pose every channel still writes only its own three slots.
+  for (const ch of channels) {
+    for (const t of [0, 0.5, 2.5, 5, 10, 23.7, 60]) {
+      evaluateMotionPoint(ch, 0.4, t, out, 3);
+      expect(out.slice(3, 6).every((v) => Number.isFinite(v) && Math.abs(v) <= 2.2), `ch=${ch} t=${t}`).toBe(true);
+      expect([out[0], out[6]]).toEqual([-99, -99]);
     }
-    expect(evalViolation).toBeNull();
-
-    // Verify the channel actually animates over time.
-    const t0 = new Float32Array(3);
-    const tLater = new Float32Array(3);
-    evaluateMotionPoint(ch, 0.85, 0, t0, 0);
-    evaluateMotionPoint(ch, 0.85, 1.8, tLater, 0);
-    const moved = Math.hypot(tLater[0] - t0[0], tLater[1] - t0[1], tLater[2] - t0[2]);
-    expect(moved).toBeGreaterThan(0.05);
   }
 
-  // At t = 0, stored animated particle positions match evaluateMotionPoint within 1e-5.
-  for (const id of ["metro", "salaread"] as const) {
+  for (const id of ["versus", "metro", "salaread", "website"] as const) {
     const spec = generateSpecimenBuffer(id);
-    const motion = spec.motion!;
-    const evalOut = new Float32Array(3);
-
+    const rest = poseAt(id, 0);
     let maxDiff = 0;
-    let badOffset: string | null = null;
-    for (let i = 0; i < PARTICLE_COUNT; i++) {
-      const ch = motion.channel[i] as MotionChannel;
-      if (ch === MOTION_CHANNEL.static) continue;
+    for (let i = 0; i < rest.length; i++) maxDiff = Math.max(maxDiff, Math.abs(rest[i] - spec.positions[i]));
+    expect(maxDiff, id).toBeLessThan(1e-5);
 
-      const off = motion.offset[i];
-      if (!Number.isFinite(off) || off < 0 || off > 1) {
-        badOffset = `${id} offset[${i}]=${off}`;
-        break;
-      }
-
-      evaluateMotionPoint(ch, off, 0, evalOut, 0);
-      const d = Math.max(
-        Math.abs(evalOut[0] - spec.positions[i * 3]),
-        Math.abs(evalOut[1] - spec.positions[i * 3 + 1]),
-        Math.abs(evalOut[2] - spec.positions[i * 3 + 2]),
-      );
-      if (d > maxDiff) maxDiff = d;
+    for (const t of [1, 3.3, 7.9, 23.7, 60]) {
+      const pose = poseAt(id, t);
+      expect(pose.every((v) => Number.isFinite(v) && Math.abs(v) <= 2.2), `${id} t=${t}`).toBe(true);
     }
-    expect(badOffset).toBeNull();
-    expect(maxDiff).toBeLessThan(1e-5);
+
+    // Each moving channel visibly moves within its first eight seconds.
+    const seen = new Set<number>();
+    const later = [1.8, 2.4, 3.2, 4.5, 8];
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const ch = spec.motion!.channel[i];
+      if (ch === MOTION_CHANNEL.static || seen.has(ch)) continue;
+      seen.add(ch);
+      const moved = Math.max(
+        ...later.map((t) => {
+          const p = poseAt(id, t);
+          return Math.hypot(p[i * 3] - rest[i * 3], p[i * 3 + 1] - rest[i * 3 + 1], p[i * 3 + 2] - rest[i * 3 + 2]);
+        }),
+      );
+      expect(moved, `${id} channel ${ch}`).toBeGreaterThan(0.05);
+    }
   }
+});
+
+test("the hourglass turns over on payday, about halfway through its turn on stage", () => {
+  const spec = generateSpecimenBuffer("salaread");
+  const i = spec.motion!.channel.indexOf(MOTION_CHANNEL.glass);
+  const neckY = 0.05 * 1.08;
+  const rest = poseAt("salaread", 0);
+  // Payday's turn ends 3.7s into the specimen's motion, which starts after the 1.7s morph.
+  const turned = poseAt("salaread", 3.75);
+  expect(turned[i * 3]).toBeCloseTo(-rest[i * 3], 4);
+  expect(turned[i * 3 + 1]).toBeCloseTo(2 * neckY - rest[i * 3 + 1], 4);
+  expect(turned[i * 3 + 2]).toBeCloseTo(rest[i * 3 + 2], 4);
+
+  const payday = spec.notes!.find((note) => note.id === "payday")!;
+  expect(payday.showsAt!(0)).toBe(0);
+  expect(payday.showsAt!(3.2)).toBeGreaterThan(0.5);
+  expect(payday.showsAt!(5)).toBe(0);
+});
+
+test("no hourglass particle jumps, across two paydays", () => {
+  const spec = generateSpecimenBuffer("salaread");
+  let previous = poseAt("salaread", 0, spec);
+  let worst = 0;
+  // Stepped finely, so the turn's fastest sweep (~0.014 a step) stays well under a jump.
+  for (let step = 1; step <= 600 * 15; step++) {
+    const pose = poseAt("salaread", step / 600, spec);
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      // The falling stream recycles its grains at the neck by design.
+      if (spec.motion!.channel[i] === MOTION_CHANNEL.sand) continue;
+      const d = Math.hypot(
+        pose[i * 3] - previous[i * 3],
+        pose[i * 3 + 1] - previous[i * 3 + 1],
+        pose[i * 3 + 2] - previous[i * 3 + 2],
+      );
+      if (d > worst) worst = d;
+    }
+    previous = pose;
+  }
+  expect(worst).toBeLessThan(0.03);
+});
+
+test("the rally crosses the net both ways, cork first", () => {
+  const spec = generateSpecimenBuffer("versus");
+  const cork = spec.motion!.channel.indexOf(MOTION_CHANNEL.shuttle);
+  const crown = spec.motion!.channel.lastIndexOf(MOTION_CHANNEL.shuttle);
+  const sides = new Set<number>();
+  for (let step = 0; step <= 70; step++) {
+    const t = step / 10;
+    const now = poseAt("versus", t, spec);
+    const soon = poseAt("versus", t + 0.02, spec);
+    sides.add(Math.sign(now[cork * 3]));
+    // Away from the hits, where it turns over, the crown trails the cork.
+    const heading = [0, 1, 2].map((k) => soon[cork * 3 + k] - now[cork * 3 + k]);
+    const back = [0, 1, 2].map((k) => now[crown * 3 + k] - now[cork * 3 + k]);
+    const along = heading.reduce((sum, v, k) => sum + v * back[k], 0);
+    // The loop is 3.35s from 0.62s in: a hit at 0 (the clear) and at 2.1 (the drive).
+    const loop = (t + 0.62) % 3.35;
+    const turning = loop < 0.35 || (loop >= 2.1 && loop < 2.45) || loop > 3.3;
+    if (!turning) expect(along, `t=${t}`).toBeLessThan(0);
+  }
+  expect(sides).toEqual(new Set([-1, 1]));
+});
+
+test("the website's table lays out the table list, rows from the back", async () => {
+  const { tablePlacement } = await import("../src/components/worktable/table-layout");
+  const notes = generateSpecimenBuffer("website").notes!;
+  // One note per object on the table, in table order, then the table itself.
+  expect(notes.map((note) => note.id)).toEqual([...tablePlacement.map((entry) => entry.key), "table"]);
+  expect(notes[0].name).toBe("01 Versus, 7 of 12 columns");
+  // Later rows sit nearer the front of the tilted top: lower and closer to the viewer.
+  const byRow = (row: number) => notes[tablePlacement.findIndex((entry) => entry.row === row)].anchor;
+  expect(byRow(1)[1]).toBeLessThan(byRow(0)[1]);
+  expect(byRow(1)[2]).toBeGreaterThan(byRow(0)[2]);
+});
+
+test("the rally, hourglass, KLCC and table name their parts for the reveal window", () => {
+  for (const id of ["versus", "salaread", "metro", "website"]) {
+    const notes = generateSpecimenBuffer(id).notes ?? [];
+    expect(notes.length, id).toBeGreaterThanOrEqual(4);
+    for (const note of notes) {
+      expect(note.name.length).toBeGreaterThan(3);
+      expect(note.anchor.every((v) => Number.isFinite(v) && Math.abs(v) <= 2.2)).toBe(true);
+    }
+  }
+  expect(generateSpecimenBuffer("salaread").notes!.map((note) => note.name)).toEqual([
+    "future: left to spend",
+    "the cash floor",
+    "present: safe to spend today",
+    "past: spent",
+    "payday",
+  ]);
 });
 
 test("unknown future project IDs never throw and return valid fallback geometry with warm ivory accent", () => {
@@ -354,7 +438,7 @@ const shuttleAxis = async () => {
     .toArray();
 };
 
-test("only the shuttlecock carries teardown pieces", () => {
+test("only Versus carries teardown pieces", () => {
   for (const id of ["salaread", "metro", "website"]) {
     expect(generateSpecimenBuffer(id).teardown).toBeUndefined();
   }
@@ -367,9 +451,12 @@ test("only the shuttlecock carries teardown pieces", () => {
 });
 
 test("each piece comes apart in its own direction", async () => {
-  const { teardown } = generateSpecimenBuffer("versus");
+  const { positions, teardown } = generateSpecimenBuffer("versus");
+  // Offsets carry each particle from the rally to the large shuttle, taken apart.
+  const closed = buildTeardownShuttle().positions;
   const axis = await shuttleAxis();
-  const offset = (i: number) => Array.from(teardown!.apartOffsets.slice(i * 3, i * 3 + 3));
+  const offset = (i: number) =>
+    [0, 1, 2].map((k) => positions[i * 3 + k] + teardown!.apartOffsets[i * 3 + k] - closed[i * 3 + k]);
   const along = (i: number) => offset(i).reduce((sum, v, k) => sum + v * axis[k], 0);
 
   expect(along(0)).toBeCloseTo(-0.5, 4); // cork

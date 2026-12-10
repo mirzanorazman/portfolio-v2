@@ -770,6 +770,47 @@ html[data-mode="xray"] .site-footer { border-top-color: rgba(208, 218, 232, 0.2)
 .xray-teardown-drawing text { fill: var(--muted); font: 500 10px var(--mono); letter-spacing: 0.06em; opacity: 0; }
 .xray-teardown-caption { position: absolute; left: 0; right: 0; margin: 0; opacity: 0; }
 
+/* Reveal notes: the reveal window names the part it passes over, drawn like the teardown's names. */
+.xray-reveal-notes { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.xray-reveal-note {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  color: var(--ink);
+  font: italic 400 12.5px/1.35 var(--mono);
+  letter-spacing: 0.02em;
+  opacity: 0;
+  transition: opacity 160ms var(--ease-out);
+}
+.xray-reveal-note::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40px;
+  height: 1px;
+  background: rgba(208, 218, 232, 0.4);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 200ms var(--ease-out);
+}
+.xray-reveal-note span {
+  position: absolute;
+  top: -0.68em;
+  left: 48px;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+.xray-reveal-note[data-side="left"]::before { left: auto; right: 0; transform-origin: right center; }
+.xray-reveal-note[data-side="left"] span { left: auto; right: 48px; transform: translateX(6px); }
+.xray-reveal-note[data-visible="true"] { opacity: 1; transition-duration: 200ms; }
+.xray-reveal-note[data-visible="true"]::before { transform: scaleX(1); }
+.xray-reveal-note[data-visible="true"] span { opacity: 1; transform: translateX(0); transition-delay: 60ms; }
+
 /* The stage is mounted under the teardown with everything but its particles held back, then arrives. */
 html[data-mode="xray"][data-teardown]:not([data-teardown="cover"]) :is(.masthead, .xray-stage-backdrop, .xray-stage-topline, .xray-stage-hud, .notebook-section, .about-section, .site-footer) { opacity: 0; }
 html[data-mode="xray"][data-teardown]:not([data-teardown="cover"]) :is(.xray-stage-frame, .xray-canvas-layer) { border-color: transparent; }
@@ -959,8 +1000,8 @@ html[data-teardown] .xray-emblem-underlay { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; }
-  .xray-veil, .xray-stage-frame, .xray-making-of, .xray-stage-controls, .xray-emblem-underlay, .xray-teardown-sheet, .xray-teardown-grid, .xray-teardown-name, .xray-teardown-name::before, .xray-teardown-name span { transition: none !important; }
-  .xray-teardown-name::before, .xray-teardown-name span { transform: none !important; }
+  .xray-veil, .xray-stage-frame, .xray-making-of, .xray-stage-controls, .xray-emblem-underlay, .xray-teardown-sheet, .xray-teardown-grid, .xray-teardown-name, .xray-teardown-name::before, .xray-teardown-name span, .xray-reveal-note, .xray-reveal-note::before, .xray-reveal-note span { transition: none !important; }
+  .xray-teardown-name::before, .xray-teardown-name span, .xray-reveal-note span { transform: none !important; }
   .section-reveal .about-body { transition-delay: 0ms !important; transform: none !important; }
   .profile-links a:hover .profile-link-arrow { transform: none !important; }
   html[data-mode="editorial"] * { transition-property: opacity, color, border-color, background-color !important; transition-duration: 150ms !important; transition-timing-function: ease !important; }
