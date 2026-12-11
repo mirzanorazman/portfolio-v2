@@ -10,20 +10,29 @@ type PhotoFragmentProps = {
 };
 
 export function PhotoFragment({ photo, assembleKey, span }: PhotoFragmentProps) {
-  const [expanded, setExpanded] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [keyboardFocused, setKeyboardFocused] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   const captionId = useId();
+  const expanded = pinned || hovered || keyboardFocused;
 
   return (
     <figure className="photo-object" data-assemble={assembleKey} data-assemble-kind="photo" data-span={span}>
       <button
         type="button"
         className="photo-print"
-        aria-label={`${photo.alt} — photo caption`}
+        aria-label={`Read caption: ${photo.title}`}
         aria-describedby={captionId}
         aria-expanded={expanded}
         aria-controls={captionId}
-        onClick={() => setExpanded((visible) => !visible)}
+        onPointerEnter={(event) => {
+          if (event.pointerType === "mouse") setHovered(true);
+        }}
+        onPointerLeave={() => setHovered(false)}
+        onFocus={(event) => setKeyboardFocused(event.currentTarget.matches(":focus-visible"))}
+        onBlur={() => setKeyboardFocused(false)}
+        onClick={() => setPinned((previous) => !previous)}
       >
         {imageFailed ? (
           <span className="photo-fallback" role="img" aria-label="Photo placeholder">
@@ -49,7 +58,10 @@ export function PhotoFragment({ photo, assembleKey, span }: PhotoFragmentProps) 
         </span>
         <span className="photo-print-label">
           <span>{photo.frameLabel}</span>
-          <span>{photo.specLabel}</span>
+          <span className="photo-print-meta">
+            <span>{photo.specLabel}</span>
+            <span className="photo-caption-cue">Read caption</span>
+          </span>
         </span>
       </button>
       <figcaption>

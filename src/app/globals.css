@@ -158,7 +158,8 @@ h1, h2, h3, p, figure { margin: 0; }
   .masthead-xray-enter:hover { color: var(--accent); }
 }
 .masthead-note:focus-within .masthead-note-status { opacity: 0; }
-.masthead-note:focus-within .masthead-xray-enter { opacity: 1; clip-path: none; pointer-events: auto; }
+.masthead-note:focus-within .masthead-xray-enter,
+.masthead-xray-enter:focus-visible { opacity: 1; clip-path: none; pointer-events: auto; }
 .masthead-xray-exit { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 2px; background: transparent; color: var(--ink); font-size: 10px; letter-spacing: .04em; white-space: nowrap; cursor: pointer; transition: border-color 180ms var(--ease-out), color 180ms var(--ease-out), transform 120ms var(--ease-out); }
 @media (hover: hover) and (pointer: fine) {
   .masthead-xray-exit:hover { border-color: var(--accent); color: var(--accent); }
@@ -342,7 +343,9 @@ h1, h2, h3, p, figure { margin: 0; }
 .photo-print img, .photo-fallback { display: block; height: 228px; width: 100%; object-fit: cover; object-position: center 62%; }
 .photo-fallback { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: var(--sheet-photo-fallback-bg); color: var(--sheet-photo-fallback-ink); font: italic 400 14px/1.5 var(--mono); }
 .photo-fallback svg { width: 80px; height: 62px; }
-.photo-print-label { display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: var(--text-label); letter-spacing: .06em; margin-top: 8px; color: var(--sheet-paper-muted); text-transform: uppercase; }
+.photo-print-label { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-family: var(--mono); font-size: var(--text-label); letter-spacing: .06em; margin-top: 8px; color: var(--sheet-paper-muted); text-transform: uppercase; }
+.photo-print-meta { display: inline-flex; align-items: center; gap: 10px; }
+.photo-caption-cue { font: 500 12px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
 .photo-object figcaption { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 20px 5px 2px; }
 .photo-object h3 { font: 600 var(--text-title-photo)/1.1 var(--display); letter-spacing: -0.03em; }
 .photo-disclosure { font-family: var(--mono); color: var(--muted); font-size: var(--text-label); line-height: 1.4; text-align: right; }
@@ -446,7 +449,7 @@ h1, h2, h3, p, figure { margin: 0; }
 .missing-screen small { font: 400 12px/1.4 var(--sans); text-wrap: pretty; }
 .default-plan { flex: 1; }
 .salaread-proto-frame .missing-screen { --missing-ground: var(--sheet-sage-screen); min-height: 0; color: #c9d4bf; }
-.dialog-media-stage .missing-screen { --missing-ground: var(--dialog-stage-bg); min-height: 220px; color: var(--dialog-stage-ink); }
+.dialog-media-stage .missing-screen { --missing-ground: var(--dialog-stage-bg); min-height: 0; height: 100%; color: var(--dialog-stage-ink); }
 @media (max-width: 540px) { .missing-screen span { font-size: var(--text-label-mobile); } }
 .default-object .artifact-link, .shelf-object .artifact-link { margin-top: auto; align-self: flex-start; }
 
@@ -1054,8 +1057,7 @@ html[data-teardown] .xray-emblem-underlay { opacity: 0; }
 /* A caption can be discovered with a hover, focus, or a tap. */
 .photo-print { position: relative; display: block; width: 100%; border: 0; color: inherit; cursor: pointer; }
 .photo-caption { position: absolute; left: 18px; right: 18px; bottom: 42px; padding: 14px; background: var(--sheet-paper-caption); color: var(--ink); font-size: 12px; line-height: 1.6; text-align: left; visibility: hidden; opacity: 0; transform: translateY(4px); transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out), visibility 0s linear 180ms; }
-.photo-print[aria-expanded="true"] .photo-caption, .photo-print:focus-visible .photo-caption { visibility: visible; opacity: 1; transform: translateY(0); transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), visibility 0s; }
-@media (hover: hover) and (pointer: fine) { .photo-print:hover .photo-caption { visibility: visible; opacity: 1; transform: translateY(0); transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), visibility 0s; } }
+.photo-print[aria-expanded="true"] .photo-caption { visibility: visible; opacity: 1; transform: translateY(0); transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), visibility 0s; }
 
 /* One compact, native modal for the stories and real screens behind each project. */
 .project-dialog {
@@ -1126,12 +1128,11 @@ html[data-teardown] .xray-emblem-underlay { opacity: 0; }
 .dialog-making-note h3 { font: 600 16px/1.2 var(--display); letter-spacing: -0.02em; }
 .dialog-making-note p { margin-top: 8px; font-size: var(--text-body); line-height: 1.72; color: var(--muted); }
 .dialog-media { margin-top: 20px; }
-.dialog-media-stage { background: var(--dialog-stage-bg); border: 1px solid var(--line); border-radius: 4px; padding: 12px; display: flex; align-items: center; justify-content: center; max-height: 360px; overflow: hidden; }
-.dialog-media-stage[data-orientation="portrait"] { max-height: min(420px, 48dvh); padding: 14px; }
-.dialog-media-img { display: block; width: auto; max-width: 100%; max-height: 334px; height: auto; object-fit: contain; border-radius: 3px; animation: screenFade 180ms var(--ease-out) both; }
-.dialog-media-stage[data-orientation="portrait"] .dialog-media-img { max-height: min(392px, calc(48dvh - 28px)); }
-.dialog-media-caption { margin-top: 8px; font-family: var(--mono); font-size: var(--text-label); color: var(--muted); }
-.dialog-media-thumbs { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+.dialog-media-stage, .dialog-media-stage[data-orientation="portrait"] { position: relative; background: var(--dialog-stage-bg); border: 1px solid var(--line); border-radius: 4px; height: clamp(240px, 48dvh, 420px); max-height: none; padding: 14px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.dialog-media-img, .dialog-media-stage[data-orientation="portrait"] .dialog-media-img { display: block; width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 3px; animation: screenFade 180ms var(--ease-out) both; }
+.dialog-media-loading { position: absolute; inset: 0; display: grid; place-items: center; font: 400 13px/1.5 var(--sans); color: var(--dialog-stage-ink); pointer-events: none; }
+.dialog-media-caption { margin-top: 8px; font-family: var(--sans); font-size: 13px; color: var(--muted); }
+.dialog-media-thumbs { margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 6px; }
 .dialog-media-thumb { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 2px; background: transparent; color: var(--muted); font-family: var(--mono); font-size: var(--text-label); cursor: pointer; transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out), background-color 160ms var(--ease-out), transform 140ms var(--ease-out); }
 .dialog-media-thumb:active { transform: scale(0.97); }
 .dialog-media-thumb[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }

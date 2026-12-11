@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useWorkshopSession } from "@/components/workshop-session";
 import { metroStations } from "@/content/workshop";
 import { ProjectObject, type TileProps } from "./project-object";
 
@@ -24,18 +25,36 @@ function sampleLiveX(train: SVGGElement, fallback: number): number {
 
 export function MetroToy(props: TileProps) {
   const { project } = props;
+  const { home, patchHome } = useWorkshopSession();
+  const initialStop = Math.min(metroStations.length - 1, Math.max(0, home.metro.stopIndex));
+  const [initialX] = useState(() => metroStations[initialStop].x);
   const trainRef = useRef<SVGGElement>(null);
   const animationRef = useRef<Animation | null>(null);
-  const currentXRef = useRef<number>(metroStations[0].x);
-  const targetStopRef = useRef<number>(0);
+  const actionRef = useRef<HTMLButtonElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const currentXRef = useRef<number>(initialX);
+  const targetStopRef = useRef<number>(initialStop);
 
-  const [stopIndex, setStopIndex] = useState(0);
-  const [typed, setTyped] = useState("");
-  const [statusText, setStatusText] = useState("Ready");
-  const [statusDetail, setStatusDetail] = useState("");
+  const [stopIndex, setStopIndex] = useState(initialStop);
+  const [typed, setTyped] = useState(home.metro.typed);
+  const [statusText, setStatusText] = useState(home.metro.statusText);
+  const [statusDetail, setStatusDetail] = useState(home.metro.statusDetail);
+  const [complete, setComplete] = useState(home.metro.complete);
   const [arrived, setArrived] = useState(false);
+  const wasCompleteRef = useRef(home.metro.complete);
 
   const activeStation = metroStations[stopIndex];
+
+  useEffect(() => {
+    patchHome({ metro: { stopIndex, typed, statusText, statusDetail, complete } });
+  }, [stopIndex, typed, statusText, statusDetail, complete, patchHome]);
+
+  useEffect(() => {
+    if (complete && !wasCompleteRef.current) {
+      actionRef.current?.focus({ preventScroll: true });
+    }
+    wasCompleteRef.current = complete;
+  }, [complete]);
 
   const arriveAt = useCallback((index: number) => {
     animationRef.current?.cancel();
@@ -96,13 +115,25 @@ export function MetroToy(props: TileProps) {
     [arriveAt],
   );
 
+  function advance(reason: string) {
+    if (complete) return;
+    if (stopIndex === metroStations.length - 1) {
+      arriveAt(stopIndex);
+      setTyped("");
+      setStatusText("Route complete");
+      setStatusDetail("");
+      setComplete(true);
+    } else {
+      moveToStop(stopIndex + 1, reason);
+    }
+  }
+
   function handleTyping(raw: string) {
     const normalized = raw.trimStart().toUpperCase();
     const target = activeStation.name;
 
     if (normalized === target) {
-      const nextIndex = (stopIndex + 1) % metroStations.length;
-      moveToStop(nextIndex, "Arrived");
+      advance("Arrived");
       return;
     }
 
@@ -117,9 +148,12 @@ export function MetroToy(props: TileProps) {
     }
   }
 
-  function handleNextStop() {
-    const nextIndex = (stopIndex + 1) % metroStations.length;
-    moveToStop(nextIndex, "Departed");
+  const handleSkipStop = () => advance("Skipped");
+
+  function handleRestart() {
+    setComplete(false);
+    moveToStop(0, "Ready");
+    requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
   }
 
   const upperTyped = typed.trimStart().toUpperCase();
@@ -188,11 +222,13 @@ export function MetroToy(props: TileProps) {
 
         <div className="typing-input-row">
           <input
+            ref={inputRef}
             type="text"
             className="metro-input"
             aria-label={`Type the station name shown: ${activeStation.name}`}
             placeholder={`Type "${activeStation.name}"...`}
             value={typed}
+            disabled={complete}
             onChange={(event) => handleTyping(event.target.value)}
             autoComplete="off"
             autoCorrect="off"
@@ -200,12 +236,12 @@ export function MetroToy(props: TileProps) {
             spellCheck={false}
           />
           <button
+            ref={actionRef}
             type="button"
             className="metro-send-btn"
-            aria-label="Next stop"
-            onClick={handleNextStop}
+            onClick={complete ? handleRestart : handleSkipStop}
           >
-            Next stop <span aria-hidden="true">→</span>
+            {complete ? "Start again" : "Skip stop"} <span aria-hidden="true">→</span>
           </button>
         </div>
       </div>
@@ -239,7 +275,7 @@ export function MetroToy(props: TileProps) {
             data-testid="train"
             data-stop-index={stopIndex}
             data-arrived={arrived}
-            style={{ transform: trainTransform(metroStations[0].x) }}
+            style={{ transform: trainTransform(initialX) }}
           >
             <rect x="-13" y="-7.5" width="26" height="14" rx="4" fill="#2c4b5c" stroke="#f3f0e7" strokeWidth="1.5" />
             <path d="M-7 -2 H-2 M3 -2 H8" stroke="#e4eef2" strokeWidth="2.4" strokeLinecap="round" />
