@@ -691,10 +691,10 @@ test("Headline verb hover objects stay calm and static under prefers-reduced-mot
 
   const tinkering = page.locator('h1 [data-intro-verb="tinkering"]');
   const floatEl = tinkering.locator(".intro-verb-float");
-  const pin = tinkering.locator(".intro-tech-pin");
+  const legoTop = tinkering.locator(".intro-lego-top");
 
   await tinkering.hover();
   await expect(floatEl).toHaveCSS("opacity", "1");
-  await expect(pin).toHaveCSS("opacity", "1");
-  await expect(pin).toHaveCSS("animation-name", "none");
+  await expect(legoTop).toHaveCSS("opacity", "1");
+  await expect(legoTop).toHaveCSS("animation-name", "none");
 });

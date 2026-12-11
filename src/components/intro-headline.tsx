@@ -147,57 +147,62 @@ export function IntroHeadline() {
         <span className="intro-verb-float intro-verb-float-below" aria-hidden="true">
           <svg
             className="intro-verb-svg intro-verb-paper"
-            width="96"
-            height="48"
-            viewBox="0 0 96 48"
+            width="84"
+            height="50"
+            viewBox="0 0 96 58"
             fill="none"
           >
-            <g className="intro-snap-ticks" stroke="var(--accent)" strokeWidth="1.5" strokeLinecap="round">
-              <path d="M62.5 5V9" />
-              <path d="M70.5 8L67.5 11" />
-              <path d="M54.5 8L57.5 11" />
+            <g className="intro-lego-ticks" stroke="var(--accent)" strokeWidth="1.5" strokeLinecap="round">
+              <path d="M76 23L81 21" />
+              <path d="M74 17L78 14" />
+              <path d="M77 28L82 29" />
             </g>
-            <g className="intro-tech-beam">
-              <rect x="8" y="19" width="80" height="20" rx="10" fill="var(--sheet-paper)" stroke="var(--line)" strokeWidth="1" />
-              <rect x="11" y="21.5" width="74" height="15" rx="7.5" fill="var(--bench-slate)" />
-              <circle cx="19" cy="29" r="4.2" fill="#3a3c35" />
-              <circle cx="19" cy="29" r="2.7" fill="var(--paper)" />
-              <circle cx="33.5" cy="29" r="4.2" fill="#3a3c35" />
-              <circle cx="33.5" cy="29" r="2.7" fill="var(--paper)" />
-              <circle cx="48" cy="29" r="4.2" fill="#3a3c35" />
-              <path
-                d="M48 25.8V32.2M44.8 29H51.2"
-                stroke="var(--paper)"
-                strokeWidth="1.7"
-                strokeLinecap="square"
+            <g className="intro-lego-base">
+              <polygon
+                points="47,19 77,31 77,37 55,50 25,38 25,32"
+                fill="var(--sheet-paper)"
+                stroke="var(--sheet-paper)"
+                strokeWidth="4.5"
+                strokeLinejoin="round"
               />
-              <circle cx="62.5" cy="29" r="4.2" fill="#3a3c35" />
-              <circle cx="62.5" cy="29" r="2.7" fill="var(--paper)" />
-              <circle cx="77" cy="29" r="4.2" fill="var(--muted)" />
-              <circle cx="77" cy="29" r="2.2" fill="var(--bench-slate)" />
+              <polygon points="47,19 77,31 55,44 25,32" fill="#32342e" />
+              <polygon points="25,32 55,44 55,50 25,38" fill="var(--bench-slate)" />
+              <polygon points="55,44 77,31 77,37 55,50" fill="#171814" />
+              <g>
+                <ellipse cx="66.5" cy="32.4" rx="4" ry="2.1" fill="#1d1e1a" />
+                <ellipse cx="66.5" cy="31.1" rx="4" ry="2.1" fill="#43463e" stroke="#5a5d53" strokeWidth="0.6" />
+                <ellipse cx="55.5" cy="38.9" rx="4" ry="2.1" fill="#1d1e1a" />
+                <ellipse cx="55.5" cy="37.6" rx="4" ry="2.1" fill="#43463e" stroke="#5a5d53" strokeWidth="0.6" />
+              </g>
+              <g opacity="0.9">
+                <ellipse cx="46.5" cy="23.4" rx="3.9" ry="2" fill="#43463e" />
+                <ellipse cx="56.5" cy="27.4" rx="3.9" ry="2" fill="#43463e" />
+                <ellipse cx="35.5" cy="29.9" rx="3.9" ry="2" fill="#43463e" />
+                <ellipse cx="45.5" cy="33.9" rx="3.9" ry="2" fill="#43463e" />
+              </g>
             </g>
-            <g className="intro-tech-pin">
-              <rect x="57.5" y="13.5" width="10" height="4.5" rx="1.5" fill="var(--sheet-paper)" />
-              <rect x="58.5" y="14.5" width="8" height="3.2" rx="1" fill="var(--accent)" />
-              <rect
-                x="59.6"
-                y="17.7"
-                width="5.8"
-                height="14"
-                rx="1.4"
-                fill="var(--accent)"
+            <g className="intro-lego-top">
+              <polygon
+                points="47,9 67,17 67,27 45,40 25,32 25,22"
+                fill="var(--sheet-paper)"
                 stroke="var(--sheet-paper)"
-                strokeWidth="0.9"
+                strokeWidth="3.4"
+                strokeLinejoin="round"
               />
-              <line
-                x1="62.5"
-                y1="24"
-                x2="62.5"
-                y2="30.5"
-                stroke="var(--sheet-paper)"
-                strokeWidth="1.2"
-                strokeLinecap="round"
-              />
+              <polygon points="47,9 67,17 45,30 25,22" fill="#d95f43" />
+              <polygon points="25,22 45,30 45,40 25,32" fill="var(--accent)" />
+              <polygon points="45,30 67,17 67,27 45,40" fill="#9c3821" />
+              <polyline points="25,22 45,30 67,17" stroke="var(--sheet-paper)" strokeWidth="0.8" opacity="0.35" />
+              <g>
+                <ellipse cx="46.5" cy="14.5" rx="3.8" ry="2" fill="#a83d25" />
+                <ellipse cx="46.5" cy="13.2" rx="3.8" ry="2" fill="#e26b4f" stroke="var(--sheet-paper)" strokeOpacity="0.28" strokeWidth="0.6" />
+                <ellipse cx="56.5" cy="18.5" rx="3.8" ry="2" fill="#a83d25" />
+                <ellipse cx="56.5" cy="17.2" rx="3.8" ry="2" fill="#e26b4f" stroke="var(--sheet-paper)" strokeOpacity="0.28" strokeWidth="0.6" />
+                <ellipse cx="35.5" cy="21" rx="3.8" ry="2" fill="#a83d25" />
+                <ellipse cx="35.5" cy="19.7" rx="3.8" ry="2" fill="#e26b4f" stroke="var(--sheet-paper)" strokeOpacity="0.28" strokeWidth="0.6" />
+                <ellipse cx="45.5" cy="25" rx="3.8" ry="2" fill="#a83d25" />
+                <ellipse cx="45.5" cy="23.7" rx="3.8" ry="2" fill="#e26b4f" stroke="var(--sheet-paper)" strokeOpacity="0.28" strokeWidth="0.6" />
+              </g>
             </g>
           </svg>
         </span>
