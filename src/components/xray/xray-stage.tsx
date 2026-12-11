@@ -73,26 +73,12 @@ function getHiddenServerSnapshot(): boolean {
   return false;
 }
 
-function subscribeCoarsePointer(onChange: () => void): () => void {
-  const media = window.matchMedia("(pointer: coarse)");
-  media.addEventListener("change", onChange);
-  return () => media.removeEventListener("change", onChange);
-}
-
-function getCoarsePointerSnapshot(): boolean {
-  return window.matchMedia("(pointer: coarse)").matches;
-}
-
-function getCoarsePointerServerSnapshot(): boolean {
-  return false;
-}
-
 /**
  * Unified X-Ray Stage replacing the Editorial intro and bento worktable inside `#table`.
  * Pairs the lazy-loaded Three.js particle canvas with the on-stage Making-Of lens
  * and accessible specimen switcher.
  */
-export function XRayStage({ projects, tableNumbers }: XRayStageProps): React.JSX.Element {
+export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
   const { veilPhase, teardown, reportStageCanvas, reportStageLabels, openProject } = useWorkshopMode();
   const { home, patchHome } = useWorkshopSession();
   const stageRef = useRef<HTMLElement>(null);
@@ -112,18 +98,12 @@ export function XRayStage({ projects, tableNumbers }: XRayStageProps): React.JSX
     getHiddenSnapshot,
     getHiddenServerSnapshot,
   );
-  const coarsePointer = useSyncExternalStore(
-    subscribeCoarsePointer,
-    getCoarsePointerSnapshot,
-    getCoarsePointerServerSnapshot,
-  );
 
   const [activeIndex, setActiveIndex] = useState(() => {
     const index = projects.findIndex((project) => project.id === home.xrayProjectId);
     return index >= 0 ? index : 0;
   });
-  const [pausedOverride, setPausedOverride] = useState<boolean | null>(null);
-  const paused = pausedOverride ?? coarsePointer;
+  const [paused, setPausedOverride] = useState(true);
   const [panelHovered, setPanelHovered] = useState(false);
   const [controlsFocused, setControlsFocused] = useState(false);
   const [inView, setInView] = useState(true);
@@ -137,10 +117,7 @@ export function XRayStage({ projects, tableNumbers }: XRayStageProps): React.JSX
     if (activeProjectId) patchHome({ xrayProjectId: activeProjectId });
   }, [activeProjectId, patchHome]);
 
-  const indexLabel =
-    (activeProject ? tableNumbers?.get(activeProject.id) : undefined) ??
-    String(safeIndex + 1).padStart(2, "0");
-  const targetKicker = activeProject ? `${indexLabel} / ${activeProject.status}` : "";
+  const targetKicker = activeProject?.status ?? "";
 
   const [kickerState, setKickerState] = useState(() => ({
     target: targetKicker,
@@ -441,13 +418,13 @@ export function XRayStage({ projects, tableNumbers }: XRayStageProps): React.JSX
               <div className="xray-making-note">
                 <p className="xray-making-note-label">Making of</p>
                 {makingOf.length > 0 ? (
-                  <ol data-testid="xray-making-log">
+                  <ul data-testid="xray-making-log">
                     {makingOf.map((line) => (
                       <li key={line} className="xray-making-summary">
                         {line}
                       </li>
                     ))}
-                  </ol>
+                  </ul>
                 ) : (
                   <p>{activeProject.makingNote}</p>
                 )}
@@ -482,7 +459,7 @@ export function XRayStage({ projects, tableNumbers }: XRayStageProps): React.JSX
                 type="button"
                 className="xray-cycle-toggle"
                 aria-pressed={paused}
-                onClick={() => setPausedOverride((prev) => !(prev ?? coarsePointer))}
+                onClick={() => setPausedOverride((previous) => !previous)}
               >
                 {paused ? (
                   <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
@@ -503,7 +480,7 @@ export function XRayStage({ projects, tableNumbers }: XRayStageProps): React.JSX
                     />
                   </svg>
                 )}
-                <span>{paused ? "Resume cycle" : "Pause cycle"}</span>
+                <span>{paused ? "Start cycle" : "Pause cycle"}</span>
               </button>
             </div>
 
@@ -521,7 +498,6 @@ export function XRayStage({ projects, tableNumbers }: XRayStageProps): React.JSX
             <div className="xray-tablist" role="tablist" aria-label="Workshop specimens">
               {projects.map((project, index) => {
                 const isSelected = index === safeIndex;
-                const tabNumber = tableNumbers?.get(project.id) ?? String(index + 1).padStart(2, "0");
                 return (
                   <button
                     key={project.id}
@@ -538,7 +514,6 @@ export function XRayStage({ projects, tableNumbers }: XRayStageProps): React.JSX
                     onClick={() => selectIndex(index)}
                     onKeyDown={(event) => handleTabKeyDown(event, index)}
                   >
-                    <span className="xray-tab-index">{tabNumber}</span>{" "}
                     <span className="xray-tab-title">{project.title}</span>
                   </button>
                 );

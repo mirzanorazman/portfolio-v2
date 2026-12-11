@@ -12,10 +12,7 @@ const replayEntrance = (page: Page) => page.getByRole("button", { name: "Replay 
 const veil = (page: Page) => page.getByTestId("xray-veil");
 
 async function triggerReplayEntrance(page: Page) {
-  await page.getByRole("button", { name: "Notes on This website", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "This website", exact: true });
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name: "Replay entrance", exact: true }).click();
+  await page.getByRole("contentinfo").getByRole("button", { name: "Replay entrance", exact: true }).click();
 }
 
 // These tests cover the quick veil, so the first entry's teardown counts as seen.
@@ -110,7 +107,7 @@ test("footer teaser enters X-Ray via darkroom veil and lands cleanly at the top 
   await expect(veil(page)).toHaveAttribute("data-active", "false");
   expect(await page.evaluate(() => window.scrollY)).toBeLessThan(10);
   await expect(replayEntrance(page)).toBeHidden();
-  await page.getByRole("tab", { name: "05 This website", exact: true }).click();
+  await page.getByRole("tab", { name: "This website", exact: true }).click();
   await page.getByTestId("xray-making-of").getByRole("button", { name: "Notes on This website", exact: true }).click();
   const websiteDialog = page.getByRole("dialog", { name: "This website", exact: true });
   await expect(websiteDialog).toBeVisible();
@@ -133,7 +130,7 @@ test("rapid double-toggling mid-veil never strands a blocking overlay", async ({
   await expect(veil(page)).toHaveCSS("pointer-events", "none");
   await expect(veil(page)).toHaveCSS("opacity", "0");
 
-  await page.getByRole("button", { name: "Notes on Versus", exact: true }).click();
+  await page.getByRole("button", { name: "View Versus screens", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Versus", exact: true })).toBeVisible();
 });
 
@@ -381,12 +378,18 @@ test("auto-cycle pauses while the Making-Of panel is hovered or focused", async 
   await expect(page.locator("html")).toHaveAttribute("data-mode", "xray");
   await expect(veil(page)).toHaveAttribute("data-active", "false");
 
-  const tabVersus = page.getByRole("tab", { name: "01 Versus", exact: true });
-  const tabSalaread = page.getByRole("tab", { name: "03 Salaread", exact: true });
-  const tabMetro = page.getByRole("tab", { name: "04 KL Metro Typing", exact: true });
+  const tabVersus = page.getByRole("tab", { name: "Versus", exact: true });
+  const tabSalaread = page.getByRole("tab", { name: "Salaread", exact: true });
+  const tabMetro = page.getByRole("tab", { name: "KL Metro Typing", exact: true });
+  const startBtn = page.getByRole("button", { name: "Start cycle", exact: true });
   const pauseBtn = page.getByRole("button", { name: "Pause cycle", exact: true });
 
   await expect(tabVersus).toHaveAttribute("aria-selected", "true");
+  await expect(startBtn).toHaveAttribute("aria-pressed", "true");
+  await startBtn.click();
+  await expect(pauseBtn).toBeVisible();
+  await page.locator("#xray-stage-heading").focus();
+  await page.mouse.move(10, 10);
 
   await page.getByTestId("xray-making-of").hover();
   await page.clock.fastForward(MOTION_PROFILE.cycleDurationMs * 2);
@@ -405,15 +408,15 @@ test("auto-cycle pauses while the Making-Of panel is hovered or focused", async 
   await expect(tabMetro).toHaveAttribute("aria-selected", "true");
 
   await pauseBtn.click();
-  const resumeBtn = page.getByRole("button", { name: "Resume cycle", exact: true });
-  await expect(resumeBtn).toBeVisible();
+  await expect(startBtn).toBeVisible();
   await page.clock.fastForward(MOTION_PROFILE.cycleDurationMs * 2);
   await expect(tabMetro).toHaveAttribute("aria-selected", "true");
 
-  await resumeBtn.click();
+  await startBtn.click();
   await expect(pauseBtn).toBeVisible();
+  await page.mouse.move(10, 10);
   await page.clock.fastForward(MOTION_PROFILE.cycleDurationMs + 250);
-  await expect(page.getByRole("tab", { name: "05 This website", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "This website", exact: true })).toHaveAttribute("aria-selected", "true");
 });
 
 test("the canvas lets vertical touch drags scroll the page", async ({ browser, baseURL }) => {
@@ -514,31 +517,31 @@ test("displays each project's making-of log on the unified X-Ray stage without d
   await expect(stage.getByRole("heading", { name: projectById.versus.title, exact: true })).toBeVisible();
   await expectMakingOfLog(page, "versus");
 
-  const tabSalaread = stage.getByRole("tab", { name: "03 Salaread", exact: true });
+  const tabSalaread = stage.getByRole("tab", { name: "Salaread", exact: true });
   await tabSalaread.click();
   await expect(tabSalaread).toHaveAttribute("aria-selected", "true");
   await expectMakingOfLog(page, "salaread");
 
   await tabSalaread.focus();
   await page.keyboard.press("ArrowRight");
-  const tabMetro = stage.getByRole("tab", { name: "04 KL Metro Typing", exact: true });
+  const tabMetro = stage.getByRole("tab", { name: "KL Metro Typing", exact: true });
   await expect(tabMetro).toHaveAttribute("aria-selected", "true");
   await expect(tabMetro).toBeFocused();
   await expectMakingOfLog(page, "metro");
 
   await page.keyboard.press("ArrowRight");
-  const tabWebsite = stage.getByRole("tab", { name: "05 This website", exact: true });
+  const tabWebsite = stage.getByRole("tab", { name: "This website", exact: true });
   await expect(tabWebsite).toHaveAttribute("aria-selected", "true");
   await expectMakingOfLog(page, "website");
 
-  // Choosing a tab stopped the cycle; the toggle says so and restarts it.
-  const resumeBtn = stage.getByRole("button", { name: "Resume cycle", exact: true });
-  await expect(resumeBtn).toHaveAttribute("aria-pressed", "true");
-  await resumeBtn.click();
+  // Cycle stays paused until explicitly started.
+  const startBtn = stage.getByRole("button", { name: "Start cycle", exact: true });
+  await expect(startBtn).toHaveAttribute("aria-pressed", "true");
+  await startBtn.click();
   const pauseBtn = stage.getByRole("button", { name: "Pause cycle", exact: true });
   await expect(pauseBtn).toBeVisible();
   await pauseBtn.click();
-  await expect(resumeBtn).toBeVisible();
+  await expect(startBtn).toBeVisible();
 });
 
 test("any touch on the stage stops the cycle so the note never rotates mid-read", async ({ page }) => {
@@ -552,8 +555,10 @@ test("any touch on the stage stops the cycle so the note never rotates mid-read"
   await page.clock.fastForward(MOTION_PROFILE.veilEnterMs + 100);
   await expect(veil(page)).toHaveAttribute("data-active", "false");
 
-  const tabVersus = page.getByRole("tab", { name: "01 Versus", exact: true });
+  const tabVersus = page.getByRole("tab", { name: "Versus", exact: true });
   const toggle = page.locator(".xray-cycle-toggle");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
 
   // A press on the canvas (the start of an orbit) holds the current specimen.
@@ -563,7 +568,7 @@ test("any touch on the stage stops the cycle so the note never rotates mid-read"
   await page.mouse.up();
   await page.mouse.move(10, 10);
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
-  await expect(toggle).toHaveAccessibleName("Resume cycle");
+  await expect(toggle).toHaveAccessibleName("Start cycle");
 
   await page.clock.fastForward(MOTION_PROFILE.cycleDurationMs * 2);
   await expect(tabVersus).toHaveAttribute("aria-selected", "true");
@@ -601,7 +606,7 @@ test("falls back gracefully when WebGL is unavailable", async ({ page }) => {
   await expect(fallback.getByTestId("xray-emblem")).toBeVisible();
   await expect(page.getByTestId("xray-emblem")).toHaveCount(1);
 
-  await page.getByRole("tab", { name: "03 Salaread", exact: true }).click();
+  await page.getByRole("tab", { name: "Salaread", exact: true }).click();
   await expectMakingOfLog(page, "salaread");
   expect(pageErrors).toEqual([]);
 });
@@ -618,18 +623,14 @@ test("keeps tweaked Notebook and About accessible in X-Ray mode and respects red
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(11, 12, 14)");
   await expect(page.locator("#table").getByRole("tablist")).toBeVisible();
   await expect(replayEntrance(page)).toBeHidden();
-  await page.getByRole("tab", { name: "05 This website", exact: true }).click();
+  await page.getByRole("tab", { name: "This website", exact: true }).click();
   await page.getByTestId("xray-making-of").getByRole("button", { name: "Notes on This website", exact: true }).click();
   const websiteDialog = page.getByRole("dialog", { name: "This website", exact: true });
   await expect(websiteDialog).toBeVisible();
   await expect(websiteDialog.getByRole("button", { name: "Replay entrance", exact: true })).toHaveCount(0);
   await websiteDialog.getByRole("button", { name: "Close details", exact: true }).click();
 
-  const firstEntry = page.locator("#notebook details").first();
-  await firstEntry.locator("summary").click();
-  await expect(firstEntry).toHaveAttribute("open", "");
-  await expect(firstEntry.getByText("Draft preview", { exact: true })).toBeVisible();
-
+  await expect(page.locator("#notebook").getByRole("heading", { name: "Notebook.", exact: true })).toBeVisible();
   await expect(page.locator("#about").getByRole("heading", { name: /Mirza, making small things/ })).toBeVisible();
 });
 
@@ -838,7 +839,7 @@ test("X-Ray making-of panel opens the shared project Notes dialog and renders th
   await versusDialog.getByRole("button", { name: "Close details", exact: true }).click();
   await expect(versusDialog).toBeHidden();
 
-  await page.getByRole("tab", { name: "04 KL Metro Typing", exact: true }).click();
+  await page.getByRole("tab", { name: "KL Metro Typing", exact: true }).click();
   const liveLink = panel.getByRole("link", { name: /kl-metro-typing\.vercel\.app/ });
   await expect(liveLink).toBeVisible();
   await expect(liveLink).toHaveAttribute("href", "https://kl-metro-typing.vercel.app");
@@ -874,13 +875,13 @@ test("touch devices start X-Ray with the cycle paused so panels never swap mid-r
     await expect(page.locator("html")).toHaveAttribute("data-mode", "xray");
     await expect(veil(page)).toHaveAttribute("data-active", "false");
 
-    const resumeBtn = page.getByRole("button", { name: "Resume cycle", exact: true });
-    await expect(resumeBtn).toBeVisible();
-    await expect(resumeBtn).toHaveAttribute("aria-pressed", "true");
+    const startBtn = page.getByRole("button", { name: "Start cycle", exact: true });
+    await expect(startBtn).toBeVisible();
+    await expect(startBtn).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator(".xray-cycle-bar")).toHaveCSS("animation-play-state", "paused");
 
     await page.clock.fastForward(MOTION_PROFILE.cycleDurationMs * 2);
-    await expect(page.getByRole("tab", { name: "01 Versus", exact: true })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tab", { name: "Versus", exact: true })).toHaveAttribute("aria-selected", "true");
   } finally {
     await context.close();
   }

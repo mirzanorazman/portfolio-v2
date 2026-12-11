@@ -242,7 +242,7 @@ test.describe("the first entry", () => {
     await reach(page, "hold");
   });
 
-  test("leaves only Skip reachable and holds the auto-cycle", async ({ page }) => {
+  test("leaves only Skip reachable and keeps the cycle paused on arrival", async ({ page }) => {
     await enterFromMasthead(page);
     await expect(skipTeardown(page)).toBeFocused();
     await expect(page.locator(".workshop-shell")).toHaveAttribute("inert", "");
@@ -251,6 +251,10 @@ test.describe("the first entry", () => {
     await expect(page.locator(".xray-cycle-bar")).toHaveCSS("animation-play-state", "paused");
     await ended(page);
     await expect(page.locator(".workshop-shell")).not.toHaveAttribute("inert", "");
+    await expect(page.locator(".xray-cycle-toggle")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".xray-cycle-bar")).toHaveCSS("animation-play-state", "paused");
+    await page.locator(".xray-cycle-toggle").click();
+    await page.mouse.move(10, 10);
     await expect(page.locator(".xray-cycle-bar")).toHaveCSS("animation-play-state", "running");
   });
 });
@@ -318,7 +322,7 @@ test.describe("ways out", () => {
     const toggle = (await page.locator(".xray-cycle-toggle").boundingBox())!;
     await page.mouse.click(toggle.x + toggle.width / 2, toggle.y + toggle.height / 2);
     await expectSkipped(page);
-    await expect(page.locator(".xray-cycle-toggle")).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator(".xray-cycle-toggle")).toHaveAttribute("aria-pressed", "true");
   });
 
   for (const selector of [".xray-cycle-toggle", ".masthead-xray-exit", "[role='tab']:nth-child(2)"]) {
@@ -329,8 +333,8 @@ test.describe("ways out", () => {
       await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
 
       await expectSkipped(page);
-      await expect(page.locator(".xray-cycle-toggle")).toHaveAttribute("aria-pressed", "false");
-      await expect(page.getByRole("tab", { selected: true })).toHaveAccessibleName("01 Versus");
+      await expect(page.locator(".xray-cycle-toggle")).toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByRole("tab", { selected: true })).toHaveAccessibleName("Versus");
     });
   }
 
@@ -340,7 +344,7 @@ test.describe("ways out", () => {
     await page.mouse.click(200, 400);
     await expectSkipped(page);
     await page.locator(".xray-cycle-toggle").click();
-    await expect(page.locator(".xray-cycle-toggle")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".xray-cycle-toggle")).toHaveAttribute("aria-pressed", "false");
   });
 
   test("rapid repeated clicks still skip once the entry double-click is over", async ({ page }) => {
