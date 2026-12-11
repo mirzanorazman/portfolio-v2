@@ -76,6 +76,11 @@ test("keeps the draft article unavailable to the public", async ({ page }) => {
   expect((await page.goto("/notes/versus"))?.status()).toBe(404);
   await page.goto("/");
   await expect(page.locator('a[href="/notes/versus"]')).toHaveCount(0);
+  await expect(page.locator("#notebook .notebook-entry")).toHaveCount(0);
+  const slip = page.locator("#notebook .notebook-empty");
+  await expect(slip).toBeVisible();
+  await expect(slip).toContainText("Saving this corner for how things were actually made.");
+  await expect(slip.locator("a")).toHaveCount(0);
 });
 
 test("returns 404 for unknown notes and the notes index", async ({ page }) => {
@@ -88,6 +93,7 @@ test("opens the Versus reader from one Notebook entry", async ({ page }) => {
 
   await page.goto("/");
   await expect(page.locator("#notebook .notebook-entry")).toHaveCount(1);
+  await expect(page.locator("#notebook .notebook-empty")).toHaveCount(0);
   await expect(page.locator("#notebook details")).toHaveCount(0);
   const link = page.locator("#notebook-versus-link");
   await expect(link).toHaveAttribute("href", "/notes/versus");
