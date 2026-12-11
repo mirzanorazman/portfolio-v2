@@ -2,7 +2,7 @@
 
 Date: 2026-12-11
 
-Status: Direction approved; written specification ready for review.
+Status: Written specification approved on 2026-12-11; ready for implementation planning.
 
 Design approach: Impeccable `shape`, preserving the established workshop identity, with the Superpowers brainstorming workflow.
 
