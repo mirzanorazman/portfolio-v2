@@ -207,6 +207,7 @@ export function WorkshopShell({
   } = useTeardown({ onSwap: swapToXRay, loadCanvas: loadXRayStageChunk });
   const teardownPhase = teardown?.phase ?? null;
   const teardownPlaying = teardown !== null;
+  const isTransitioning = veilPhase !== "idle" || teardownPlaying;
 
   const enterXRay = useCallback(() => {
     if (modeRef.current === "xray" || veilPhaseRef.current !== "idle" || teardownPlaying) return;
@@ -444,7 +445,7 @@ export function WorkshopShell({
   const contextValue = useMemo<WorkshopModeContextValue>(
     () => ({
       mode,
-      isTransitioning: veilPhase !== "idle" || teardownPlaying,
+      isTransitioning,
       enterXRay,
       exitXRay,
       veilPhase,
@@ -458,8 +459,8 @@ export function WorkshopShell({
     }),
     [
       mode,
+      isTransitioning,
       veilPhase,
-      teardownPlaying,
       enterXRay,
       exitXRay,
       teardown,
@@ -564,6 +565,7 @@ export function WorkshopShell({
                 <button
                   type="button"
                   className="footer-replay-button"
+                  disabled={isTransitioning}
                   onClick={handleReplayTeardownFromFooter}
                 >
                   Replay X-Ray teardown <span className="footer-replay-glyph" aria-hidden="true">↺</span>
@@ -589,6 +591,7 @@ export function WorkshopShell({
         onClose={closeProject}
         onReplayEntrance={mode === "editorial" ? handleReplayFromDialog : undefined}
         onReplayTeardown={handleReplayTeardownFromDialog}
+        teardownReplayDisabled={isTransitioning}
       />
 
       <div

@@ -9,6 +9,7 @@ export type ProjectDialogProps = {
   onClose: () => void;
   onReplayEntrance?: () => void;
   onReplayTeardown?: () => void;
+  teardownReplayDisabled?: boolean;
 };
 
 export function ProjectDialog({
@@ -17,6 +18,7 @@ export function ProjectDialog({
   onClose,
   onReplayEntrance,
   onReplayTeardown,
+  teardownReplayDisabled,
 }: ProjectDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -153,6 +155,7 @@ export function ProjectDialog({
                   <button
                     type="button"
                     className="dialog-replay-button"
+                    disabled={teardownReplayDisabled}
                     onClick={() => {
                       dialogRef.current?.close();
                       onReplayTeardown();

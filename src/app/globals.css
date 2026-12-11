@@ -539,8 +539,8 @@ html:not([data-teardown]) .section-reveal[data-reveal="visible"] .about-body { o
 .footer-top-link { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; transition: color 180ms var(--ease-out); }
 .footer-actions + .footer-top-link { padding-left: 18px; border-left: 1px solid var(--line); }
 @media (hover: hover) and (pointer: fine) {
-  .footer-replay-button:hover { color: var(--accent); }
-  .footer-replay-button:hover .footer-replay-glyph { transform: rotate(-45deg); }
+  .footer-replay-button:enabled:hover { color: var(--accent); }
+  .footer-replay-button:enabled:hover .footer-replay-glyph { transform: rotate(-45deg); }
   .footer-xray-button:hover { border-color: var(--accent); color: var(--accent); }
   .footer-top-link:hover { color: var(--ink); }
 }
@@ -1147,8 +1147,9 @@ html[data-teardown] .xray-emblem-underlay { opacity: 0; }
 .dialog-replay-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .dialog-replay-button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 2px; background: transparent; color: var(--ink); font-family: var(--mono); font-size: 10.5px; white-space: nowrap; cursor: pointer; transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 140ms var(--ease-out); }
 .dialog-replay-button:active { transform: scale(0.97); }
+:is(.footer-replay-button, .dialog-replay-button):disabled { opacity: .6; cursor: default; }
 @media (hover: hover) and (pointer: fine) {
-  .dialog-replay-button:hover { border-color: var(--accent); color: var(--accent); }
+  .dialog-replay-button:enabled:hover { border-color: var(--accent); color: var(--accent); }
 }
 .dialog-summary { margin-top: 18px; font-size: 15px; line-height: 1.68; }
 .dialog-making-note { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; }
