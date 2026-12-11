@@ -19,6 +19,7 @@ export type HomeState = {
   versusMatchIndex: number;
   salareadView: SalareadViewId;
   xrayProjectId: string;
+  websiteEntryY: number | null;
   metro: {
     stopIndex: number;
     typed: string;
@@ -41,6 +42,7 @@ const initialHome: HomeState = {
   versusMatchIndex: 0,
   salareadView: "present",
   xrayProjectId: "versus",
+  websiteEntryY: null,
   metro: {
     stopIndex: 0,
     typed: "",

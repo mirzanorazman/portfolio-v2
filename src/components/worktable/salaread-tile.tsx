@@ -56,9 +56,6 @@ export function SalareadTile(props: TileProps) {
 
       <div className="salaread-stage">
         <div className="salaread-frame-wrap">
-          <span key={activeView.id} className="dev-callout" data-salaread-callout="">
-            ← {activeView.callout}
-          </span>
           <div className="salaread-proto-frame" data-salaread-frame="">
             {failedScreens.has(activeView.src) ? (
               <MissingScreen label="Screen didn’t load" detail={activeView.alt} />
@@ -77,6 +74,10 @@ export function SalareadTile(props: TileProps) {
           </div>
         </div>
       </div>
+
+      <p className="salaread-callout" data-salaread-callout="">
+        {activeView.callout}
+      </p>
 
       {switcher}
     </ProjectObject>

@@ -61,7 +61,7 @@ export type WorkshopMode = "editorial" | "xray";
 export type WorkshopModeContextValue = {
   mode: WorkshopMode;
   isTransitioning: boolean;
-  enterXRay: () => void;
+  enterXRay: (origin?: ControlOrigin) => void;
   exitXRay: () => void;
   veilPhase: VeilPhase;
   teardown: TeardownState | null;
@@ -73,11 +73,12 @@ export type WorkshopModeContextValue = {
   registerReplayEntrance: (fn: () => void) => void;
 };
 
-type ControlOrigin = "masthead" | "footer";
+type ControlOrigin = "masthead" | "footer" | "website";
 export type VeilPhase = "idle" | "covering" | "revealing";
 type PendingScroll =
   | { kind: "top" }
-  | { kind: "anchor"; notebookTopBefore: number };
+  | { kind: "anchor"; notebookTopBefore: number }
+  | { kind: "website"; scrollY: number };
 
 const WorkshopModeContext = createContext<WorkshopModeContextValue | null>(null);
 
@@ -216,8 +217,9 @@ function WorkshopShellContent({
   const teardownPlaying = teardown !== null;
   const isTransitioning = veilPhase !== "idle" || teardownPlaying;
 
-  const enterXRay = useCallback(() => {
+  const enterXRay = useCallback((origin?: ControlOrigin) => {
     if (modeRef.current === "xray" || veilPhaseRef.current !== "idle" || teardownPlaying) return;
+    patchHome({ websiteEntryY: origin === "website" ? window.scrollY : null, xrayProjectId: "versus" });
     clearTimers();
     pendingExitFocusRef.current = null;
     pendingScrollRef.current = null;
@@ -246,10 +248,11 @@ function WorkshopShellContent({
     }, MOTION_PROFILE.veilCoverMs);
 
     timersRef.current = [swapTimer];
-  }, [clearTimers, startTeardown, swapToXRay, teardownPlaying]);
+  }, [clearTimers, patchHome, startTeardown, swapToXRay, teardownPlaying]);
 
   const replayTeardown = useCallback(() => {
     if (veilPhaseRef.current !== "idle" || teardownPlaying) return;
+    patchHome({ xrayProjectId: "versus" });
     clearTimers();
     pendingExitFocusRef.current = null;
     pendingScrollRef.current = null;
@@ -286,7 +289,7 @@ function WorkshopShellContent({
     }, MOTION_PROFILE.veilCoverMs);
 
     timersRef.current = [swapTimer];
-  }, [clearTimers, startTeardown, swapToXRay, teardownPlaying]);
+  }, [clearTimers, patchHome, startTeardown, swapToXRay, teardownPlaying]);
 
   const handleReplayTeardownFromDialog = useCallback(() => {
     setSelectedProject(null);
@@ -308,6 +311,15 @@ function WorkshopShellContent({
       return;
     }
 
+    if (home.websiteEntryY !== null) {
+      pendingScrollRef.current = { kind: "website", scrollY: home.websiteEntryY };
+      pendingExitFocusRef.current = "website";
+      patchHome({ websiteEntryY: null });
+      modeRef.current = "editorial";
+      setMode("editorial");
+      return;
+    }
+
     const tableEl = document.getElementById("table");
     const notebookEl = document.getElementById("notebook");
     const tableBottom = tableEl?.getBoundingClientRect().bottom ?? 0;
@@ -325,7 +337,7 @@ function WorkshopShellContent({
     pendingExitFocusRef.current = origin ?? null;
     modeRef.current = "editorial";
     setMode("editorial");
-  }, [cancelTeardown, clearTimers]);
+  }, [cancelTeardown, clearTimers, home.websiteEntryY, patchHome]);
 
   const exitXRay = useCallback(() => {
     exitXRayFrom();
@@ -383,7 +395,9 @@ function WorkshopShellContent({
       const scrollAction = pendingScrollRef.current;
       if (scrollAction) {
         pendingScrollRef.current = null;
-        if (scrollAction.kind === "anchor") {
+        if (scrollAction.kind === "website") {
+          window.scrollTo({ top: scrollAction.scrollY, behavior: "instant" });
+        } else if (scrollAction.kind === "anchor") {
           const notebookEl = document.getElementById("notebook");
           if (notebookEl) {
             const notebookTopAfter = notebookEl.getBoundingClientRect().top;
@@ -400,7 +414,9 @@ function WorkshopShellContent({
       const exitOrigin = pendingExitFocusRef.current;
       if (exitOrigin) {
         pendingExitFocusRef.current = null;
-        if (exitOrigin === "footer") {
+        if (exitOrigin === "website") {
+          document.getElementById("website-xray-button")?.focus({ preventScroll: true });
+        } else if (exitOrigin === "footer") {
           footerEnterRef.current?.focus({ preventScroll: true });
         } else {
           const mastheadBtn = mastheadEnterRef.current;
@@ -499,7 +515,7 @@ function WorkshopShellContent({
                   type="button"
                   className="masthead-xray-enter"
                   onFocus={warmXRayStageChunk}
-                  onClick={enterXRay}
+                  onClick={() => enterXRay()}
                 >
                   Enter X-Ray
                 </button>
@@ -562,7 +578,7 @@ function WorkshopShellContent({
                   type="button"
                   className="footer-xray-button"
                   onFocus={warmXRayStageChunk}
-                  onClick={enterXRay}
+                  onClick={() => enterXRay()}
                 >
                   Enter X-Ray
                 </button>

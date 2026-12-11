@@ -14,7 +14,7 @@ const PLAN_TONE_CLASS: Record<PlanTone, string | undefined> = {
 };
 
 /** Objects with their own entrance choreography below; any other object settles in plainly. */
-const CHOREOGRAPHED = new Set(["versus", "salaread", "metro", "website"]);
+const CHOREOGRAPHED = new Set(["versus", "salaread", "metro"]);
 
 const sessionKey = "workshop:entrance-seen:v1";
 let seenInMemory = false;
@@ -106,7 +106,6 @@ export function Entrance() {
       const salareadCallout = table.querySelector<HTMLElement>("[data-salaread-callout]");
       const metro = table.querySelector<HTMLElement>('[data-assemble="metro"]');
       const metroRail = table.querySelector<SVGPathElement>("[data-metro-rail]");
-      const wireCells = Array.from(table.querySelectorAll<HTMLElement>("[data-wire-cell]"));
       const fragments = Array.from(table.querySelectorAll<HTMLElement>('[data-assemble-kind="note"]'));
       const pencilMarks = Array.from(document.querySelectorAll<SVGPathElement>("[data-pencil-mark]"));
 
@@ -190,13 +189,6 @@ export function Entrance() {
               { strokeDashoffset: 1 },
               { strokeDashoffset: 0, duration: 0.48, ease: "power2.out", autoRound: false, immediateRender: false },
               0.95,
-            );
-          }
-          if (wireCells.length > 0) {
-            timeline.from(
-              wireCells,
-              { opacity: 0.25, scale: 0.95, stagger: 0.035, duration: 0.34, ease: "power3.out", immediateRender: false },
-              0.96,
             );
           }
           if (fragments.length > 0) {
