@@ -8,7 +8,7 @@ async function triggerReplayEntrance(page: Page) {
 
 async function expectComposedTable(page: Page) {
   const objects = page.locator("#table [data-assemble]");
-  await expect(objects).toHaveCount(5);
+  await expect(objects).toHaveCount(6);
   for (const object of await objects.all()) {
     await expect(object).toHaveCSS("opacity", "1");
     await expect(object).toHaveCSS("visibility", "visible");

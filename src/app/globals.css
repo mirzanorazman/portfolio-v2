@@ -530,7 +530,7 @@ h1, h2, h3, p, figure { margin: 0; }
 html:not([data-teardown]) .section-reveal[data-reveal="pending"] { opacity: 0; transform: translateY(10px); }
 html:not([data-teardown]) .section-reveal[data-reveal="visible"] { opacity: 1; transform: translateY(0); }
 @media print { .section-reveal { opacity: 1 !important; transform: none !important; } }
-.about-section { border-top: 1px solid var(--line); padding: 51px 0 65px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px 65px; align-items: start; }
+.about-section { border-top: 1px solid var(--line); padding: 51px 0 65px; display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 440px); justify-content: space-between; gap: 16px 65px; align-items: start; }
 .about-identity { max-width: 440px; }
 .about-section h2 { font: 600 var(--text-headline)/1.06 var(--display); letter-spacing: -0.035em; text-wrap: balance; }
 .about-section h2 > span { color: var(--accent); }
@@ -987,7 +987,7 @@ html[data-teardown] .xray-emblem-underlay { opacity: 0; }
   .salaread-object { padding-bottom: 12px; }
   .typing-stage { margin-right: 0; transform: rotate(-0.8deg); }
   .loose-fragment { padding: 12px 0; gap: 15px; }
-  .loose-fragment p { font-size: 22px; }
+  .loose-fragment p { font-size: 14.5px; }
   .fragment-note { margin-left: 0; padding-left: 15px; }
   .website-object { min-height: 0; height: auto; margin: 0 6px 8px; transform: rotate(1.2deg); }
   /* The real table stacks here, but the map keeps the desktop plan: the 12-column thumbnail, just shorter. */

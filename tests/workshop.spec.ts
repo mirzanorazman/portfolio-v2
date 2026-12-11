@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { photoStudy, projectById, projects, salareadViews } from "../src/content/workshop";
+import { photoStudy, projectById, projects, salareadViews, tableFragment } from "../src/content/workshop";
 
 test("the workshop introduces its table, notebook, and point of view", async ({ page }) => {
   await page.goto("/");
@@ -13,7 +13,7 @@ test("the workshop introduces its table, notebook, and point of view", async ({ 
   await expect(page.getByRole("heading", { name: "On the table.", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Versus", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: photoStudy.title, exact: true })).toBeVisible();
-  await expect(page.locator('[data-assemble="note:table-rule"]')).toHaveCount(0);
+  await expect(page.locator('[data-assemble="note:table-rule"]')).toContainText(tableFragment.quote);
 });
 
 test("presents Mirza identity with sans/mono table typography and serif notebook", async ({ page }) => {

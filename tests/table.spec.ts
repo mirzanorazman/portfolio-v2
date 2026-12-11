@@ -35,7 +35,7 @@ const lego: Project = {
   makingNote: "Fixture project for tests.",
 };
 const bench = [...projects, lego];
-const withLego: TableItem[] = [...table, { kind: "project", id: lego.id, width: "full" }];
+const withLego: TableItem[] = [...table.slice(0, -1), { kind: "project", id: lego.id, width: "full" }, table.at(-1)!];
 
 const render = (
   items: readonly TableItem[],
@@ -59,17 +59,19 @@ test("today's table reproduces the hand-drawn 7+5 / 4+5+3 composition", () => {
     ["salaread", "03", 1, 0, 4],
     ["metro", "04", 1, 4, 5],
     ["website", "05", 1, 9, 3],
+    ["note:table-rule", "06", 2, 0, 12],
   ]);
-  expect(tableRange(placed)).toBe("[ 01 — 05 ]");
+  expect(tableRange(placed)).toBe("[ 01 — 06 ]");
   expect(shelfProjects(projects, table)).toEqual([]);
   const html = render(table, projects);
-  expect(html).not.toContain('data-assemble="note:table-rule"');
+  expect(html).toContain('data-assemble="note:table-rule"');
 });
 
 test("a sixth thing laid on the table is numbered, drawn in the plan and the teardown", () => {
   const placed = placeTable(withLego);
   expect(placed.find((entry) => entry.key === lego.id)).toMatchObject({ number: "06", row: 2, span: 12 });
-  expect(tableRange(placed)).toBe("[ 01 — 06 ]");
+  expect(placed.at(-1)).toMatchObject({ key: "note:table-rule", number: "07" });
+  expect(tableRange(placed)).toBe("[ 01 — 07 ]");
 
   const slots = planSlots(placed);
   expect(slots.map((slot) => slot.key)).toEqual(["versus", "photo:annapurna", "salaread", "metro", "website", lego.id]);
@@ -101,7 +103,7 @@ test("a project left off the table sits on the shelf, numbered after it", () => 
   expect(html).toContain("Also on the bench.");
   expect(html).toMatch(/class="bench-shelf"[\s\S]*data-state="shelved"/);
   expect(html).toContain("Half built");
-  expect(html).not.toContain("06 / LEGO");
+  expect(html).not.toContain("07 / LEGO");
   expect(html).toContain("About Train station build");
 });
 
@@ -150,17 +152,18 @@ test("multiple keyed photos and notes render distinctly and missing photo/note i
     ["salaread", "03"],
     ["metro", "04"],
     ["website", "05"],
-    ["photo:cameron-highlands", "06"],
-    ["note:second-note", "07"],
+    ["note:table-rule", "06"],
+    ["photo:cameron-highlands", "07"],
+    ["note:second-note", "08"],
   ]);
 
   const html = render(extendedTable, projects, { photos: allPhotos, fragments: allFragments });
   expect(html).toContain('data-assemble="photo:annapurna"');
   expect(html).toContain('data-assemble="photo:cameron-highlands"');
   expect(html).not.toContain("02 / Camera roll");
-  expect(html).not.toContain("06 / Camera roll");
+  expect(html).not.toContain("07 / Camera roll");
   expect(html).toContain(secondPhoto.title);
-  expect(html).not.toContain('data-assemble="note:table-rule"');
+  expect(html).toContain('data-assemble="note:table-rule"');
   expect(html).toContain('data-assemble="note:second-note"');
   expect(html).toContain(secondFragment.quote);
   expect(html).toContain(secondFragment.noteSubtitle);
@@ -179,5 +182,5 @@ test("projectTableNumbers aligns table numbers and assigns subsequent numbers to
   expect(numbers.get("salaread")).toBe("03");
   expect(numbers.get("metro")).toBe("04");
   expect(numbers.get("website")).toBe("05");
-  expect(numbers.get(shelved.id)).toBe("06");
+  expect(numbers.get(shelved.id)).toBe("07");
 });
