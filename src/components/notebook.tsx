@@ -5,7 +5,7 @@ export function Notebook({ notes }: { notes: readonly NoteSummary[] }) {
   return (
     <section id="notebook" className="notebook-section" aria-labelledby="notebook-heading">
       <div className="section-heading">
-        <h2 id="notebook-heading">Notebook</h2>
+        <h2 id="notebook-heading">Notebook.</h2>
       </div>
       <div className="notebook-entries">
         {notes.map((note) => (
