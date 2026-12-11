@@ -1,18 +1,22 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useWorkshopSession } from "@/components/workshop-session";
 import { salareadViews, type SalareadViewId } from "@/content/workshop";
 import { MissingScreen, useFailedScreens } from "./missing-screen";
 import { ProjectObject, type TileProps } from "./project-object";
 
 export function SalareadTile(props: TileProps) {
   const { project } = props;
-  const [viewId, setViewId] = useState<SalareadViewId>("present");
-  const foundIndex = salareadViews.findIndex((view) => view.id === viewId);
+  const { home, patchHome } = useWorkshopSession();
+  const foundIndex = salareadViews.findIndex((view) => view.id === home.salareadView);
   const activeViewIndex = foundIndex >= 0 ? foundIndex : 1;
   const activeView = salareadViews[activeViewIndex];
   const [failedScreens, markFailed] = useFailedScreens();
+
+  function setViewId(salareadView: SalareadViewId) {
+    patchHome({ salareadView });
+  }
 
   const switcher = (
     <div className="salaread-switcher" role="group" aria-label="Salaread prototype views">

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
+import { useWorkshopSession } from "@/components/workshop-session";
 import { useWorkshopMode } from "@/components/xray/workshop-mode";
 import { tablePlan } from "@/components/worktable/table-layout";
 import { planBoxPath, type PlanTone } from "@/components/worktable/table-plan";
@@ -38,6 +39,7 @@ function rememberEntrance() {
 
 export function Entrance() {
   const { mode, isTransitioning, registerReplayEntrance } = useWorkshopMode();
+  const { origin } = useWorkshopSession();
   const modeRef = useRef(mode);
   const transitioningRef = useRef(isTransitioning);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -252,7 +254,7 @@ export function Entrance() {
     document.addEventListener("click", interrupt, true);
     document.addEventListener("keydown", interrupt, true);
     reducedMotion.addEventListener("change", preferenceChanged);
-    if (!hasSeenEntrance()) start();
+    if (!hasSeenEntrance() && !origin) start();
 
     return () => {
       // StrictMode's rehearsal must not consume the first real entrance.
@@ -264,7 +266,7 @@ export function Entrance() {
       document.removeEventListener("keydown", interrupt, true);
       reducedMotion.removeEventListener("change", preferenceChanged);
     };
-  }, [registerReplayEntrance]);
+  }, [origin, registerReplayEntrance]);
 
   return (
     <div className="entrance-stage" ref={stageRef} hidden>

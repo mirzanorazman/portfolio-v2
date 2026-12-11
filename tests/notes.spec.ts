@@ -97,6 +97,55 @@ test("opens the Versus reader from one Notebook entry", async ({ page }) => {
   await expect(page.locator(".xray-canvas-layer, .entrance-stage")).toHaveCount(0);
 });
 
+test("restores the Notebook origin after a reading round trip", async ({ page }) => {
+  test.skip(!hasArticle, "The article requires publication or development preview.");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const future = page.locator('#table [data-assemble="salaread"]').getByRole("button", { name: "Future", exact: true });
+  await future.click();
+  await expect(future).toHaveAttribute("aria-pressed", "true");
+  const origin = page.locator("#notebook-versus-link");
+  await origin.scrollIntoViewIfNeeded();
+  const scrollY = await page.evaluate(() => window.scrollY);
+  await origin.click();
+
+  await expect(page).toHaveURL(/\/notes\/versus$/);
+  await page.getByRole("link", { name: "Back to Notebook", exact: true }).first().click();
+
+  await expect(origin).toBeFocused();
+  await expect(future).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => page.evaluate((savedY) => Math.abs(window.scrollY - savedY), scrollY)).toBeLessThan(3);
+  await expect(page.locator(".entrance-stage")).toBeHidden();
+});
+
+test("restores the selected X-Ray specimen after a reading round trip", async ({ page }) => {
+  test.skip(!hasArticle, "The article requires publication or development preview.");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("contentinfo").getByRole("button", { name: "Enter X-Ray", exact: true }).click();
+  const specimen = page.getByRole("tab", { name: /This website/ });
+  await specimen.click();
+  await expect(specimen).toHaveAttribute("aria-selected", "true");
+
+  const origin = page.locator("#notebook-versus-link");
+  await origin.scrollIntoViewIfNeeded();
+  const scrollY = await page.evaluate(() => window.scrollY);
+  await origin.click();
+
+  await expect(page).toHaveURL(/\/notes\/versus$/);
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-mode", "editorial");
+  await expect(page.locator(".xray-canvas-layer")).toHaveCount(0);
+  await page.getByRole("link", { name: "Back to Notebook", exact: true }).first().click();
+
+  await expect(html).toHaveAttribute("data-mode", "xray");
+  await expect(specimen).toHaveAttribute("aria-selected", "true");
+  await expect(origin).toBeFocused();
+  await expect.poll(() => page.evaluate((savedY) => Math.abs(window.scrollY - savedY), scrollY)).toBeLessThan(3);
+});
+
 for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
   test(`reserves space for the article figure at ${viewport.width}px`, async ({ page }) => {
     test.skip(!hasArticle, "The article requires publication or development preview.");

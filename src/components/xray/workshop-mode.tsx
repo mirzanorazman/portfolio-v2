@@ -14,6 +14,7 @@ import {
 import type { NoteSummary } from "@/content/note-types";
 import { fragments, photos, type Project, type TableItem } from "@/content/workshop";
 import { SiteFooter, SiteHeader } from "@/components/site-frame";
+import { useWorkshopSession } from "@/components/workshop-session";
 import { projectTableNumbers } from "@/components/worktable/table-plan";
 import { MOTION_PROFILE } from "@/components/xray/motion-profile";
 import {
@@ -116,7 +117,9 @@ export function WorkshopShell({
   aboutSlot: React.ReactNode;
 }): React.JSX.Element {
   const hydrated = useHydrated();
-  const [mode, setMode] = useState<WorkshopMode>("editorial");
+  const { home, origin, patchHome } = useWorkshopSession();
+  const returnOriginRef = useRef(origin);
+  const [mode, setMode] = useState<WorkshopMode>(origin ? home.mode : "editorial");
   const [xrayStageKey, setXrayStageKey] = useState(0);
   const [veilPhase, setVeilPhase] = useState<VeilPhase>("idle");
   const [selectedProject, setSelectedProject] = useState<{
@@ -124,7 +127,7 @@ export function WorkshopShell({
     initialMediaIndex?: number;
   } | null>(null);
 
-  const modeRef = useRef<WorkshopMode>("editorial");
+  const modeRef = useRef<WorkshopMode>(mode);
   const veilPhaseRef = useRef<VeilPhase>("idle");
   const timersRef = useRef<number[]>([]);
   const rafsRef = useRef<number[]>([]);
@@ -186,13 +189,14 @@ export function WorkshopShell({
 
   const swapToXRay = useCallback(() => {
     const alreadyXRay = modeRef.current === "xray";
+    patchHome({ xrayProjectId: "versus" });
     modeRef.current = "xray";
     setMode("xray");
     if (alreadyXRay) {
       setXrayStageKey((prev) => prev + 1);
     }
     window.scrollTo({ top: 0, behavior: "instant" });
-  }, []);
+  }, [patchHome]);
 
   const {
     teardown,
@@ -329,6 +333,30 @@ export function WorkshopShell({
   }, [mode]);
 
   useLayoutEffect(() => {
+    const saved = returnOriginRef.current;
+    if (!hydrated || !saved) return;
+
+    let innerFrame = 0;
+    const outerFrame = window.requestAnimationFrame(() => {
+      innerFrame = window.requestAnimationFrame(() => {
+        document.getElementById(saved.focusId)?.focus({ preventScroll: true });
+        window.scrollTo({ top: saved.scrollY, behavior: "instant" });
+      });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(outerFrame);
+      window.cancelAnimationFrame(innerFrame);
+    };
+  }, [hydrated]);
+
+  useLayoutEffect(() => () => {
+    document.documentElement.dataset.mode = "editorial";
+    delete document.documentElement.dataset.veilPhase;
+    delete document.documentElement.dataset.teardown;
+  }, []);
+
+  useLayoutEffect(() => {
     if (teardownPhase) document.documentElement.dataset.teardown = teardownPhase;
     else delete document.documentElement.dataset.teardown;
   }, [teardownPhase]);
@@ -383,6 +411,10 @@ export function WorkshopShell({
   }, [mode, veilPhase, teardownPlaying]);
 
   useEffect(() => {
+    patchHome({ mode });
+  }, [mode, patchHome]);
+
+  useEffect(() => {
     if (mode !== "xray" || !pendingRevealRef.current) return;
     pendingRevealRef.current = false;
 
@@ -407,14 +439,7 @@ export function WorkshopShell({
     timersRef.current.push(window.setTimeout(startReveal, 250));
   }, [mode]);
 
-  useEffect(() => {
-    return () => {
-      clearTimers();
-      document.documentElement.dataset.mode = "editorial";
-      delete document.documentElement.dataset.veilPhase;
-      delete document.documentElement.dataset.teardown;
-    };
-  }, [clearTimers]);
+  useEffect(() => clearTimers, [clearTimers]);
 
   const contextValue = useMemo<WorkshopModeContextValue>(
     () => ({

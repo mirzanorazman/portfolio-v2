@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useWorkshopSession } from "@/components/workshop-session";
 import { versusMatches, versusRankings } from "@/content/workshop";
 import { BadmintonArt } from "./project-art";
 import { ProjectObject, type TileProps } from "./project-object";
@@ -9,12 +9,16 @@ type ScorecardTab = "matches" | "ranking";
 
 export function VersusTile(props: TileProps) {
   const { project } = props;
-  const [tab, setTab] = useState<ScorecardTab>("matches");
-  const [matchIndex, setMatchIndex] = useState(0);
+  const { home, patchHome } = useWorkshopSession();
+  const { versusTab: tab, versusMatchIndex: matchIndex } = home;
   const activeMatch = versusMatches[matchIndex % versusMatches.length];
 
+  function setTab(versusTab: ScorecardTab) {
+    patchHome({ versusTab });
+  }
+
   function nextMatch() {
-    setMatchIndex((current) => (current + 1) % versusMatches.length);
+    patchHome({ versusMatchIndex: (matchIndex + 1) % versusMatches.length });
   }
 
   return (

@@ -9,6 +9,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { useWorkshopSession } from "@/components/workshop-session";
 import type { Project } from "@/content/workshop";
 import { MOTION_PROFILE } from "./motion-profile";
 import { getSpecimenAccent } from "./specimens";
@@ -93,6 +94,7 @@ function getCoarsePointerServerSnapshot(): boolean {
  */
 export function XRayStage({ projects, tableNumbers }: XRayStageProps): React.JSX.Element {
   const { veilPhase, teardown, reportStageCanvas, reportStageLabels, openProject } = useWorkshopMode();
+  const { home, patchHome } = useWorkshopSession();
   const stageRef = useRef<HTMLElement>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const cycleElapsedMsRef = useRef(0);
@@ -116,7 +118,10 @@ export function XRayStage({ projects, tableNumbers }: XRayStageProps): React.JSX
     getCoarsePointerServerSnapshot,
   );
 
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(() => {
+    const index = projects.findIndex((project) => project.id === home.xrayProjectId);
+    return index >= 0 ? index : 0;
+  });
   const [pausedOverride, setPausedOverride] = useState<boolean | null>(null);
   const paused = pausedOverride ?? coarsePointer;
   const [panelHovered, setPanelHovered] = useState(false);
@@ -127,6 +132,11 @@ export function XRayStage({ projects, tableNumbers }: XRayStageProps): React.JSX
 
   const safeIndex = projects.length > 0 ? activeIndex % projects.length : 0;
   const activeProject = projects[safeIndex];
+  const activeProjectId = activeProject?.id;
+  useEffect(() => {
+    if (activeProjectId) patchHome({ xrayProjectId: activeProjectId });
+  }, [activeProjectId, patchHome]);
+
   const indexLabel =
     (activeProject ? tableNumbers?.get(activeProject.id) : undefined) ??
     String(safeIndex + 1).padStart(2, "0");
