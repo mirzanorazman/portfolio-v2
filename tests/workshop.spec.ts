@@ -50,8 +50,10 @@ test("Versus cycles real Badgerminton matches and toggles Elo rankings without o
 test("Salaread switches real Past/Present/Future screens and loads each PNG cleanly", async ({ page }) => {
   await page.goto("/");
   const salaread = page.locator('#table [data-assemble="salaread"]');
-  const screen = salaread.locator("img");
+  // Every view stays in the deck; the front card is the one being shown.
+  const screen = salaread.locator(".salaread-card[data-front] img");
   await expect(screen).toBeVisible();
+  await expect(salaread.locator(".salaread-card")).toHaveCount(3);
   await expect.poll(() => screen.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
   await expect(salaread.getByText("safe-to-spend model")).toBeVisible();
 
@@ -171,7 +173,7 @@ test("KL Metro unread station letters meet readable contrast", async ({ page }) 
     });
     return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
   };
-  const bgLum = lum([0xee, 0xf4, 0xf7]);
+  const bgLum = lum([0x22, 0x23, 0x1e]); // the platform display's bench slate
   const fgLum = lum(rgb);
   const ratio = (Math.max(bgLum, fgLum) + 0.05) / (Math.min(bgLum, fgLum) + 0.05);
   expect(ratio).toBeGreaterThanOrEqual(4.5);
@@ -445,7 +447,7 @@ test("a screen that fails to load is drawn as a plan that says what it would sho
 
   // The other views still load; the broken one stays drawn when you come back to it.
   await page.getByRole("button", { name: "Past", exact: true }).click();
-  await expect(page.locator('#table [data-assemble="salaread"] img')).toBeVisible();
+  await expect(page.locator('#table [data-assemble="salaread"] .salaread-card[data-front] img')).toBeVisible();
   await page.getByRole("button", { name: "Present", exact: true }).click();
   await expect(salaread).toBeVisible();
 
@@ -529,7 +531,7 @@ test("Versus brick copy, KL Metro next letter, and KJ pill meet 4.5:1 contrast",
   expect(contrastRatio(blendedVersusAction, [0xbd, 0x45, 0x2e])).toBeGreaterThanOrEqual(4.5);
 
   const nextCharFg = await page.locator(".station-word .char-next").first().evaluate((el) => getComputedStyle(el).color);
-  expect(contrastRatio(rgb(nextCharFg), [0xee, 0xf4, 0xf7])).toBeGreaterThanOrEqual(4.5);
+  expect(contrastRatio(rgb(nextCharFg), [0x22, 0x23, 0x1e])).toBeGreaterThanOrEqual(4.5);
 
   const pillColors = await page.locator(".metro-kj-pill").evaluate((el) => {
     const style = getComputedStyle(el);

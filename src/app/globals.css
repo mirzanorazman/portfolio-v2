@@ -351,48 +351,61 @@ h1, h2, h3, p, figure { margin: 0; }
 .photo-object figcaption { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 20px 5px 2px; }
 .photo-object h3 { font: 600 var(--text-title-photo)/1.1 var(--display); letter-spacing: -0.03em; }
 .photo-disclosure { font-family: var(--mono); color: var(--muted); font-size: var(--text-label); line-height: 1.4; text-align: right; }
-.salaread-object { min-height: 0; padding: 12px 0 0; border: 0; overflow: visible; background: transparent; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
-.salaread-head { margin: 0; }
-.salaread-head h3 { font-size: 32px; line-height: 1.04; }
-.salaread-head p { font-size: var(--text-body-compact); color: var(--sheet-sage-ink); margin-top: 4px; line-height: 1.45; }
-.salaread-stage { position: relative; align-self: stretch; display: grid; place-items: center; margin: 12px 0 0; padding: 0 18px 16px; flex: none; }
-.salaread-stage::before { content: ""; position: absolute; bottom: 0; inset-inline: 0; height: 68%; background: var(--sheet-sage); border-radius: 3px; }
-.salaread-frame-wrap { position: relative; width: min(174px, 100%); }
-.salaread-proto-frame { position: relative; width: 100%; height: 292px; border: 5px solid var(--bench-slate); border-radius: 24px; overflow: hidden; background: var(--sheet-sage-screen); box-shadow: 0 8px 18px rgb(41 43 38 / .13); transform: none; transition: none; }
-.salaread-screen-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; animation: screenFade 180ms var(--ease-out) both; }
+/* The lower row shares one height band and one bottom edge; each object then breaks it in exactly one way:
+   Salaread's deck overhangs its sheet, Metro's display is laid across its sheet, the website plan is taped askew. */
+.salaread-object, .metro-object, .website-object { align-self: end; }
+.salaread-object { min-height: 400px; margin-top: 64px; padding: 0 22px 10px; border: 0; overflow: visible; background: var(--sheet-sage); display: flex; flex-direction: column; }
+.salaread-deck { position: relative; flex: none; height: 296px; margin-top: -72px; }
+/* --deck-offset is the card's distance from the front, signed by time: past is negative, future positive. */
+.salaread-card { position: absolute; top: 0; left: 50%; width: 136px; height: 294px; margin-left: -68px; padding: 0; border: 5px solid var(--bench-slate); border-radius: 22px; overflow: hidden; background: var(--sheet-sage-screen); cursor: pointer; transform-origin: 50% 90%; transform: translate(calc(var(--deck-offset) * 50px), calc(var(--deck-depth) * 10px)) rotate(calc(var(--deck-offset) * 8deg)) scale(calc(1 - var(--deck-depth) * 0.08)); z-index: calc(10 - var(--deck-depth)); filter: brightness(0.78) saturate(0.85); box-shadow: 0 6px 14px rgb(36 48 30 / .18); transition: transform 320ms var(--ease-out), filter 320ms var(--ease-out), box-shadow 320ms var(--ease-out); }
+.salaread-card[data-front] { filter: none; cursor: default; box-shadow: 0 10px 24px rgba(36, 48, 30, 0.20); }
+@media (hover: hover) and (pointer: fine) {
+  .salaread-card:not([data-front]):hover { filter: brightness(0.9) saturate(0.95); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .salaread-card { transition: filter 200ms var(--ease-out); }
+}
 @keyframes screenFade { from { opacity: 0.35; } to { opacity: 1; } }
-.salaread-callout { font: 400 12px/1.5 var(--sans); color: var(--sheet-sage-ink); }
-.salaread-switcher { display: flex; flex-wrap: wrap; gap: 4px; background: none; padding: 0; }
-.salaread-pill { position: relative; display: inline-flex; align-items: center; min-height: 36px; border: 0; background: transparent; color: var(--sheet-sage-ink); font: 500 12px/1.4 var(--sans); padding: 0 10px; border-radius: 2px; cursor: pointer; transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 140ms var(--ease-out); }
+.salaread-screen-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.salaread-head { margin-top: 14px; }
+.salaread-head .project-status { color: var(--sheet-sage-ink); }
+.salaread-head h3 { font-size: 30px; line-height: 1.04; margin-top: 4px; }
+.salaread-head > p:last-child { font-size: var(--text-body-compact); color: var(--sheet-sage-ink); margin-top: 4px; line-height: 1.45; }
+.salaread-callout { font: inherit; color: inherit; display: inline-block; }
+.salaread-actions { position: relative; z-index: 2; margin-top: auto; padding-top: 10px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 14px; }
+.salaread-switcher { display: flex; gap: 2px; padding: 2px; border-radius: 2px; background: rgb(41 43 38 / .06); }
+.salaread-pill { position: relative; display: inline-flex; align-items: center; min-height: 32px; border: 0; background: transparent; color: var(--sheet-sage-ink); font: 500 12px/1.4 var(--sans); padding: 0 10px; border-radius: 2px; cursor: pointer; transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 140ms var(--ease-out); }
 .salaread-pill:active { transform: scale(0.97); }
 .salaread-pill[aria-pressed="true"] { background: var(--bench-slate); color: var(--bench-slate-ink); font-weight: 500; }
 
-.metro-object { min-height: 0; padding: 20px 24px 14px; background: var(--sheet-blue); display: flex; flex-direction: column; justify-content: space-between; gap: 18px; }
+.metro-object { min-height: 400px; padding: 22px 24px 10px; overflow: visible; background: var(--sheet-blue); display: flex; flex-direction: column; gap: 14px; }
+.metro-object .metro-actions { margin-top: auto; }
 .metro-line-badge { display: inline-flex; align-items: center; gap: 6px; color: var(--sheet-blue-ink); }
 .metro-kj-pill { background: var(--kj-red-text); color: var(--kj-pill-ink); padding: 1px 5px; border-radius: 2px; font-weight: 600; font-size: var(--text-label); letter-spacing: 0.03em; }
-.metro-head { margin-top: 10px; }
+.metro-head { margin-top: 0; }
 .metro-head-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .metro-head-title .metro-line-badge { font-family: var(--mono); font-size: var(--text-label); letter-spacing: .06em; text-transform: uppercase; }
 .metro-object h3 { font-size: var(--text-title); line-height: 1.04; }
 .metro-head p { font-size: var(--text-body-compact); color: var(--sheet-blue-ink); margin-top: 4px; line-height: 1.45; }
-.typing-stage { container: typing / inline-size; margin-top: 12px; background: var(--sheet-blue-stage); border: 1px solid var(--sheet-blue-border); border-radius: 4px; padding: 11px 13px; }
-.typing-prompt-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-family: var(--mono); font-size: var(--text-label); color: var(--sheet-blue-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
-.typing-status { color: var(--sheet-blue-deep); }
-.typing-status-err { color: var(--error-red); font-weight: 600; }
-.station-word { font-family: var(--mono); font-size: 18px; font-weight: 600; letter-spacing: 0.06em; display: flex; flex-wrap: wrap; align-items: center; min-height: 28px; }
-.char-done { color: var(--sheet-blue-deep); }
-.char-next { color: var(--kj-red-text); border-bottom: 2px solid var(--kj-red-text); }
-.char-wrong { color: var(--error-red); background: rgba(184, 51, 42, 0.14); border-radius: 2px; }
-.char-todo { color: var(--sheet-blue-ink); }
-.typing-input-row { margin-top: 9px; display: flex; gap: 8px; align-items: center; }
-.metro-input { flex: 1; min-width: 0; min-height: 36px; border: 1px solid var(--sheet-blue-input-border); background: #ffffff; border-radius: 3px; padding: 6px 10px; font-family: var(--mono); font-size: 11.5px; color: var(--ink); text-overflow: ellipsis; transition: border-color 150ms var(--ease-out); }
+/* The platform display: a dark object laid across the blue sheet, as the Versus scorecard is laid on brick. */
+.typing-stage { container: typing / inline-size; margin: 12px -20px 0 0; background: var(--bench-slate); color: var(--bench-slate-ink); border: 1px solid rgba(255, 247, 232, 0.16); border-radius: 3px; padding: 14px 16px; box-shadow: 0 12px 28px rgba(32, 63, 80, 0.26); transform: rotate(-1.2deg) translateX(6px); }
+.typing-prompt-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-family: var(--mono); font-size: var(--text-label); color: var(--bench-slate-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+.typing-status { color: var(--bench-slate-win); }
+.typing-status-err { color: var(--bench-slate-down); font-weight: 600; }
+.station-word { font-family: var(--mono); font-size: 26px; font-weight: 600; letter-spacing: 0.06em; line-height: 1.15; display: flex; flex-wrap: wrap; align-items: center; min-height: 34px; }
+.char-done { color: var(--bench-slate-ink); }
+.char-next { color: var(--bench-slate-live); border-bottom: 2px solid var(--bench-slate-live); }
+.char-wrong { color: var(--bench-slate-down); background: rgba(255, 142, 114, 0.16); border-radius: 2px; }
+.char-todo { color: #918f84; }
+.typing-input-row { margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(255, 247, 232, 0.16); display: flex; gap: 8px; align-items: center; }
+.metro-input { flex: 1; min-width: 0; min-height: 36px; border: 1px solid rgba(255, 247, 232, 0.18); background: #2c2d27; border-radius: 2px; padding: 6px 10px; font-family: var(--mono); font-size: 12px; color: var(--bench-slate-ink); caret-color: var(--bench-slate-live); text-overflow: ellipsis; transition: border-color 150ms var(--ease-out); }
 .metro-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
-.metro-send-btn { min-height: 36px; border: 1px solid var(--sheet-blue-action); background: var(--sheet-blue-action); color: var(--bench-slate-ink); font-family: var(--sans); font-size: 12px; letter-spacing: 0; text-transform: none; padding: 0 11px; border-radius: 3px; cursor: pointer; white-space: nowrap; transition: background-color 160ms var(--ease-out), transform 140ms var(--ease-out); }
+.metro-send-btn { min-height: 36px; border: 1px solid rgba(255, 247, 232, 0.24); background: rgba(255, 255, 255, 0.06); color: var(--bench-slate-ink); font-family: var(--sans); font-size: 12px; letter-spacing: 0; text-transform: none; padding: 0 11px; border-radius: 3px; cursor: pointer; white-space: nowrap; transition: background-color 160ms var(--ease-out), transform 140ms var(--ease-out); }
 .metro-send-btn:active { transform: scale(0.97); }
 @media (hover: hover) and (pointer: fine) {
-  .metro-send-btn:hover { background: var(--sheet-blue-action-hover); }
+  .metro-send-btn:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 247, 232, 0.4); }
 }
-.metro-input::placeholder { color: var(--sheet-blue-placeholder); opacity: 1; }
+.metro-input::placeholder { color: var(--bench-slate-muted); opacity: 1; }
 .metro-rail-wrap { container: rail / inline-size; width: 100%; font-size: var(--text-label); max-width: 420px; margin: 8px auto 4px; }
 .metro-rail-svg { display: block; width: 100%; height: auto; aspect-ratio: 420 / 32; overflow: visible; }
 .metro-rail-labels { position: relative; height: 1.5em; margin-top: 3px; }
@@ -407,27 +420,32 @@ h1, h2, h3, p, figure { margin: 0; }
   .rail-label-code { display: inline; }
 }
 
-/* This website: the table drawn as a map. Cells read the live plan, light when their object is pointed at,
-   and drain to outlines as a preview of X-Ray when "Show underneath" is aimed at. */
-/* A laid sheet, not a slot: the plan is the object, drawn large on flat lavender. It sits lower than its row-mates
-   and rests on the table like the photo print (Print rest). Title and label are a caption along its foot. */
-.website-object { min-height: 0; margin-top: 56px; padding: 18px 16px 12px; background: var(--sheet-lavender); color: var(--ink); display: flex; flex-direction: column; gap: 16px; box-shadow: 0 2px 6px rgba(41,43,38,0.10), 0 10px 22px rgba(41,43,38,0.06); }
+/* This website: the table drawn as a plan in the entrance sketch's hand, on gridded lavender tracing paper taped
+   down askew. Cells read the live plan, light when their object is pointed at, and drain to outlines as a preview
+   of X-Ray when "Show underneath" is aimed at. */
+.website-object { margin: 0 0 22px; padding: 24px 16px 10px; overflow: visible; transform: rotate(2.4deg); transform-origin: 50% 100%; background-color: var(--sheet-lavender); background-image: linear-gradient(rgb(138 123 148 / .16) 1px, transparent 1px), linear-gradient(90deg, rgb(138 123 148 / .16) 1px, transparent 1px); background-size: 12px 12px; border-radius: 2px; color: var(--ink); display: flex; flex-direction: column; gap: 10px; box-shadow: 0 2px 6px rgba(41,43,38,0.10), 0 10px 22px rgba(41,43,38,0.06); }
+.website-tape { position: absolute; top: -11px; left: 50%; width: 74px; height: 22px; margin-left: -37px; transform: rotate(-5deg); background: rgb(250 248 239 / .72); border: 1px solid rgb(41 43 38 / .08); pointer-events: none; }
+.website-here { margin: 0 2px 0 0; align-self: flex-end; font: italic 400 var(--text-label)/1.4 var(--mono); color: var(--sheet-lavender-ink); }
+.website-here::before { content: ""; display: inline-block; width: 14px; height: 1.5px; margin-right: 6px; vertical-align: middle; border-radius: 2px; background: var(--accent); transform: rotate(-24deg); }
 .website-caption { padding-top: 10px; border-top: 1px solid var(--sheet-lavender-rule); }
 .website-caption h3 { font-size: var(--text-body-compact); line-height: 1.2; letter-spacing: -0.02em; }
 .website-title { all: unset; cursor: pointer; border-radius: 2px; text-decoration: underline; text-decoration-color: var(--sheet-lavender-muted); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .website-title:hover { text-decoration-color: currentColor; }
 .website-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .website-caption p { margin-top: 2px; font-size: var(--text-label); line-height: 1.5; color: var(--sheet-lavender-ink); }
-.wire-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; }
-.wire-cell { grid-column: span var(--wire-span, 12); height: 48px; position: relative; border: 1px solid var(--sheet-lavender-rule); border-radius: 2px; background: var(--sheet-lavender-cell); color: var(--sheet-lavender-ink); outline: 1.5px solid transparent; outline-offset: -1.5px; cursor: default; transition: background-color 100ms var(--ease-out), border-color 100ms var(--ease-out), outline-color 100ms var(--ease-out), color 100ms var(--ease-out); }
+.wire-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px 5px; padding: 4px 2px 0; }
+.wire-cell { grid-column: span var(--wire-span, 12); height: 46px; position: relative; border: 1.2px solid rgb(41 43 38 / .72); border-radius: 1px; background: var(--sheet-lavender-cell); color: var(--sheet-lavender-ink); outline: 1.5px solid transparent; outline-offset: -1.5px; cursor: default; transition: background-color 100ms var(--ease-out), border-color 100ms var(--ease-out), outline-color 100ms var(--ease-out), color 100ms var(--ease-out); }
 .wire-cell[data-wire-tone="brick"] { background: #e8cbc2; border-color: rgb(126 46 29 / .35); color: #7e2e1d; }
 .wire-cell[data-wire-tone="print"], .wire-cell[data-wire-tone="paper"] { background: var(--sheet-paper); }
+/* The photo print lies askew in the plan, as it does on the table. */
+.wire-cell[data-wire-tone="print"] { transform: rotate(-3.5deg); }
+.wire-cell::before { content: attr(data-wire-num); position: absolute; top: 3px; left: 4px; font: 400 8px/1 var(--mono); color: var(--sheet-lavender-ink); }
 .wire-cell[data-wire-tone="sage"] { background: var(--sheet-sage); }
 .wire-cell[data-wire-tone="blue"] { background: var(--sheet-blue); }
-.wire-cell[data-wire-self] { background: var(--sheet-lavender-self); border-color: var(--sheet-lavender-muted); color: var(--accent); }
-/* A pencil tick marks the cell this tile occupies. It draws in currentColor, so it follows the cell's state. */
-.wire-cell[data-wire-self]::after { content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 2px; border-radius: 2px; background: currentColor; transform: translate(-50%, -50%) rotate(-24deg); }
-.website-actions { position: relative; z-index: 2; display: flex; margin-top: auto; }
+.wire-cell[data-wire-self] { background: var(--sheet-lavender-self); color: var(--accent); }
+/* A red-pencil ring marks the cell this tile occupies. It draws in currentColor, so it follows the cell's state. */
+.wire-cell[data-wire-self]::after { content: ""; position: absolute; inset: -7px -6px; border: 1.5px solid currentColor; border-radius: 50%; transform: rotate(-8deg); pointer-events: none; }
+.website-actions { position: relative; z-index: 2; display: flex; margin-top: -6px; }
 .website-xray-link span { display: inline-block; transition: transform 160ms var(--ease-out); }
 .website-xray-link:disabled { cursor: default; opacity: .6; }
 /* Aiming at "Show underneath" previews X-Ray: the sheets drain to their outlines and this cell keeps a red-pencil line. */
@@ -463,7 +481,7 @@ h1, h2, h3, p, figure { margin: 0; }
 .missing-screen span { font: 500 10px/1.5 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
 .missing-screen small { font: 400 12px/1.4 var(--sans); text-wrap: pretty; }
 .default-plan { flex: 1; }
-.salaread-proto-frame .missing-screen { --missing-ground: var(--sheet-sage-screen); min-height: 0; color: #c9d4bf; }
+.salaread-card .missing-screen { --missing-ground: var(--sheet-sage-screen); min-height: 0; padding: 8px; color: #c9d4bf; }
 .dialog-media-stage .missing-screen { --missing-ground: var(--dialog-stage-bg); min-height: 0; height: 100%; color: var(--dialog-stage-ink); }
 @media (max-width: 540px) { .missing-screen span { font-size: var(--text-label-mobile); } }
 .default-object .artifact-link, .shelf-object .artifact-link { margin-top: auto; align-self: flex-start; }
@@ -963,14 +981,15 @@ html[data-teardown] .xray-emblem-underlay { opacity: 0; }
   .photo-print img, .photo-fallback { height: 280px; }
   .photo-object figcaption { margin-top: 20px; }
   .photo-object h3 { font-size: 24px; }
-  .salaread-object { min-height: 0; height: auto; }
-  .salaread-frame-wrap { width: min(190px, 100%); }
-  .salaread-proto-frame { height: 320px; }
-  .metro-object { min-height: 0; height: auto; }
+  /* Stacked, there is no shared row to sit on: each object takes the full width again. */
+  .salaread-object, .metro-object, .website-object { align-self: stretch; }
+  .salaread-object, .metro-object { min-height: 0; height: auto; }
+  .salaread-object { padding-bottom: 12px; }
+  .typing-stage { margin-right: 0; transform: rotate(-0.8deg); }
   .loose-fragment { padding: 12px 0; gap: 15px; }
   .loose-fragment p { font-size: 22px; }
   .fragment-note { margin-left: 0; padding-left: 15px; }
-  .website-object { min-height: 0; height: auto; margin-top: 0; }
+  .website-object { min-height: 0; height: auto; margin: 0 6px 8px; transform: rotate(1.2deg); }
   /* The real table stacks here, but the map keeps the desktop plan: the 12-column thumbnail, just shorter. */
   .wire-grid { gap: 4px; }
   .wire-cell { height: 30px; }
@@ -1013,7 +1032,7 @@ html[data-teardown] .xray-emblem-underlay { opacity: 0; }
   .photo-object h3 { font-size: 21px; }
   .metro-object { padding: 18px 18px 14px; }
   .salaread-object h3, .metro-object h3 { font-size: 28px; }
-  .station-word { font-size: 15px; }
+  .station-word { font-size: 20px; }
   .typing-input-row { flex-direction: column; align-items: stretch; }
   .metro-send-btn { min-height: 44px; justify-content: center; }
   .metro-input { min-height: 44px; font-size: 14px; }
@@ -1217,7 +1236,7 @@ html[data-teardown] .xray-emblem-underlay { opacity: 0; }
 }
 @media (max-width: 540px) { .metro-head-title .metro-line-badge { font-size: 11px; } }
 @media (max-width: 540px) { .profile-links a { font-size: 11px; } }
-@media (max-width: 540px) { .website-caption p { font-size: var(--text-label-mobile); } }
+@media (max-width: 540px) { .website-caption p, .website-here { font-size: var(--text-label-mobile); } }
 /* Touch: the title is a 15px-tall text button; extend its hit area to 44px without moving anything. */
 @media (pointer: coarse) {
   .website-title { position: relative; }
