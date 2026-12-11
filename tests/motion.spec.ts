@@ -3,15 +3,12 @@ import { expect, test, type Page } from "@playwright/test";
 const skipEntrance = (page: Page) => page.getByRole("button", { name: "Skip entrance", exact: true });
 
 async function triggerReplayEntrance(page: Page) {
-  await page.getByRole("button", { name: "Notes on This website", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "This website", exact: true });
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name: "Replay entrance", exact: true }).click();
+  await page.getByRole("contentinfo").getByRole("button", { name: "Replay entrance", exact: true }).click();
 }
 
 async function expectComposedTable(page: Page) {
   const objects = page.locator("#table [data-assemble]");
-  await expect(objects).toHaveCount(6);
+  await expect(objects).toHaveCount(5);
   for (const object of await objects.all()) {
     await expect(object).toHaveCSS("opacity", "1");
     await expect(object).toHaveCSS("visibility", "visible");
@@ -22,7 +19,7 @@ test("a first visit draws its entrance and naturally leaves a usable table", asy
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(skipEntrance(page)).toBeVisible();
   await expect(page.getByRole("heading", { name: "On the table.", exact: true })).toBeAttached();
-  await expect(page.getByRole("button", { name: "Notes on Versus", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "View Versus screens", exact: true })).toBeEnabled();
   const notebook = page.getByRole("navigation", { name: "Main", exact: true }).getByRole("link", { name: "Notebook", exact: true });
   await notebook.focus();
   await expect(skipEntrance(page)).toBeHidden({ timeout: 4000 });
@@ -79,7 +76,7 @@ test("unavailable session storage never blocks content, replay, or skip", async 
   await expect(skipEntrance(page)).toBeVisible();
   await skipEntrance(page).click();
   await expectComposedTable(page);
-  await page.getByRole("button", { name: "Notes on Versus", exact: true }).click();
+  await page.getByRole("button", { name: "View Versus screens", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Versus", exact: true })).toBeVisible();
 });
 

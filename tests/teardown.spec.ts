@@ -635,14 +635,17 @@ test.describe("replaying the teardown", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
   });
 
-  test("replays from Editorial This website Notes even after the teardown was already seen", async ({ page }) => {
+  test("replays from X-Ray even after the teardown was already seen", async ({ page }) => {
     await page.addInitScript(() => {
       window.sessionStorage.setItem("workshop:entrance-seen:v1", "true");
       window.sessionStorage.setItem("workshop:teardown-seen:v1", "true");
     });
     await recordPhases(page);
     await page.goto("/");
-    await page.locator('[data-assemble="website"] button.tile-notes-trigger').click();
+    await page.locator("#website-xray-button").click();
+    await expect(page.locator("html")).toHaveAttribute("data-mode", "xray");
+    await page.getByRole("tab", { name: "This website", exact: true }).click();
+    await page.locator(".xray-notes-trigger").click();
 
     const dialog = page.locator("dialog.project-dialog[open]");
     const replayBtn = dialog.getByRole("button", { name: "Replay X-Ray teardown", exact: true });
@@ -715,10 +718,9 @@ test.describe("replaying the teardown", () => {
   test("skips the teardown animation on replay when reduced motion is enabled", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openEditorial(page);
-    await page.locator('[data-assemble="website"] button.tile-notes-trigger').click();
-
-    const dialog = page.locator("dialog.project-dialog[open]");
-    await dialog.getByRole("button", { name: "Replay X-Ray teardown", exact: true }).click();
+    await page.locator("#website-xray-button").click();
+    await expect(page.locator("html")).toHaveAttribute("data-mode", "xray");
+    await page.getByRole("contentinfo").getByRole("button", { name: "Replay X-Ray teardown", exact: true }).click();
 
     await expect(page.locator("html")).toHaveAttribute("data-mode", "xray");
     await expect(page.getByTestId("xray-teardown")).toHaveCount(0);

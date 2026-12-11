@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 import { allowDraftNotes, getHomeNotes, getNote, noteIsVisible } from "../src/content/notes";
 import { versusNote } from "../src/content/notes/versus";
 
+test.describe.configure({ mode: "default" });
+
 test.describe("note curation", () => {
   test("finds only visible notes", () => {
     expect(getNote("missing")).toBeUndefined();
@@ -427,4 +429,74 @@ test.describe("reading without JavaScript", () => {
     await back.first().click();
     await expect(page).toHaveURL(/\/#notebook$/);
   });
+});
+
+test("direct article has a safe fallback and real homepage navigation", async ({ page }) => {
+  test.skip(!hasArticle, "Enable the development note preview for this journey.");
+
+  await page.goto("/notes/versus");
+  const back = page.getByRole("link", { name: "Back to Notebook", exact: true }).first();
+  await expect(back).toHaveAttribute("href", "/#notebook");
+  await expect(
+    page.getByRole("navigation", { name: "Main", exact: true }).getByRole("link", { name: "Notebook", exact: true }),
+  ).toHaveAttribute("href", "/#notebook");
+  await back.click();
+  await expect(page).toHaveURL(/\/#notebook$/);
+  await expect(page.locator("#notebook")).toBeInViewport();
+});
+
+test("native Back restores Notebook and a new tab receives an independent reader", async ({ page, context }) => {
+  test.skip(!hasArticle, "Enable the development note preview for this journey.");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const link = page.locator("#notebook-versus-link");
+  await link.click();
+  await expect(page).toHaveURL(/\/notes\/versus$/);
+  await page.goBack();
+  await expect(link).toBeFocused();
+
+  const newTabPromise = context.waitForEvent("page");
+  await link.click({ modifiers: ["ControlOrMeta"] });
+  const newTab = await newTabPromise;
+  await newTab.waitForLoadState();
+  await expect(newTab).toHaveURL(/\/notes\/versus$/);
+  await expect(newTab.getByRole("link", { name: "Back to Notebook", exact: true }).first()).toHaveAttribute(
+    "href",
+    "/#notebook",
+  );
+  await newTab.close();
+});
+
+test("article and its navigation work without JavaScript", async ({ browser, baseURL }) => {
+  test.skip(!hasArticle, "Enable the development note preview for this journey.");
+
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+  try {
+    const reader = await context.newPage();
+    await reader.goto("/notes/versus");
+    await expect(reader.getByRole("article").getByRole("heading", { level: 1 })).toHaveText(versusNote.title);
+    await expect(reader.locator(".article-prose p").first()).toBeVisible();
+    await reader.getByRole("link", { name: "Back to Notebook", exact: true }).first().click();
+    await expect(reader).toHaveURL(/\/#notebook$/);
+    await expect(reader.locator("#notebook-versus-link")).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
+test("X-Ray Notebook reading restores its mode and selected specimen", async ({ page }) => {
+  test.skip(!hasArticle, "Enable the development note preview for this journey.");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("contentinfo").getByRole("button", { name: "Enter X-Ray", exact: true }).click();
+  await page.getByRole("tab", { name: /Salaread/ }).click();
+  await page.locator("#notebook-versus-link").click();
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "editorial");
+  await page.getByRole("link", { name: "Back to Notebook", exact: true }).first().click();
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "xray");
+  await expect(page.getByRole("tab", { name: /Salaread/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#notebook-versus-link")).toBeFocused();
+  await expect(page.locator(".xray-cycle-toggle")).toHaveAttribute("aria-pressed", "true");
 });
