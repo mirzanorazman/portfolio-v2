@@ -454,3 +454,13 @@ Not every decision needs to satisfy every question. They exist to help maintain 
 The website is itself something on the worktable.
 
 It does not have to be the finished masterpiece that contains everything else.
+
+## v0.3: Depth and discoverability
+
+The homepage remains Table → Notebook → About. Notebook is a section at /#notebook, with one curated Versus entry linked to /notes/versus. There is no notes listing page.
+
+The lower row uses distinct silhouettes: Salaread's phone against a small sage mat, the compact blue Metro toy, and a modest lavender website sheet. The website sheet stays still as its shadow becomes “Show underneath.” Touch and keyboard expose the invitation without hover.
+
+Space Grotesk carries titles, DM Sans carries ordinary UI, Newsreader carries writing, and IBM Plex Mono carries useful technical/numeric information. Decorative object numbers and repeated Notes footers are removed; stable assembly identities remain internal.
+
+Reading returns to its originating artifact or Notebook context. X-Ray starts stationary with cycling requested explicitly. New projects retain default tile/specimen support and do not require an article.
