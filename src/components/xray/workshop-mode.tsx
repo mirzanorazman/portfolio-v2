@@ -103,19 +103,26 @@ function useHydrated(): boolean {
   );
 }
 
-export function WorkshopShell({
-  projects,
-  table,
-  story,
-  notebookSlot,
-  aboutSlot,
-}: {
+type WorkshopShellProps = {
   projects: Project[];
   table: TableItem[];
   story?: NoteSummary;
   notebookSlot: React.ReactNode;
   aboutSlot: React.ReactNode;
-}): React.JSX.Element {
+};
+
+export function WorkshopShell(props: WorkshopShellProps): React.JSX.Element {
+  const { visitNumber } = useWorkshopSession();
+  return <WorkshopShellContent key={visitNumber} {...props} />;
+}
+
+function WorkshopShellContent({
+  projects,
+  table,
+  story,
+  notebookSlot,
+  aboutSlot,
+}: WorkshopShellProps): React.JSX.Element {
   const hydrated = useHydrated();
   const { home, origin, patchHome } = useWorkshopSession();
   const returnOriginRef = useRef(origin);

@@ -144,6 +144,104 @@ test("restores the selected X-Ray specimen after a reading round trip", async ({
   await expect(specimen).toHaveAttribute("aria-selected", "true");
   await expect(origin).toBeFocused();
   await expect.poll(() => page.evaluate((savedY) => Math.abs(window.scrollY - savedY), scrollY)).toBeLessThan(3);
+
+  await page.reload();
+  await expect(html).toHaveAttribute("data-mode", "editorial");
+  await expect(page.getByRole("button", { name: "Present", exact: true })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("restores each workshop history entry after two reading trips", async ({ page }) => {
+  test.skip(!hasArticle, "The article requires publication or development preview.");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const html = page.locator("html");
+  const origin = page.locator("#notebook-versus-link");
+  const backToNotebook = page.getByRole("link", { name: "Back to Notebook", exact: true }).first();
+  const future = page.locator('#table [data-assemble="salaread"]').getByRole("button", { name: "Future", exact: true });
+  const specimen = page.getByRole("tab", { name: /This website/ });
+  const scrollY = () => page.evaluate(() => window.scrollY);
+  const expectScroll = (savedY: number) =>
+    expect.poll(async () => Math.abs(await scrollY() - savedY)).toBeLessThan(3);
+
+  await future.click();
+  await origin.scrollIntoViewIfNeeded();
+  const editorialY = await scrollY();
+  await origin.press("Enter");
+  await expect(page).toHaveURL(/\/notes\/versus$/);
+  await backToNotebook.click();
+  await expect(page).toHaveURL(/\/#notebook$/);
+
+  await page.getByRole("contentinfo").getByRole("button", { name: "Enter X-Ray", exact: true }).click();
+  await specimen.click();
+  await origin.scrollIntoViewIfNeeded();
+  const xrayY = await scrollY();
+  expect(Math.abs(xrayY - editorialY)).toBeGreaterThan(3);
+  await origin.click();
+  await expect(page).toHaveURL(/\/notes\/versus$/);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/#notebook$/);
+  await expect(html).toHaveAttribute("data-mode", "xray");
+  await expect(specimen).toHaveAttribute("aria-selected", "true");
+  await expectScroll(xrayY);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/notes\/versus$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(html).toHaveAttribute("data-mode", "editorial");
+  await expect(future).toHaveAttribute("aria-pressed", "true");
+  await expect(origin).toBeFocused();
+  await expectScroll(editorialY);
+
+  await page.goForward();
+  await expect(page).toHaveURL(/\/notes\/versus$/);
+  await backToNotebook.click();
+  await expect(page).toHaveURL(/\/#notebook$/);
+  await expect(html).toHaveAttribute("data-mode", "editorial");
+  await expect(future).toHaveAttribute("aria-pressed", "true");
+  await expect(origin).toBeFocused();
+  await expectScroll(editorialY);
+});
+
+test("keeps changes made to a returned workshop entry through browser history", async ({ page }) => {
+  test.skip(!hasArticle, "The article requires publication or development preview.");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const origin = page.locator("#notebook-versus-link");
+  const past = page.getByRole("button", { name: "Past", exact: true });
+  await origin.click();
+  await expect(page).toHaveURL(/\/notes\/versus$/);
+  await page.getByRole("link", { name: "Back to Notebook", exact: true }).first().click();
+  await expect(origin).toBeFocused();
+
+  await past.click();
+  await expect(past).toHaveAttribute("aria-pressed", "true");
+  const updatedScroll = await page.evaluate(() => {
+    window.scrollTo({ top: 120, behavior: "instant" });
+    const scrollY = window.scrollY;
+    window.history.back();
+    return scrollY;
+  });
+  expect(updatedScroll).toBe(120);
+  await expect(page).toHaveURL(/\/notes\/versus$/);
+  await page.goForward();
+  await expect(page).toHaveURL(/\/#notebook$/);
+  await expect(past).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(120);
+
+  await page.getByRole("navigation", { name: "Main", exact: true }).getByRole("link", { name: "About", exact: true }).click();
+  await expect(page).toHaveURL(/\/#about$/);
+  await page.getByRole("contentinfo").getByRole("button", { name: "Enter X-Ray", exact: true }).click();
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-mode", "xray");
+  await page.goBack();
+  await expect(page).toHaveURL(/\/#notebook$/);
+  await expect(html).toHaveAttribute("data-mode", "editorial");
+  await expect(past).toHaveAttribute("aria-pressed", "true");
 });
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {

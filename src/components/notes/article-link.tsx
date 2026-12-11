@@ -13,20 +13,15 @@ type ArticleLinkProps = {
 };
 
 export function ArticleLink({ slug, source, id, className, children }: ArticleLinkProps) {
-  const { setOrigin } = useWorkshopSession();
+  const { beginReading } = useWorkshopSession();
+  const href = `/notes/${slug}`;
 
   return (
     <Link
       id={id}
-      href={`/notes/${slug}`}
+      href={href}
       className={className}
-      onClick={(event) => {
-        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-          return;
-        }
-
-        setOrigin({ slug, source, focusId: id, scrollY: window.scrollY });
-      }}
+      onNavigate={() => beginReading(href, { slug, source, focusId: id, scrollY: window.scrollY })}
     >
       {children}
     </Link>
