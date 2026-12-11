@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { tableUpdated } from "@/content/workshop";
 
@@ -7,17 +8,31 @@ type SiteFrameProps = {
 };
 
 export function SiteHeader({ controls, home = false }: SiteFrameProps) {
-  const base = home ? "" : "/";
-
   return (
     <header className="masthead">
-      <a className="wordmark" href={home ? "#" : "/"} aria-label="Mirza home">
-        Mirza<span>.</span>
-      </a>
+      {home ? (
+        <a className="wordmark" href="#" aria-label="Mirza home">
+          Mirza<span>.</span>
+        </a>
+      ) : (
+        <Link className="wordmark" href="/" aria-label="Mirza home">
+          Mirza<span>.</span>
+        </Link>
+      )}
       <nav aria-label="Main">
-        <a href={`${base}#table`}>Table</a>
-        <a href={`${base}#notebook`}>Notebook</a>
-        <a href={`${base}#about`}>About</a>
+        {home ? (
+          <>
+            <a href="#table">Table</a>
+            <a href="#notebook">Notebook</a>
+            <a href="#about">About</a>
+          </>
+        ) : (
+          <>
+            <Link href="/#table">Table</Link>
+            <Link href="/#notebook">Notebook</Link>
+            <Link href="/#about">About</Link>
+          </>
+        )}
       </nav>
       {controls}
     </header>

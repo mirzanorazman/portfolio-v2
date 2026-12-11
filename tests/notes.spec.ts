@@ -244,6 +244,109 @@ test("keeps changes made to a returned workshop entry through browser history", 
   await expect(past).toHaveAttribute("aria-pressed", "true");
 });
 
+test("restores the X-Ray Notebook fragment when going Back from the reader", async ({ page }) => {
+  test.skip(!hasArticle, "The article requires publication or development preview.");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("contentinfo").getByRole("button", { name: "Enter X-Ray", exact: true }).click();
+  const specimen = page.getByRole("tab", { name: /This website/ });
+  await specimen.click();
+  await page.getByRole("navigation", { name: "Main", exact: true }).getByRole("link", { name: "Notebook", exact: true }).click();
+  await expect(page).toHaveURL(/\/#notebook$/);
+
+  const origin = page.locator("#notebook-versus-link");
+  await origin.click();
+  await expect(page).toHaveURL(/\/notes\/versus$/);
+  await expect(page.locator("article").getByRole("heading", { name: versusNote.title, level: 1, exact: true })).toBeVisible();
+  await page.goBack();
+
+  await expect(page).toHaveURL(/\/#notebook$/);
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "xray");
+  await expect(specimen).toHaveAttribute("aria-selected", "true");
+  await expect(origin).toBeFocused();
+});
+
+test("restores the reader and its return context after visiting its top fragment", async ({ page }) => {
+  test.skip(!hasArticle, "The article requires publication or development preview.");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("contentinfo").getByRole("button", { name: "Enter X-Ray", exact: true }).click();
+  const specimen = page.getByRole("tab", { name: /This website/ });
+  await specimen.click();
+  const origin = page.locator("#notebook-versus-link");
+  await origin.click();
+
+  const article = page.locator("article").getByRole("heading", { name: versusNote.title, level: 1, exact: true });
+  const backToNotebook = page.getByRole("link", { name: "Back to Notebook", exact: true }).first();
+  await expect(page).toHaveURL(/\/notes\/versus$/);
+  await expect(article).toBeVisible();
+  await page.getByRole("link", { name: "Back to the top", exact: true }).click();
+  await expect(page).toHaveURL(/\/notes\/versus#article-title$/);
+  await backToNotebook.click();
+  await expect(origin).toBeFocused();
+  await page.goBack();
+
+  await expect(page).toHaveURL(/\/notes\/versus#article-title$/);
+  await expect(article).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "editorial");
+  await page.getByRole("navigation", { name: "Main", exact: true }).getByRole("link", { name: "Notebook", exact: true }).click();
+  await expect(page).toHaveURL(/\/#notebook$/);
+  await expect(origin).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/notes\/versus#article-title$/);
+  await expect(article).toBeVisible();
+
+  await backToNotebook.click();
+  await expect(page).toHaveURL(/\/#notebook$/);
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "xray");
+  await expect(specimen).toHaveAttribute("aria-selected", "true");
+  await expect(origin).toBeFocused();
+});
+
+test("restores a known home mode across fragments before any reading trip", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const html = page.locator("html");
+  const footer = page.getByRole("contentinfo");
+  const navigation = page.getByRole("navigation", { name: "Main", exact: true });
+  await footer.getByRole("button", { name: "Enter X-Ray", exact: true }).click();
+  const specimen = page.getByRole("tab", { name: /This website/ });
+  await specimen.click();
+  await navigation.getByRole("link", { name: "About", exact: true }).click();
+  await expect(page).toHaveURL(/\/#about$/);
+  await navigation.getByRole("link", { name: "Notebook", exact: true }).click();
+  await expect(page).toHaveURL(/\/#notebook$/);
+  await footer.getByRole("button", { name: "Exit X-Ray", exact: true }).click();
+  await expect(html).toHaveAttribute("data-mode", "editorial");
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/#about$/);
+  await expect(html).toHaveAttribute("data-mode", "xray");
+  await expect(specimen).toHaveAttribute("aria-selected", "true");
+});
+
+test("opens the reader when randomUUID is unavailable", async ({ page }) => {
+  test.skip(!hasArticle, "The article requires publication or development preview.");
+
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  await page.addInitScript(() => {
+    Object.defineProperty(window.crypto, "randomUUID", { configurable: true, value: undefined });
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+
+  const origin = page.locator("#notebook-versus-link");
+  await origin.press("Enter");
+  await expect(page).toHaveURL(/\/notes\/versus$/);
+  await expect(page.getByRole("heading", { name: versusNote.title, exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Back to Notebook", exact: true }).first().click();
+  await expect(origin).toBeFocused();
+  expect(pageErrors).toEqual([]);
+});
+
 for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
   test(`reserves space for the article figure at ${viewport.width}px`, async ({ page }) => {
     test.skip(!hasArticle, "The article requires publication or development preview.");

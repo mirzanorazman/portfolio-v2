@@ -126,7 +126,7 @@ function WorkshopShellContent({
   const hydrated = useHydrated();
   const { home, origin, patchHome } = useWorkshopSession();
   const returnOriginRef = useRef(origin);
-  const [mode, setMode] = useState<WorkshopMode>(origin ? home.mode : "editorial");
+  const [mode, setMode] = useState<WorkshopMode>(home.mode);
   const [xrayStageKey, setXrayStageKey] = useState(0);
   const [veilPhase, setVeilPhase] = useState<VeilPhase>("idle");
   const [selectedProject, setSelectedProject] = useState<{

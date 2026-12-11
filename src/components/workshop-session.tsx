@@ -78,6 +78,14 @@ type Arrival = Visit & {
 const historyKey = "workshopEntryId";
 const initialEntry: WorkshopEntry = { entryId: null, visitNumber: 0, home: initialHome, origin: null };
 const getServerEntry = () => initialEntry;
+let fallbackIdCounter = 0;
+
+function createEntryId() {
+  if (typeof globalThis.crypto?.randomUUID === "function") {
+    return globalThis.crypto.randomUUID();
+  }
+  return `workshop-${Date.now()}-${++fallbackIdCounter}`;
+}
 
 function getHistoryId(state: unknown) {
   if (typeof state !== "object" || !state || !(historyKey in state)) return null;
@@ -85,8 +93,8 @@ function getHistoryId(state: unknown) {
   return typeof id === "string" ? id : null;
 }
 
-function stampHistoryEntry(id: string) {
-  window.history.replaceState({ ...window.history.state, [historyKey]: id }, "");
+function isNextAppState(state: unknown): state is Record<string, unknown> {
+  return typeof state === "object" && state !== null && "__NA" in state && state.__NA === true;
 }
 
 function currentHref() {
@@ -96,6 +104,7 @@ function currentHref() {
 
 function createWorkshopHistory() {
   const entries = new Map<string, WorkshopEntry>();
+  const routerStates = new Map<string, Record<string, unknown>>();
   const listeners = new Set<() => void>();
   let active: Visit = { pathname: "", entry: initialEntry };
   let arrival: Arrival | null = null;
@@ -103,6 +112,23 @@ function createWorkshopHistory() {
 
   function notify() {
     for (const listener of listeners) listener();
+  }
+
+  function captureRouterState(pathname: string) {
+    const state = window.history.state;
+    if (isNextAppState(state)) {
+      const rest = { ...state };
+      delete rest[historyKey];
+      routerStates.set(pathname, rest);
+    }
+  }
+
+  function stampHistoryEntry(pathname: string, id: string) {
+    const current = window.history.state;
+    const base = isNextAppState(current)
+      ? current
+      : (routerStates.get(pathname) ?? (typeof current === "object" && current ? current as Record<string, unknown> : {}));
+    window.history.replaceState({ ...base, [historyKey]: id }, "");
   }
 
   function stampedHomeId() {
@@ -127,7 +153,7 @@ function createWorkshopHistory() {
     arrival = {
       href,
       pathname: new URL(href, window.location.href).pathname,
-      entry: { entryId: crypto.randomUUID(), visitNumber: ++visitNumber, home, origin },
+      entry: { entryId: createEntryId(), visitNumber: ++visitNumber, home, origin },
       newEntry: true,
     };
   }
@@ -142,21 +168,26 @@ function createWorkshopHistory() {
       return active.pathname === pathname ? active.entry : initialEntry;
     },
     commit(pathname: string) {
+      captureRouterState(pathname);
       if (arrival?.pathname === pathname) {
         const destination = arrival;
         arrival = null;
         const arrived = currentHref() === destination.href;
-        active = { pathname, entry: arrived ? destination.entry : initialEntry };
-        const id = active.entry.entryId;
-        // Next has committed the destination. Add our ID to the entry it created.
-        if (arrived && destination.newEntry && id) {
-          entries.set(id, active.entry);
-          stampHistoryEntry(id);
-        }
+        const nextEntry = arrived ? destination.entry : initialEntry;
+        const id = nextEntry.entryId ?? createEntryId();
+        const committedEntry: WorkshopEntry = { ...nextEntry, entryId: id };
+        active = { pathname, entry: committedEntry };
+        // Re-stamp after Next's HistoryUpdater runs so Back/Forward retains our entry ID.
+        entries.set(id, committedEntry);
+        stampHistoryEntry(pathname, id);
         notify();
       } else if (active.pathname !== pathname) {
         arrival = null;
-        active = { pathname, entry: initialEntry };
+        const id = createEntryId();
+        const committedEntry: WorkshopEntry = { ...initialEntry, entryId: id };
+        active = { pathname, entry: committedEntry };
+        entries.set(id, committedEntry);
+        stampHistoryEntry(pathname, id);
         notify();
       }
     },
@@ -167,10 +198,18 @@ function createWorkshopHistory() {
       if (active.pathname === "/" && pathname !== "/" && !window.location.hash) {
         saveScroll(active.entry.entryId);
       }
-      // Plain in-page links may emit popstate without a workshop entry.
+      // Plain in-page fragment links emit popstate without a workshop entry or Next router state.
       if (!id && active.pathname === pathname) {
         arrival = null;
-        active = { ...active, entry: { ...active.entry, entryId: null } };
+        const newId = createEntryId();
+        const fragmentEntry: WorkshopEntry = {
+          ...active.entry,
+          entryId: newId,
+          origin: pathname === "/" ? null : active.entry.origin,
+        };
+        active = { pathname, entry: fragmentEntry };
+        entries.set(newId, fragmentEntry);
+        stampHistoryEntry(pathname, newId);
         notify();
         return;
       }
@@ -194,10 +233,10 @@ function createWorkshopHistory() {
       saveScroll(stampedHomeId());
     },
     beginReading(href: string, origin: ReadingOrigin) {
-      const entryId = getHistoryId(window.history.state) ?? crypto.randomUUID();
+      const entryId = getHistoryId(window.history.state) ?? createEntryId();
       const { home } = active.entry;
       entries.set(entryId, { ...active.entry, entryId, origin });
-      stampHistoryEntry(entryId);
+      stampHistoryEntry(active.pathname || window.location.pathname, entryId);
       // Give the reader its own snapshot. A later visit can update the departing home entry.
       prepareArrival(href, home, origin);
     },
