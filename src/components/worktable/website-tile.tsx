@@ -57,6 +57,8 @@ ${lit(" :focus-visible")} ${litStyle}
         <style>{lightRules}</style>
       )}
 
+      <span className="website-tape" aria-hidden="true" />
+      {/* Drawn in the entrance sketch's hand: pencil outlines, table numbers, a red ring round this tile. */}
       <div id="website-map" className="wire-grid" aria-hidden="true">
         {cells.map((cell) => (
           <div
@@ -64,11 +66,13 @@ ${lit(" :focus-visible")} ${litStyle}
             className="wire-cell"
             data-wire-key={cell.key}
             data-wire-tone={cell.tone}
+            data-wire-num={cell.number}
             data-wire-self={cell.key === project.id ? "" : undefined}
             style={{ "--wire-span": cell.span } as CSSProperties}
           />
         ))}
       </div>
+      <p className="website-here" aria-hidden="true">you are here</p>
 
       <div className="website-caption">
         <h3>
