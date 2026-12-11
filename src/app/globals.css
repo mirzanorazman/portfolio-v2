@@ -292,7 +292,7 @@ h1, h2, h3, p, figure { margin: 0; }
 .versus-actions, .metro-actions { position: relative; z-index: 2; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 18px; }
 .versus-object { min-height: 344px; padding: 20px 24px 16px; background: var(--sheet-brick); color: var(--sheet-brick-ink); display: flex; flex-direction: column; justify-content: space-between; }
 .versus-object .artifact-link:focus-visible { outline-color: var(--sheet-brick-ink); }
-.versus-actions > button.artifact-link { font-weight: 400; opacity: 0.9; }
+.versus-actions > button.artifact-link { font-weight: 400; text-decoration-color: color-mix(in srgb, currentColor 38%, transparent); }
 .versus-body { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 286px); gap: 18px; align-items: end; margin: 16px 0 14px; }
 .versus-copy { position: relative; z-index: 1; }
 .versus-copy h3 { width: fit-content; max-width: 100%; font-family: var(--display); font-size: var(--text-object-lead); font-weight: 700; line-height: 0.94; letter-spacing: -0.04em; }
@@ -483,7 +483,7 @@ h1, h2, h3, p, figure { margin: 0; }
 .article-prose figure a { display: block; max-width: 100%; margin-inline: auto; }
 .article-prose figure img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .article-prose figcaption { margin-top: 10px; color: var(--muted); font: 400 13px/1.6 var(--sans); text-align: center; }
-.article-prose pre { max-width: 100%; overflow-x: auto; padding: 16px; background: var(--paper); font: 400 14px/1.6 var(--mono); }
+.article-prose pre { max-width: 100%; overflow-x: auto; padding: 16px; background: var(--sheet-paper); border: 1px solid var(--line); border-radius: 3px; font: 400 14px/1.6 var(--mono); }
 .article-prose pre code { font: inherit; }
 .article-prose + .article-return { margin-top: 28px; }
 @media (max-width: 540px) { .note-article { margin-top: 28px; } }

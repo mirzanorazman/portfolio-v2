@@ -519,6 +519,15 @@ test("Versus brick copy, KL Metro next letter, and KJ pill meet 4.5:1 contrast",
   const versusCopyFg = await page.locator(".versus-copy p").evaluate((el) => getComputedStyle(el).color);
   expect(contrastRatio(rgb(versusCopyFg), [0xbd, 0x45, 0x2e])).toBeGreaterThanOrEqual(4.5);
 
+  const versusActionContrast = await page.locator(".versus-actions > button.artifact-link").evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { color: style.color, opacity: parseFloat(style.opacity) };
+  });
+  const blendedVersusAction = rgb(versusActionContrast.color).map((channel, index) =>
+    Math.round(channel * versusActionContrast.opacity + [0xbd, 0x45, 0x2e][index] * (1 - versusActionContrast.opacity)),
+  );
+  expect(contrastRatio(blendedVersusAction, [0xbd, 0x45, 0x2e])).toBeGreaterThanOrEqual(4.5);
+
   const nextCharFg = await page.locator(".station-word .char-next").first().evaluate((el) => getComputedStyle(el).color);
   expect(contrastRatio(rgb(nextCharFg), [0xee, 0xf4, 0xf7])).toBeGreaterThanOrEqual(4.5);
 

@@ -500,3 +500,66 @@ test("X-Ray Notebook reading restores its mode and selected specimen", async ({ 
   await expect(page.locator("#notebook-versus-link")).toBeFocused();
   await expect(page.locator(".xray-cycle-toggle")).toHaveAttribute("aria-pressed", "true");
 });
+
+test("reader code blocks use a distinct surface from the page ground", async ({ page }) => {
+  test.skip(!hasArticle, "Enable the development note preview for this journey.");
+
+  await page.goto("/notes/versus");
+  const backgrounds = await page.evaluate(() => {
+    const pre = document.createElement("pre");
+    pre.innerHTML = "<code>const rating = 1600;</code>";
+    document.querySelector(".article-prose")?.appendChild(pre);
+    const bodyBg = getComputedStyle(document.body).backgroundColor;
+    const preBg = getComputedStyle(pre).backgroundColor;
+    pre.remove();
+    return { bodyBg, preBg };
+  });
+  expect(backgrounds.preBg).not.toBe(backgrounds.bodyBg);
+});
+
+test("website-origin X-Ray exit restores website focus and scroll after a Notebook reading round trip", async ({ page }) => {
+  test.skip(!hasArticle, "Enable the development note preview for this journey.");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const trigger = page.getByRole("button", { name: "This website: Show underneath — enter X-Ray", exact: true });
+  await trigger.scrollIntoViewIfNeeded();
+  const entryY = await page.evaluate(() => window.scrollY);
+  await trigger.click();
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "xray");
+
+  const origin = page.locator("#notebook-versus-link");
+  await origin.click();
+  await expect(page).toHaveURL(/\/notes\/versus$/);
+  await page.getByRole("link", { name: "Back to Notebook", exact: true }).first().click();
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "xray");
+  await expect(origin).toBeFocused();
+
+  await page.getByRole("banner").getByRole("button", { name: "Exit X-Ray", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "editorial");
+  await expect(trigger).toBeFocused();
+  await expect.poll(async () => Math.abs(await page.evaluate(() => window.scrollY) - entryY)).toBeLessThan(3);
+});
+
+test("Metro completion persists across a reading round trip without stealing focus from the reading origin", async ({ page }) => {
+  test.skip(!hasArticle, "Enable the development note preview for this journey.");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const toy = page.locator('[data-assemble="metro"]');
+  const skip = toy.getByRole("button", { name: "Skip stop", exact: true });
+  for (let i = 0; i < 4; i++) {
+    await skip.click();
+  }
+  await expect(toy.getByRole("status")).toContainText("Route complete");
+  await expect(toy.getByRole("button", { name: "Start again", exact: true })).toBeVisible();
+
+  const origin = page.locator("#notebook-versus-link");
+  await origin.click();
+  await expect(page).toHaveURL(/\/notes\/versus$/);
+  await page.getByRole("link", { name: "Back to Notebook", exact: true }).first().click();
+  await expect(origin).toBeFocused();
+  await expect(toy.getByRole("status")).toContainText("Route complete");
+  await expect(toy.getByRole("button", { name: "Start again", exact: true })).toBeVisible();
+  await expect(toy.getByRole("textbox")).toBeDisabled();
+});
