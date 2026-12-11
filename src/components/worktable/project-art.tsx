@@ -14,14 +14,19 @@ export function BadmintonArt() {
         </g>
       </g>
       <g className="badminton-shuttle">
-        <g transform="translate(254 88) rotate(-20)">
-          <path d="M0 0L-30-56Q-6-68 18-52L10 7" fill="#f6f1dc" stroke="#292b26" strokeWidth="1.4" />
-          <path d="M0 0L-17-60M4 3L-5-61M8 5L7-57M-24-46L16-42M-17-30L13-26M-9-15L12-12" stroke="#b9b6a2" strokeWidth="1.1" />
-          <path d="M0 0Q-7 11 1 18Q10 23 16 13L10 7Z" fill="#292b26" />
-          <path d="M0 2L11 8" stroke="#f6f1dc" strokeWidth="1.8" />
+        <g transform="translate(282 72) rotate(62)">
+          <path d="M-9.5 0L-22.5 48Q0 54.5 22.5 48L9.5 0Z" fill="#f6f1dc" />
+          <path
+            d="M-7.3 0.5L-17.55 49.3M-3.9 0.5L-9.45 50.7M0 0.5V51.25M3.9 0.5L9.45 50.7M7.3 0.5L17.55 49.3M-12.75 12Q0 15.6 12.75 12M-16 24Q0 28.6 16 24"
+            stroke="#b9b6a2"
+            strokeWidth="1.05"
+          />
+          <path d="M-9.5 0L-22.5 48Q0 54.5 22.5 48L9.5 0Z" stroke="#292b26" strokeWidth="1.4" strokeLinejoin="round" />
+          <path d="M-9.5 0V-3.5A9.5 9.5 0 0 1 9.5 -3.5V0Q0 2.6 -9.5 0Z" fill="#292b26" stroke="#292b26" strokeWidth="1.4" strokeLinejoin="round" />
+          <path d="M-8.6 -2.2Q0 0.2 8.6 -2.2" stroke="#f6f1dc" strokeWidth="1.8" />
         </g>
       </g>
-      <path className="badminton-trail" data-court-line="" pathLength="1" strokeDasharray="1" d="M188 122Q218 106 244 96" stroke="#f3dfbd" strokeWidth="1.4" opacity="0.7" />
+      <path className="badminton-trail" data-court-line="" pathLength="1" strokeDasharray="1" d="M164 140Q198 116 228 100" stroke="#f3dfbd" strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
     </svg>
   );
 }
