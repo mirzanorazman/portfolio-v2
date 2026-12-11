@@ -11,3 +11,7 @@ next-env.d.ts
 !.env.example
 .reanimate/
 .superpowers/
+
+# Local Claude Code config (machine-specific paths) and its worktrees
+.claude/launch.json
+.claude/worktrees/
