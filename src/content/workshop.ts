@@ -53,6 +53,7 @@ export type Project = {
   sheet?: Sheet;
   summary: string;
   makingNote: string;
+  storySlug?: string;
   /** X-Ray's making-of log: a few short lines on how it was built, what broke, what changed. */
   makingOf?: string[];
   liveUrl?: string;
@@ -226,6 +227,7 @@ export const tableUpdated = "Dec 2026";
 export const projectById: Record<string, Project> = {
   versus: {
     id: "versus",
+    storySlug: "versus",
     title: "Versus",
     label: "Badminton league & Elo tracker",
     tag: "Badminton league",
@@ -370,7 +372,6 @@ export const table: TableItem[] = [
   { kind: "project", id: "salaread", width: "narrow" },
   { kind: "project", id: "metro", width: "medium" },
   { kind: "project", id: "website", width: "slim" },
-  { kind: "note", id: "table-rule", width: "full" },
 ];
 
 export const notebookEntries: NotebookEntry[] = [

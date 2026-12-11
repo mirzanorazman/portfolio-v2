@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { WorkshopSessionProvider } from "@/components/workshop-session";
 import "@fontsource-variable/space-grotesk";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/400-italic.css";
@@ -17,8 +18,10 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" data-mode="editorial">
-      <body>{children}</body>
+    <html lang="en" data-mode="editorial" data-scroll-behavior="smooth">
+      <body>
+        <WorkshopSessionProvider>{children}</WorkshopSessionProvider>
+      </body>
     </html>
   );
 }

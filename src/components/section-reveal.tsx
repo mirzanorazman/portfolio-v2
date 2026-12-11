@@ -28,10 +28,12 @@ export function SectionReveal({ children, className }: SectionRevealProps) {
       { threshold: 0.02, rootMargin: "0px 0px 40px 0px" },
     );
     observer.observe(el);
+    el.addEventListener("focusin", reveal);
     window.addEventListener("hashchange", reveal);
 
     return () => {
       observer.disconnect();
+      el.removeEventListener("focusin", reveal);
       window.removeEventListener("hashchange", reveal);
       delete el.dataset.reveal;
     };

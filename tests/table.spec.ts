@@ -35,7 +35,7 @@ const lego: Project = {
   makingNote: "Fixture project for tests.",
 };
 const bench = [...projects, lego];
-const withLego: TableItem[] = [...table.slice(0, -1), { kind: "project", id: lego.id, width: "full" }, table.at(-1)!];
+const withLego: TableItem[] = [...table, { kind: "project", id: lego.id, width: "full" }];
 
 const render = (
   items: readonly TableItem[],
@@ -59,17 +59,17 @@ test("today's table reproduces the hand-drawn 7+5 / 4+5+3 composition", () => {
     ["salaread", "03", 1, 0, 4],
     ["metro", "04", 1, 4, 5],
     ["website", "05", 1, 9, 3],
-    ["note:table-rule", "06", 2, 0, 12],
   ]);
-  expect(tableRange(placed)).toBe("[ 01 — 06 ]");
+  expect(tableRange(placed)).toBe("[ 01 — 05 ]");
   expect(shelfProjects(projects, table)).toEqual([]);
+  const html = render(table, projects);
+  expect(html).not.toContain('data-assemble="note:table-rule"');
 });
 
 test("a sixth thing laid on the table is numbered, drawn in the plan and the teardown", () => {
   const placed = placeTable(withLego);
   expect(placed.find((entry) => entry.key === lego.id)).toMatchObject({ number: "06", row: 2, span: 12 });
-  expect(placed.at(-1)).toMatchObject({ key: "note:table-rule", number: "07" });
-  expect(tableRange(placed)).toBe("[ 01 — 07 ]");
+  expect(tableRange(placed)).toBe("[ 01 — 06 ]");
 
   const slots = planSlots(placed);
   expect(slots.map((slot) => slot.key)).toEqual(["versus", "photo:annapurna", "salaread", "metro", "website", lego.id]);
@@ -83,13 +83,12 @@ test("a sixth thing laid on the table is numbered, drawn in the plan and the tea
 
   const html = render(withLego, bench);
   expect(html).toContain(`data-assemble="${lego.id}"`);
-  expect(html).toContain("06 / LEGO");
-  expect(html).toContain("Experiment");
+  expect(html).toContain("Half built");
   expect(html).toContain("Bags 1–4 of 9");
+  expect(html).not.toContain("06 / LEGO");
+  expect(html).toContain("About Train station build");
   expect(html).toContain("No screens yet");
   expect(html).not.toContain("Also on the bench.");
-  // The wireframe tile draws the new cell too.
-  expect(html.match(/data-wire-cell=""/g)).toHaveLength(6);
 });
 
 test("a project left off the table sits on the shelf, numbered after it", () => {
@@ -101,8 +100,9 @@ test("a project left off the table sits on the shelf, numbered after it", () => 
   const html = render(table, list);
   expect(html).toContain("Also on the bench.");
   expect(html).toMatch(/class="bench-shelf"[\s\S]*data-state="shelved"/);
-  expect(html).toContain("07 / LEGO");
-  expect(html).toContain("Shelved");
+  expect(html).toContain("Half built");
+  expect(html).not.toContain("06 / LEGO");
+  expect(html).toContain("About Train station build");
 });
 
 test("a table entry for a project that doesn't exist is skipped, not rendered broken", () => {
@@ -150,18 +150,17 @@ test("multiple keyed photos and notes render distinctly and missing photo/note i
     ["salaread", "03"],
     ["metro", "04"],
     ["website", "05"],
-    ["note:table-rule", "06"],
-    ["photo:cameron-highlands", "07"],
-    ["note:second-note", "08"],
+    ["photo:cameron-highlands", "06"],
+    ["note:second-note", "07"],
   ]);
 
   const html = render(extendedTable, projects, { photos: allPhotos, fragments: allFragments });
   expect(html).toContain('data-assemble="photo:annapurna"');
   expect(html).toContain('data-assemble="photo:cameron-highlands"');
-  expect(html).toContain("02 / Camera roll");
-  expect(html).toContain("07 / Camera roll");
+  expect(html).not.toContain("02 / Camera roll");
+  expect(html).not.toContain("06 / Camera roll");
   expect(html).toContain(secondPhoto.title);
-  expect(html).toContain('data-assemble="note:table-rule"');
+  expect(html).not.toContain('data-assemble="note:table-rule"');
   expect(html).toContain('data-assemble="note:second-note"');
   expect(html).toContain(secondFragment.quote);
   expect(html).toContain(secondFragment.noteSubtitle);
@@ -180,5 +179,5 @@ test("projectTableNumbers aligns table numbers and assigns subsequent numbers to
   expect(numbers.get("salaread")).toBe("03");
   expect(numbers.get("metro")).toBe("04");
   expect(numbers.get("website")).toBe("05");
-  expect(numbers.get(shelved.id)).toBe("07");
+  expect(numbers.get(shelved.id)).toBe("06");
 });

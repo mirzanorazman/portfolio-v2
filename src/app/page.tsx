@@ -2,16 +2,20 @@ import { Notebook } from "@/components/notebook";
 import { ProfileLinks } from "@/components/profile-links";
 import { SectionReveal } from "@/components/section-reveal";
 import { WorkshopShell } from "@/components/xray/workshop-mode";
+import { allowDraftNotes, getHomeNotes } from "@/content/notes";
 import { projects, table } from "@/content/workshop";
 
 export default function Home() {
+  const notes = getHomeNotes(allowDraftNotes());
+
   return (
     <WorkshopShell
       projects={projects}
       table={table}
+      story={notes.find((note) => note.slug === "versus")}
       notebookSlot={
         <SectionReveal>
-          <Notebook />
+          <Notebook notes={notes} />
         </SectionReveal>
       }
       aboutSlot={

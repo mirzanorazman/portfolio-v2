@@ -1,18 +1,22 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useWorkshopSession } from "@/components/workshop-session";
 import { salareadViews, type SalareadViewId } from "@/content/workshop";
 import { MissingScreen, useFailedScreens } from "./missing-screen";
 import { ProjectObject, type TileProps } from "./project-object";
 
 export function SalareadTile(props: TileProps) {
   const { project } = props;
-  const [viewId, setViewId] = useState<SalareadViewId>("present");
-  const foundIndex = salareadViews.findIndex((view) => view.id === viewId);
+  const { home, patchHome } = useWorkshopSession();
+  const foundIndex = salareadViews.findIndex((view) => view.id === home.salareadView);
   const activeViewIndex = foundIndex >= 0 ? foundIndex : 1;
   const activeView = salareadViews[activeViewIndex];
   const [failedScreens, markFailed] = useFailedScreens();
+
+  function setViewId(salareadView: SalareadViewId) {
+    patchHome({ salareadView });
+  }
 
   const switcher = (
     <div className="salaread-switcher" role="group" aria-label="Salaread prototype views">
@@ -33,10 +37,17 @@ export function SalareadTile(props: TileProps) {
   return (
     <ProjectObject
       {...props}
-      onOpen={(proj) => props.onOpen(proj, activeViewIndex)}
       className="salaread-object"
-      footerStart={switcher}
-      footerClassName="salaread-footer"
+      metadata={<p className="project-status">In progress</p>}
+      actions={
+        <button
+          type="button"
+          className="artifact-link"
+          onClick={() => props.onOpen(project, activeViewIndex)}
+        >
+          Open Salaread prototype
+        </button>
+      }
     >
       <div className="salaread-head">
         <h3>{project.title}</h3>
@@ -45,9 +56,6 @@ export function SalareadTile(props: TileProps) {
 
       <div className="salaread-stage">
         <div className="salaread-frame-wrap">
-          <span key={activeView.id} className="dev-callout" data-salaread-callout="">
-            ← {activeView.callout}
-          </span>
           <div className="salaread-proto-frame" data-salaread-frame="">
             {failedScreens.has(activeView.src) ? (
               <MissingScreen label="Screen didn’t load" detail={activeView.alt} />
@@ -66,6 +74,12 @@ export function SalareadTile(props: TileProps) {
           </div>
         </div>
       </div>
+
+      <p className="salaread-callout" data-salaread-callout="">
+        {activeView.callout}
+      </p>
+
+      {switcher}
     </ProjectObject>
   );
 }

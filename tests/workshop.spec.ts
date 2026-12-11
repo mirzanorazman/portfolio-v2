@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { notebookEntries, photoStudy, projectById, projects, salareadViews, tableFragment } from "../src/content/workshop";
+import { photoStudy, projectById, projects, salareadViews } from "../src/content/workshop";
 
 test("the workshop introduces its table, notebook, and point of view", async ({ page }) => {
   await page.goto("/");
@@ -13,7 +13,7 @@ test("the workshop introduces its table, notebook, and point of view", async ({ 
   await expect(page.getByRole("heading", { name: "On the table.", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Versus", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: photoStudy.title, exact: true })).toBeVisible();
-  await expect(page.getByText(tableFragment.quote, { exact: true })).toBeVisible();
+  await expect(page.locator('[data-assemble="note:table-rule"]')).toHaveCount(0);
 });
 
 test("presents Mirza identity with sans/mono table typography and serif notebook", async ({ page }) => {
@@ -96,7 +96,7 @@ test("KL Metro Typing responds to lowercase typing, tolerates typos + backspace,
 test("project dialogs render real screenshots and live app link without broken images", async ({ page }) => {
   await page.goto("/");
 
-  await page.getByRole("button", { name: "Notes on KL Metro Typing", exact: true }).click();
+  await page.getByRole("button", { name: "About KL Metro Typing", exact: true }).click();
   const metroDialog = page.getByRole("dialog", { name: "KL Metro Typing", exact: true });
   await expect(metroDialog).toBeVisible();
   const liveLink = metroDialog.getByRole("link", { name: /kl-metro-typing\.vercel\.app/ });
@@ -109,7 +109,7 @@ test("project dialogs render real screenshots and live app link without broken i
   await expect.poll(() => metroImg.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
   await metroDialog.getByRole("button", { name: "Close details", exact: true }).click();
 
-  await page.getByRole("button", { name: "Notes on Versus", exact: true }).click();
+  await page.getByRole("button", { name: "View Versus screens", exact: true }).click();
   const versusDialog = page.getByRole("dialog", { name: "Versus", exact: true });
   const versusImg = versusDialog.locator(".dialog-media-stage img");
   await expect.poll(() => versusImg.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
@@ -118,7 +118,7 @@ test("project dialogs render real screenshots and live app link without broken i
 
 test("project dialog keeps its content mounted while its exit transition runs", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Notes on Versus", exact: true }).click();
+  await page.getByRole("button", { name: "View Versus screens", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Versus", exact: true });
   await expect(dialog).toBeVisible();
 
@@ -138,15 +138,15 @@ test("project dialog keeps its content mounted while its exit transition runs", 
   ).toBe(true);
 });
 
-test("mid-flight Next stop continues from the train's live position instead of snapping back", async ({ page }) => {
+test("mid-flight Skip stop continues from the train's live position instead of snapping back", async ({ page }) => {
   await page.goto("/");
   const metro = page.locator('#table [data-assemble="metro"]');
   const train = metro.getByTestId("train");
-  const nextBtn = metro.getByRole("button", { name: "Next stop", exact: true });
+  const skipBtn = metro.getByRole("button", { name: "Skip stop", exact: true });
 
-  await nextBtn.click();
+  await skipBtn.click();
   await page.waitForTimeout(220);
-  await nextBtn.click();
+  await skipBtn.click();
 
   const startX = await train.evaluate((el) => {
     const anim = el.getAnimations()[0];
@@ -193,7 +193,7 @@ test("the table arrives early and the mobile page fits its viewport", async ({ p
 
 test("project details close with Escape and return focus to their trigger", async ({ page }) => {
   await page.goto("/");
-  const trigger = page.getByRole("button", { name: "Notes on Versus", exact: true });
+  const trigger = page.getByRole("button", { name: "View Versus screens", exact: true });
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "Versus", exact: true });
   await expect(dialog).toBeVisible();
@@ -218,8 +218,14 @@ test("project details close with Escape and return focus to their trigger", asyn
 
 test("each project opens its own content and the close button restores focus", async ({ page }) => {
   await page.goto("/");
-  for (const project of Object.values(projectById)) {
-    const trigger = page.getByRole("button", { name: `Notes on ${project.title}`, exact: true });
+  const triggers: Array<[keyof typeof projectById, string]> = [
+    ["versus", "View Versus screens"],
+    ["salaread", "Open Salaread prototype"],
+    ["metro", "About KL Metro Typing"],
+  ];
+  for (const [id, label] of triggers) {
+    const project = projectById[id];
+    const trigger = page.getByRole("button", { name: label, exact: true });
     await trigger.click();
     const dialog = page.getByRole("dialog", { name: project.title, exact: true });
     await expect(dialog).toBeVisible();
@@ -243,7 +249,7 @@ test("a touch caption toggles on and off without opening project details", async
   try {
     const page = await context.newPage();
     await page.goto("/");
-    const trigger = page.getByRole("button", { name: `${photoStudy.alt} — photo caption`, exact: true });
+    const trigger = page.getByRole("button", { name: `Read caption: ${photoStudy.title}`, exact: true });
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
     await expect(trigger).toHaveAccessibleDescription(photoStudy.caption);
     const captionId = await trigger.getAttribute("aria-controls");
@@ -256,7 +262,7 @@ test("a touch caption toggles on and off without opening project details", async
     await trigger.tap();
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
     await expect(caption).toBeHidden();
-    await page.getByRole("button", { name: "Next stop", exact: true }).tap();
+    await page.getByRole("button", { name: "Skip stop", exact: true }).tap();
     await expect(page.getByRole("dialog")).toHaveCount(0);
   } finally {
     await context.close();
@@ -275,7 +281,7 @@ test("repeated train sends leave one active trip and one arrival", async ({ page
       }
     }).observe(tracked, { attributes: true, attributeFilter: ["data-arrived"], attributeOldValue: true });
   });
-  const send = page.getByRole("button", { name: "Next stop", exact: true });
+  const send = page.getByRole("button", { name: "Skip stop", exact: true });
   await send.click();
   await send.click();
   await send.click();
@@ -289,37 +295,10 @@ test("repeated train sends leave one active trip and one arrival", async ({ page
 test("reduced motion sends the train directly to its destination", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await page.getByRole("button", { name: "Next stop", exact: true }).click();
+  await page.getByRole("button", { name: "Skip stop", exact: true }).click();
   const train = page.getByTestId("train");
   await expect(train).toHaveAttribute("data-arrived", "true");
   expect(await train.evaluate((element) => element.getAnimations().length)).toBe(0);
-});
-
-test("notebook entries reveal draft previews", async ({ page }) => {
-  await page.goto("/");
-  const entries = page.locator("#notebook details");
-  await expect(entries).toHaveCount(3);
-  for (const [index, entry] of notebookEntries.entries()) {
-    await expect(entries.nth(index).locator("summary")).toContainText(entry.title);
-    await expect(entries.nth(index)).not.toHaveAttribute("open");
-  }
-
-  const first = entries.first();
-  const summary = first.locator("summary");
-  await summary.click();
-  await expect(first).toHaveAttribute("open", "");
-  await expect(first.getByText("Draft preview", { exact: true })).toBeVisible();
-  await summary.click();
-  await expect(first).not.toHaveAttribute("open");
-  await expect(first.getByText("Draft preview", { exact: true })).toBeHidden();
-
-  await summary.focus();
-  await page.keyboard.press("Enter");
-  await expect(first).toHaveAttribute("open", "");
-  await entries.nth(1).locator("summary").focus();
-  await page.keyboard.press("Space");
-  await expect(entries.nth(1)).toHaveAttribute("open", "");
-  await expect(first).toHaveAttribute("open", "");
 });
 
 test("a missing photograph keeps a readable photograph placeholder", async ({ page }) => {
@@ -330,19 +309,16 @@ test("a missing photograph keeps a readable photograph placeholder", async ({ pa
   await page.goto("/");
   await expect(page.getByRole("img", { name: "Photo placeholder", exact: true })).toBeVisible();
   await expect(page.getByText("Room for a photograph.", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: `${photoStudy.alt} — photo caption`, exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: `Read caption: ${photoStudy.title}`, exact: true })).toBeEnabled();
 });
 
-test("content and notebook previews remain usable without JavaScript", async ({ browser, baseURL }) => {
+test("content remains usable without JavaScript", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
   try {
     const page = await context.newPage();
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "On the table.", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Skip entrance", exact: true })).toBeHidden();
-    const entry = page.locator("#notebook details").first();
-    await entry.locator("summary").click();
-    await expect(entry.getByText("Draft preview", { exact: true })).toBeVisible();
     for (const object of await page.locator("#table [data-assemble]").all()) {
       await expect(object).toHaveCSS("opacity", "1");
     }
@@ -473,7 +449,7 @@ test("a screen that fails to load is drawn as a plan that says what it would sho
   await page.getByRole("button", { name: "Present", exact: true }).click();
   await expect(salaread).toBeVisible();
 
-  await page.getByRole("button", { name: "Notes on Versus", exact: true }).click();
+  await page.getByRole("button", { name: "View Versus screens", exact: true }).click();
   const dialogFallback = page.getByRole("dialog").locator("[data-missing-screen]");
   await expect(dialogFallback).toContainText("Screen didn’t load");
   await expect(dialogFallback).toContainText(versusShot.alt);
@@ -508,10 +484,10 @@ test("↗ only marks links that leave the site", async ({ page }) => {
   expect(misused).toEqual([]);
 });
 
-test("KL Metro Typing footer links directly to the live Vercel app", async ({ page }) => {
+test("KL Metro Typing actions link directly to the live Vercel app", async ({ page }) => {
   await page.goto("/");
   const metro = page.locator('#table [data-assemble="metro"]');
-  const link = metro.locator(".tile-footer").getByRole("link", { name: /Live at kl-metro-typing\.vercel\.app/ });
+  const link = metro.locator(".metro-actions").getByRole("link", { name: /Play full game/ });
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute("href", "https://kl-metro-typing.vercel.app");
   await expect(link).toHaveAttribute("target", "_blank");
@@ -543,6 +519,15 @@ test("Versus brick copy, KL Metro next letter, and KJ pill meet 4.5:1 contrast",
   const versusCopyFg = await page.locator(".versus-copy p").evaluate((el) => getComputedStyle(el).color);
   expect(contrastRatio(rgb(versusCopyFg), [0xbd, 0x45, 0x2e])).toBeGreaterThanOrEqual(4.5);
 
+  const versusActionContrast = await page.locator(".versus-actions > button.artifact-link").evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { color: style.color, opacity: parseFloat(style.opacity) };
+  });
+  const blendedVersusAction = rgb(versusActionContrast.color).map((channel, index) =>
+    Math.round(channel * versusActionContrast.opacity + [0xbd, 0x45, 0x2e][index] * (1 - versusActionContrast.opacity)),
+  );
+  expect(contrastRatio(blendedVersusAction, [0xbd, 0x45, 0x2e])).toBeGreaterThanOrEqual(4.5);
+
   const nextCharFg = await page.locator(".station-word .char-next").first().evaluate((el) => getComputedStyle(el).color);
   expect(contrastRatio(rgb(nextCharFg), [0xee, 0xf4, 0xf7])).toBeGreaterThanOrEqual(4.5);
 
@@ -565,41 +550,17 @@ test("Editorial hero omits decorative kickers and section indices while renderin
   await expect(pencilWord.locator("svg.intro-pencil-mark")).toBeVisible();
 });
 
-test("Notebook rows show Draft before opening and link directly to related project Notes dialogs", async ({ page }) => {
-  await page.goto("/");
-  const entries = page.locator("#notebook details");
-  for (let i = 0; i < notebookEntries.length; i++) {
-    await expect(entries.nth(i)).not.toHaveAttribute("open");
-    await expect(entries.nth(i).locator("summary")).toContainText("Draft");
-  }
-
-  const first = entries.first();
-  await first.locator("summary").click();
-  await expect(first).toHaveAttribute("open", "");
-
-  const related = first.locator(".notebook-related");
-  for (const title of ["Versus", "Salaread", "KL Metro Typing"]) {
-    const button = related.getByRole("button", { name: title, exact: true });
-    await expect(button).toBeVisible();
-    await button.click();
-    const dialog = page.getByRole("dialog", { name: title, exact: true });
-    await expect(dialog).toBeVisible();
-    await dialog.getByRole("button", { name: "Close details", exact: true }).click();
-    await expect(dialog).toBeHidden();
-  }
-});
-
-test("Salaread Notes opens on the active view, places Making note above portrait media, and closes on backdrop click", async ({ page }) => {
+test("Salaread prototype opens on the active view, places Making note above portrait media, and closes on backdrop click", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
 
   const salaread = page.locator('#table [data-assemble="salaread"]');
-  await salaread.getByRole("button", { name: "Notes on Salaread", exact: true }).click();
+  await salaread.getByRole("button", { name: "Open Salaread prototype", exact: true }).click();
 
   const dialog = page.getByRole("dialog", { name: "Salaread", exact: true });
   await expect(dialog).toBeVisible();
 
-  const presentThumb = dialog.locator(".dialog-media-thumb", { hasText: "Present" });
+  const presentThumb = dialog.getByRole("button", { name: "Present", exact: true });
   await expect(presentThumb).toHaveAttribute("aria-pressed", "true");
   await expect(presentThumb).not.toContainText("safe-to-spend model");
 
@@ -617,13 +578,13 @@ test("Salaread Notes opens on the active view, places Making note above portrait
   await expect(dialog).toBeHidden();
 
   await salaread.getByRole("button", { name: "Future", exact: true }).click();
-  await salaread.getByRole("button", { name: "Notes on Salaread", exact: true }).click();
+  await salaread.getByRole("button", { name: "Open Salaread prototype", exact: true }).click();
   await expect(dialog).toBeVisible();
-  await expect(dialog.locator(".dialog-media-thumb", { hasText: "Future" })).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog.getByRole("button", { name: "Future", exact: true })).toHaveAttribute("aria-pressed", "true");
   await dialog.getByRole("button", { name: "Close details", exact: true }).click();
 });
 
-test("Footer shows Last rearranged, Replay entrance, and Enter X-Ray at readable size alongside This website Notes", async ({ page }) => {
+test("Footer shows Last rearranged, Replay entrance, and Enter X-Ray at readable size alongside the website sheet", async ({ page }) => {
   await page.goto("/");
   const footer = page.getByRole("contentinfo");
   await expect(footer).toContainText("Last rearranged");
@@ -635,11 +596,9 @@ test("Footer shows Last rearranged, Replay entrance, and Enter X-Ray at readable
   expect(footerTextSize).toBeGreaterThanOrEqual(12);
   expect(footerLinkSize).toBeGreaterThanOrEqual(12);
 
-  await page.getByRole("button", { name: "Notes on This website", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "This website", exact: true });
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Replay entrance", exact: true })).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Replay X-Ray teardown", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Show underneath: enter X-Ray", exact: true }),
+  ).toBeVisible();
 });
 
 test("Editorial headline verbs reveal hover objects above build/shoot and below tinkering without shifting words", async ({ page }) => {

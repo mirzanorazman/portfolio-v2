@@ -9,6 +9,7 @@ export type ProjectDialogProps = {
   onClose: () => void;
   onReplayEntrance?: () => void;
   onReplayTeardown?: () => void;
+  teardownReplayDisabled?: boolean;
 };
 
 export function ProjectDialog({
@@ -17,6 +18,7 @@ export function ProjectDialog({
   onClose,
   onReplayEntrance,
   onReplayTeardown,
+  teardownReplayDisabled,
 }: ProjectDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -73,6 +75,10 @@ export function ProjectDialog({
       : 0;
   const activeMedia = mediaList[activeIndex];
   const [failedScreens, markFailed] = useFailedScreens();
+  const [loadedScreens, setLoadedScreens] = useState<string[]>([]);
+  const mediaLoading = Boolean(
+    activeMedia && !loadedScreens.includes(activeMedia.src) && !failedScreens.has(activeMedia.src),
+  );
 
   return (
     <dialog
@@ -153,6 +159,7 @@ export function ProjectDialog({
                   <button
                     type="button"
                     className="dialog-replay-button"
+                    disabled={teardownReplayDisabled}
                     onClick={() => {
                       dialogRef.current?.close();
                       onReplayTeardown();
@@ -174,7 +181,31 @@ export function ProjectDialog({
 
           {activeMedia && (
             <div className="dialog-media">
-              <div className="dialog-media-stage" data-orientation={activeMedia.orientation ?? "landscape"}>
+              {mediaList.length > 1 && (
+                <div className="dialog-media-thumbs" role="group" aria-label={`${activeProject.title} screenshots`}>
+                  {mediaList.map((item, index) => (
+                    <button
+                      key={item.src}
+                      type="button"
+                      className="dialog-media-thumb"
+                      aria-pressed={index === activeIndex}
+                      onClick={() => setMediaSelection({ projectId: activeProject.id, index })}
+                    >
+                      <span>{item.shortLabel ?? item.caption}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div
+                className="dialog-media-stage"
+                data-orientation={activeMedia.orientation ?? "landscape"}
+                aria-busy={mediaLoading}
+              >
+                {mediaLoading && (
+                  <span className="dialog-media-loading" role="status">
+                    Loading screen…
+                  </span>
+                )}
                 {failedScreens.has(activeMedia.src) ? (
                   <MissingScreen label="Screen didn’t load" detail={activeMedia.alt} />
                 ) : (
@@ -186,27 +217,24 @@ export function ProjectDialog({
                     height={640}
                     unoptimized
                     className="dialog-media-img"
+                    onLoad={() =>
+                      setLoadedScreens((previous) =>
+                        previous.includes(activeMedia.src) ? previous : [...previous, activeMedia.src],
+                      )
+                    }
                     onError={() => markFailed(activeMedia.src)}
                   />
                 )}
               </div>
               <p className="dialog-media-caption">{activeMedia.caption}</p>
-              {mediaList.length > 1 && (
-                <div className="dialog-media-thumbs" role="group" aria-label={`${activeProject.title} screenshots`}>
-                  {mediaList.map((item, index) => (
-                    <button
-                      key={item.src}
-                      type="button"
-                      className="dialog-media-thumb"
-                      aria-pressed={index === activeIndex}
-                      onClick={() => setMediaSelection({ projectId: activeProject.id, index })}
-                    >
-                      <span>{String(index + 1).padStart(2, "0")}</span>
-                      <span>{item.shortLabel ?? item.caption}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
+              <a
+                className="artifact-link"
+                href={activeMedia.src}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                View full-size image
+              </a>
             </div>
           )}
         </>

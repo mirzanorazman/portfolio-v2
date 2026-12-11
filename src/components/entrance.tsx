@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
+import { useWorkshopSession } from "@/components/workshop-session";
 import { useWorkshopMode } from "@/components/xray/workshop-mode";
 import { tablePlan } from "@/components/worktable/table-layout";
 import { planBoxPath, type PlanTone } from "@/components/worktable/table-plan";
@@ -13,7 +14,7 @@ const PLAN_TONE_CLASS: Record<PlanTone, string | undefined> = {
 };
 
 /** Objects with their own entrance choreography below; any other object settles in plainly. */
-const CHOREOGRAPHED = new Set(["versus", "salaread", "metro", "website"]);
+const CHOREOGRAPHED = new Set(["versus", "salaread", "metro"]);
 
 const sessionKey = "workshop:entrance-seen:v1";
 let seenInMemory = false;
@@ -38,6 +39,7 @@ function rememberEntrance() {
 
 export function Entrance() {
   const { mode, isTransitioning, registerReplayEntrance } = useWorkshopMode();
+  const { origin } = useWorkshopSession();
   const modeRef = useRef(mode);
   const transitioningRef = useRef(isTransitioning);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -104,7 +106,6 @@ export function Entrance() {
       const salareadCallout = table.querySelector<HTMLElement>("[data-salaread-callout]");
       const metro = table.querySelector<HTMLElement>('[data-assemble="metro"]');
       const metroRail = table.querySelector<SVGPathElement>("[data-metro-rail]");
-      const wireCells = Array.from(table.querySelectorAll<HTMLElement>("[data-wire-cell]"));
       const fragments = Array.from(table.querySelectorAll<HTMLElement>('[data-assemble-kind="note"]'));
       const pencilMarks = Array.from(document.querySelectorAll<SVGPathElement>("[data-pencil-mark]"));
 
@@ -190,13 +191,6 @@ export function Entrance() {
               0.95,
             );
           }
-          if (wireCells.length > 0) {
-            timeline.from(
-              wireCells,
-              { opacity: 0.25, scale: 0.95, stagger: 0.035, duration: 0.34, ease: "power3.out", immediateRender: false },
-              0.96,
-            );
-          }
           if (fragments.length > 0) {
             timeline.from(
               fragments,
@@ -252,7 +246,7 @@ export function Entrance() {
     document.addEventListener("click", interrupt, true);
     document.addEventListener("keydown", interrupt, true);
     reducedMotion.addEventListener("change", preferenceChanged);
-    if (!hasSeenEntrance()) start();
+    if (!hasSeenEntrance() && !origin) start();
 
     return () => {
       // StrictMode's rehearsal must not consume the first real entrance.
@@ -264,7 +258,7 @@ export function Entrance() {
       document.removeEventListener("keydown", interrupt, true);
       reducedMotion.removeEventListener("change", preferenceChanged);
     };
-  }, [registerReplayEntrance]);
+  }, [origin, registerReplayEntrance]);
 
   return (
     <div className="entrance-stage" ref={stageRef} hidden>

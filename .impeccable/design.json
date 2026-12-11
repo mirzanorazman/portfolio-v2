@@ -244,21 +244,6 @@
           "#f2ebf8"
         ]
       },
-      "sheet-lavender-box": {
-        "role": "tertiary",
-        "displayName": "Sheet Lavender Box",
-        "canonical": "oklch(96.6% 0.009 314.8)",
-        "tonalRamp": [
-          "#0c0b0d",
-          "#252326",
-          "#413e43",
-          "#5f5c61",
-          "#827f84",
-          "#a7a3a8",
-          "#ccc9ce",
-          "#efeef0"
-        ]
-      },
       "sheet-lavender-cell": {
         "role": "tertiary",
         "displayName": "Sheet Lavender Cell",
