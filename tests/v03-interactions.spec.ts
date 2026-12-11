@@ -2,14 +2,17 @@ import { expect, test } from "@playwright/test";
 import { MOTION_PROFILE } from "../src/components/xray/motion-profile";
 import { TEARDOWN_SESSION_KEY } from "../src/components/xray/teardown";
 
-test("website sheet enters X-Ray and exit restores its focus and scroll", async ({ page }) => {
+test("website map previews X-Ray on focus, and exit restores its focus and scroll", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  const trigger = page.getByRole("button", { name: "This website: Show underneath — enter X-Ray", exact: true });
+  const trigger = page.getByRole("button", { name: "Show underneath: enter X-Ray", exact: true });
   await trigger.scrollIntoViewIfNeeded();
   const y = await page.evaluate(() => scrollY);
+  await page.keyboard.press("Tab"); // keyboard modality, so programmatic focus is :focus-visible
   await trigger.focus();
-  await expect(page.locator(".website-shadow-words")).toHaveCSS("opacity", "1");
+  // Aiming at the action drains the map to outlines; this tile's own cell keeps a red-pencil line.
+  await expect(page.locator('.wire-cell[data-wire-key="versus"]')).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(page.locator(".wire-cell[data-wire-self]")).toHaveCSS("border-top-color", "rgb(198, 76, 49)");
   await trigger.click();
   await expect(page.locator("html")).toHaveAttribute("data-mode", "xray");
   await page.getByRole("banner").getByRole("button", { name: "Exit X-Ray", exact: true }).click();
@@ -88,7 +91,7 @@ test("touch exposes the shadow invitation and the photo caption toggles honestly
     await caption.tap();
     await expect(caption).toHaveAttribute("aria-expanded", "false");
     await expect(caption.locator(".photo-caption")).toBeHidden();
-    await expect(phone.locator(".website-shadow-words")).toHaveCSS("opacity", "1");
+    await expect(phone.locator("#website-xray-button")).toBeVisible();
     await phone.locator("#website-xray-button").tap();
     await expect(phone.locator("html")).toHaveAttribute("data-mode", "xray");
   } finally {
@@ -138,4 +141,28 @@ test("focusing inside a pending revealed section reveals it immediately", async 
   const linkedin = page.locator("#about").getByRole("link", { name: "LinkedIn", exact: true });
   await linkedin.evaluate((el) => (el as HTMLElement).focus({ preventScroll: true }));
   await expect(page.locator("#about").locator("..")).toHaveAttribute("data-reveal", "visible");
+});
+
+test("website map lights the cell of whichever object is pointed at, and its notes open from the tile", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#website").scrollIntoViewIfNeeded();
+  const metroCell = page.locator('.wire-cell[data-wire-key="metro"]');
+  await expect(metroCell).toHaveText("");
+  await expect(metroCell).not.toHaveCSS("outline-color", "rgb(198, 76, 49)");
+  await page.locator("#metro h3").hover();
+  await expect(metroCell).toHaveCSS("outline-color", "rgb(198, 76, 49)");
+  await expect(metroCell).not.toHaveCSS("background-color", "rgb(198, 76, 49)"); // a mark, never a fill
+  await page.locator("#website h3").hover();
+  await expect(metroCell).not.toHaveCSS("outline-color", "rgb(198, 76, 49)");
+  await expect(page.locator(".wire-cell[data-wire-self]")).toHaveCSS("outline-color", "rgb(198, 76, 49)");
+
+  // Reverse: pointing at a map cell frames the real object on the table.
+  await metroCell.hover();
+  await expect(page.locator("#metro")).toHaveCSS("outline-color", "rgb(198, 76, 49)");
+  await page.locator("#website h3").hover();
+  await expect(page.locator("#metro")).not.toHaveCSS("outline-color", "rgb(198, 76, 49)");
+
+  await page.getByRole("button", { name: "About This website", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "editorial");
+  await expect(page.getByRole("dialog", { name: "This website", exact: true })).toBeVisible();
 });

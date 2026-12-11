@@ -597,7 +597,7 @@ test("Footer shows Last rearranged, Replay entrance, and Enter X-Ray at readable
   expect(footerLinkSize).toBeGreaterThanOrEqual(12);
 
   await expect(
-    page.getByRole("button", { name: "This website: Show underneath — enter X-Ray", exact: true }),
+    page.getByRole("button", { name: "Show underneath: enter X-Ray", exact: true }),
   ).toBeVisible();
 });
 

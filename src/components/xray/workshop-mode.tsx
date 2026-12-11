@@ -47,6 +47,15 @@ function warmXRayStageChunk(): void {
   void loadXRayStageChunk().catch(() => {});
 }
 
+/** The website tile's map, as the rectangle the X-Ray veil opens out of. */
+function measureWebsiteMap(): ViewportRect | null {
+  const map = document.getElementById("website-map");
+  if (!map) return null;
+  const { x, y, width, height } = map.getBoundingClientRect();
+  if (width === 0 || height === 0) return null;
+  return { x, y, width, height };
+}
+
 function measureTableCards(): Array<ViewportRect | null> {
   return TEARDOWN_CARDS.map((id) => {
     const card = document.querySelector(`#table [data-assemble="${id}"]`);
@@ -130,6 +139,8 @@ function WorkshopShellContent({
   const [mode, setMode] = useState<WorkshopMode>(home.mode);
   const [xrayStageKey, setXrayStageKey] = useState(0);
   const [veilPhase, setVeilPhase] = useState<VeilPhase>("idle");
+  /** Where the veil grows from when X-Ray is entered from the website tile's map. */
+  const [veilFrom, setVeilFrom] = useState<ViewportRect | null>(null);
   const [selectedProject, setSelectedProject] = useState<{
     project: Project;
     initialMediaIndex?: number;
@@ -140,6 +151,7 @@ function WorkshopShellContent({
   const timersRef = useRef<number[]>([]);
   const rafsRef = useRef<number[]>([]);
   const pendingRevealRef = useRef(false);
+  const revealMsRef = useRef<number>(MOTION_PROFILE.veilRevealMs);
   const pendingEntryFocusRef = useRef(false);
   const pendingExitFocusRef = useRef<ControlOrigin | null>(null);
   const pendingScrollRef = useRef<PendingScroll | null>(null);
@@ -239,13 +251,16 @@ function WorkshopShellContent({
       return;
     }
 
+    const mapRect = origin === "website" ? measureWebsiteMap() : null;
+    setVeilFrom(mapRect);
+    revealMsRef.current = mapRect ? MOTION_PROFILE.veilMapRevealMs : MOTION_PROFILE.veilRevealMs;
     veilPhaseRef.current = "covering";
     setVeilPhase("covering");
 
     const swapTimer = window.setTimeout(() => {
       pendingRevealRef.current = true;
       swapToXRay();
-    }, MOTION_PROFILE.veilCoverMs);
+    }, mapRect ? MOTION_PROFILE.veilMapCoverMs + MOTION_PROFILE.veilMapSwapMarginMs : MOTION_PROFILE.veilCoverMs);
 
     timersRef.current = [swapTimer];
   }, [clearTimers, patchHome, startTeardown, swapToXRay, teardownPlaying]);
@@ -280,6 +295,7 @@ function WorkshopShellContent({
       return;
     }
 
+    setVeilFrom(null);
     veilPhaseRef.current = "covering";
     setVeilPhase("covering");
 
@@ -306,6 +322,7 @@ function WorkshopShellContent({
     pendingEntryFocusRef.current = false;
     veilPhaseRef.current = "idle";
     setVeilPhase("idle");
+    setVeilFrom(null);
 
     if (modeRef.current === "editorial") {
       return;
@@ -451,7 +468,8 @@ function WorkshopShellContent({
       const settleTimer = window.setTimeout(() => {
         veilPhaseRef.current = "idle";
         setVeilPhase("idle");
-      }, MOTION_PROFILE.veilRevealMs);
+        setVeilFrom(null);
+      }, revealMsRef.current);
       timersRef.current.push(settleTimer);
     };
 
@@ -622,10 +640,17 @@ function WorkshopShellContent({
         data-testid="xray-veil"
         data-active={veilPhase === "idle" ? "false" : "true"}
         data-phase={veilPhase}
+        data-origin={veilFrom ? "map" : undefined}
         aria-hidden="true"
         style={{
-          "--xray-veil-cover": `${MOTION_PROFILE.veilCoverMs}ms`,
-          "--xray-veil-reveal": `${MOTION_PROFILE.veilRevealMs}ms`,
+          "--xray-veil-cover": `${veilFrom ? MOTION_PROFILE.veilMapCoverMs : MOTION_PROFILE.veilCoverMs}ms`,
+          "--xray-veil-reveal": `${veilFrom ? MOTION_PROFILE.veilMapRevealMs : MOTION_PROFILE.veilRevealMs}ms`,
+          ...(veilFrom && {
+            "--veil-from-top": `${veilFrom.y}px`,
+            "--veil-from-right": `calc(100vw - ${veilFrom.x + veilFrom.width}px)`,
+            "--veil-from-bottom": `calc(100vh - ${veilFrom.y + veilFrom.height}px)`,
+            "--veil-from-left": `${veilFrom.x}px`,
+          }),
         } as React.CSSProperties}
       >
         <div className="xray-veil-grid" />

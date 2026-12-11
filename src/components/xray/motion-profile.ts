@@ -19,6 +19,12 @@ export type MotionProfile = {
   ambientSweepPeriodMs: number;
   cursorLerp: number;
   veilCoverMs: number;
+  /** The cover when X-Ray opens out of the website tile's map: a short settle at the map's rect, then an ease-in-out expansion. */
+  veilMapCoverMs: number;
+  /** Extra wait before the swap, so the clip has finished covering the viewport (the animation starts a frame after the timer). */
+  veilMapSwapMarginMs: number;
+  /** The reveal after a map-origin cover; veilMapCoverMs + margin + this stays inside the 400-600ms band. */
+  veilMapRevealMs: number;
   veilRevealMs: number;
   veilEnterMs: number;
   exitFadeMs: number;
@@ -34,6 +40,9 @@ export const MOTION_PROFILE: MotionProfile = {
   ambientSweepPeriodMs: 8000,
   cursorLerp: 0.14,
   veilCoverMs: 200,
+  veilMapCoverMs: 380,
+  veilMapSwapMarginMs: 20,
+  veilMapRevealMs: 200,
   veilRevealMs: 400,
   veilEnterMs: 600, // veilCoverMs + veilRevealMs; tests fast-forward by this
   exitFadeMs: 250,

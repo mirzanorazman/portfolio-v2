@@ -528,7 +528,7 @@ test("website-origin X-Ray exit restores website focus and scroll after a Notebo
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  const trigger = page.getByRole("button", { name: "This website: Show underneath — enter X-Ray", exact: true });
+  const trigger = page.getByRole("button", { name: "Show underneath: enter X-Ray", exact: true });
   await trigger.scrollIntoViewIfNeeded();
   const entryY = await page.evaluate(() => window.scrollY);
   await trigger.click();
