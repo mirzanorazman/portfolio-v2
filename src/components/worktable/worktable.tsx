@@ -106,12 +106,7 @@ export function Worktable({
               >
                 <span className="fragment-mark" aria-hidden="true">↳</span>
                 <p>{fragment.quote}</p>
-                <span className="fragment-note">
-                  {cell.number}
-                  <span className="fragment-sep" aria-hidden="true"> / </span>
-                  <br />
-                  {fragment.noteSubtitle}
-                </span>
+                <span className="fragment-note">{fragment.noteSubtitle}</span>
               </aside>
             );
           }

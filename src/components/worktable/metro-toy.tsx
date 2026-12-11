@@ -126,7 +126,22 @@ export function MetroToy(props: TileProps) {
   const targetChars = activeStation.name.split("");
 
   return (
-    <ProjectObject {...props} className="metro-object" footerClassName="metro-footer">
+    <ProjectObject
+      {...props}
+      className="metro-object"
+      actions={
+        <div className="metro-actions">
+          {project.liveUrl && (
+            <a className="artifact-link" href={project.liveUrl} target="_blank" rel="noopener noreferrer">
+              Play full game <span aria-hidden="true">↗</span>
+            </a>
+          )}
+          <button type="button" className="artifact-link" onClick={() => props.onOpen(project)}>
+            About KL Metro Typing
+          </button>
+        </div>
+      }
+    >
       <div className="metro-head">
         <div className="metro-head-title">
           <h3>{project.title}</h3>

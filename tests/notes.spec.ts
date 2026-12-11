@@ -119,6 +119,21 @@ test("restores the Notebook origin after a reading round trip", async ({ page })
   await expect(page.locator(".entrance-stage")).toBeHidden();
 });
 
+test("Versus and Notebook share a canonical article; Versus return restores its link", async ({ page }) => {
+  test.skip(!hasArticle, "Enable the development note preview for this journey.");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const story = page.locator("#versus-story-link");
+  await expect(story).toHaveText("Read how Versus grew");
+  await expect(story).toHaveAttribute("href", "/notes/versus");
+  await page.locator('[data-assemble="versus"]').getByRole("button", { name: "Ranking", exact: true }).click();
+  await story.click();
+  await page.getByRole("link", { name: "Back to Versus", exact: true }).first().click();
+  await expect(story).toBeFocused();
+  await expect(page.locator('[data-assemble="versus"]').getByRole("button", { name: "Ranking", exact: true })).toHaveAttribute("aria-pressed", "true");
+});
+
 test("restores the selected X-Ray specimen after a reading round trip", async ({ page }) => {
   test.skip(!hasArticle, "The article requires publication or development preview.");
 

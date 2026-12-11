@@ -37,10 +37,17 @@ export function SalareadTile(props: TileProps) {
   return (
     <ProjectObject
       {...props}
-      onOpen={(proj) => props.onOpen(proj, activeViewIndex)}
       className="salaread-object"
-      footerStart={switcher}
-      footerClassName="salaread-footer"
+      metadata={<p className="project-status">In progress</p>}
+      actions={
+        <button
+          type="button"
+          className="artifact-link"
+          onClick={() => props.onOpen(project, activeViewIndex)}
+        >
+          Open Salaread prototype
+        </button>
+      }
     >
       <div className="salaread-head">
         <h3>{project.title}</h3>
@@ -70,6 +77,8 @@ export function SalareadTile(props: TileProps) {
           </div>
         </div>
       </div>
+
+      {switcher}
     </ProjectObject>
   );
 }

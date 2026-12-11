@@ -10,7 +10,7 @@ export function WebsiteTile(props: TileProps) {
   const cells = planItems(useTableCells());
 
   return (
-    <ProjectObject {...props} className="website-object" footerClassName="website-footer">
+    <ProjectObject {...props} className="website-object">
       <div className="wireframe-box" aria-hidden="true">
         <div className="wire-dim">
           <span className="wire-dim-desktop">

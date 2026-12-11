@@ -1,5 +1,6 @@
 "use client";
 
+import { ArticleLink } from "@/components/notes/article-link";
 import { useWorkshopSession } from "@/components/workshop-session";
 import { versusMatches, versusRankings } from "@/content/workshop";
 import { BadmintonArt } from "./project-art";
@@ -22,7 +23,29 @@ export function VersusTile(props: TileProps) {
   }
 
   return (
-    <ProjectObject {...props} className="versus-object" backdrop={<BadmintonArt />} footerClassName="versus-footer">
+    <ProjectObject
+      {...props}
+      className="versus-object"
+      backdrop={<BadmintonArt />}
+      metadata={<p className="project-status">{project.status}</p>}
+      actions={
+        <div className="versus-actions">
+          {props.story && (
+            <ArticleLink
+              slug={props.story.slug}
+              source="versus"
+              id="versus-story-link"
+              className="artifact-link"
+            >
+              Read how Versus grew
+            </ArticleLink>
+          )}
+          <button type="button" className="artifact-link" onClick={() => props.onOpen(project)}>
+            View Versus screens
+          </button>
+        </div>
+      }
+    >
       <div className="versus-body">
         <div className="versus-copy">
           <h3>{project.title}</h3>

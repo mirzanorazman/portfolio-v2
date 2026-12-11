@@ -15,7 +15,16 @@ export function DefaultTile(props: TileProps) {
   const [failed, setFailed] = useState(false);
 
   return (
-    <ProjectObject {...props} className="default-object">
+    <ProjectObject
+      {...props}
+      className="default-object"
+      metadata={<p className="project-status">{project.status}</p>}
+      actions={
+        <button type="button" className="artifact-link" onClick={() => props.onOpen(project)}>
+          About {project.title}
+        </button>
+      }
+    >
       <div className="default-head">
         <h3>{project.title}</h3>
         <p>{project.label}.</p>
@@ -32,6 +41,8 @@ export function DefaultTile(props: TileProps) {
           detail={screen?.alt}
         />
       )}
+
+      {project.footnote && <p className="project-context">{project.footnote}</p>}
     </ProjectObject>
   );
 }
@@ -40,11 +51,21 @@ export function DefaultTile(props: TileProps) {
 export function ShelfTile(props: TileProps) {
   const { project } = props;
   return (
-    <ProjectObject {...props} className="shelf-object">
+    <ProjectObject
+      {...props}
+      className="shelf-object"
+      metadata={<p className="project-status">{project.status}</p>}
+      actions={
+        <button type="button" className="artifact-link" onClick={() => props.onOpen(project)}>
+          About {project.title}
+        </button>
+      }
+    >
       <div className="default-head">
         <h3>{project.title}</h3>
         <p>{project.label}.</p>
       </div>
+      {project.footnote && <p className="project-context">{project.footnote}</p>}
     </ProjectObject>
   );
 }

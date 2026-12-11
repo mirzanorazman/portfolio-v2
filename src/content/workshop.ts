@@ -372,7 +372,6 @@ export const table: TableItem[] = [
   { kind: "project", id: "salaread", width: "narrow" },
   { kind: "project", id: "metro", width: "medium" },
   { kind: "project", id: "website", width: "slim" },
-  { kind: "note", id: "table-rule", width: "full" },
 ];
 
 export const notebookEntries: NotebookEntry[] = [

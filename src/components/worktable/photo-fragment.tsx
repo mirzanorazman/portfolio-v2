@@ -9,7 +9,7 @@ type PhotoFragmentProps = {
   span: number;
 };
 
-export function PhotoFragment({ photo, assembleKey, number, span }: PhotoFragmentProps) {
+export function PhotoFragment({ photo, assembleKey, span }: PhotoFragmentProps) {
   const [expanded, setExpanded] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   const captionId = useId();
@@ -54,9 +54,6 @@ export function PhotoFragment({ photo, assembleKey, number, span }: PhotoFragmen
       </button>
       <figcaption>
         <div>
-          <span className="eyebrow">
-            {number} / {photo.tag}
-          </span>
           <h3>{photo.title}</h3>
         </div>
         {photo.isPlaceholder && photo.disclosure && (
