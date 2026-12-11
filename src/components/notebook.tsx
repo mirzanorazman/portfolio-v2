@@ -1,60 +1,34 @@
-"use client";
+import { ArticleLink } from "@/components/notes/article-link";
+import type { NoteSummary } from "@/content/note-types";
 
-import { notebookEntries, projectById, type Project } from "@/content/workshop";
-import { useOptionalWorkshopMode } from "@/components/xray/workshop-mode";
-
-export function Notebook() {
-  const workshop = useOptionalWorkshopMode();
-
+export function Notebook({ notes }: { notes: readonly NoteSummary[] }) {
   return (
     <section id="notebook" className="notebook-section" aria-labelledby="notebook-heading">
       <div className="section-heading">
-        <h2 id="notebook-heading">Notebook.</h2>
-        <span className="heading-rule" />
+        <h2 id="notebook-heading">Notebook</h2>
       </div>
       <div className="notebook-entries">
-        {notebookEntries.map((entry, index) => {
-          const relatedProjects = (entry.relatedProjectIds ?? [])
-            .map((id) => projectById[id])
-            .filter((project): project is Project => Boolean(project));
-
-          return (
-            <details className="notebook-entry" key={entry.id}>
-              <summary>
-                <span className="notebook-number">{String(index + 1).padStart(2, "0")}</span>
-                <span className="notebook-kind">
-                  <span>{entry.kind}</span>
-                  {(entry.draft || entry.updated) && (
-                    <span className="notebook-meta-sub">
-                      {[entry.draft ? "Draft" : null, entry.updated ?? null].filter(Boolean).join(" · ")}
-                    </span>
-                  )}
-                </span>
-                <span className="notebook-title">{entry.title}</span>
-                <span className="notebook-indicator" aria-hidden="true">+</span>
-              </summary>
-              <div className="notebook-preview">
-                <p className="eyebrow">Draft preview</p>
-                <p className="notebook-excerpt">{entry.excerpt}</p>
-                {relatedProjects.length > 0 && (
-                  <div className="notebook-related" aria-label="Related projects on the table">
-                    <span className="notebook-related-label">On the table:</span>
-                    {relatedProjects.map((project) => (
-                      <button
-                        key={project.id}
-                        type="button"
-                        className="notebook-project-link"
-                        onClick={() => workshop?.openProject(project)}
-                      >
-                        {project.title} <span aria-hidden="true">+</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </details>
-          );
-        })}
+        {notes.map((note) => (
+          <div className="notebook-entry" key={note.slug}>
+            <p className="notebook-meta">
+              {note.kind}
+              {note.publishedAt && (
+                <> · <time dateTime={note.publishedAt}>{note.publishedAt}</time></>
+              )}
+            </p>
+            <h3>
+              <ArticleLink
+                slug={note.slug}
+                source="notebook"
+                id={`notebook-${note.slug}-link`}
+                className="notebook-title"
+              >
+                {note.title}
+              </ArticleLink>
+            </h3>
+            <p className="notebook-excerpt">{note.summary}</p>
+          </div>
+        ))}
       </div>
     </section>
   );

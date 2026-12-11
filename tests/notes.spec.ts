@@ -65,3 +65,52 @@ test.describe("note curation", () => {
     })).toBe(false);
   });
 });
+
+const hasArticle = versusNote.status === "published" || process.env.WORKSHOP_NOTE_PREVIEW === "1";
+
+test("keeps the draft article unavailable to the public", async ({ page }) => {
+  test.skip(hasArticle, "The article is visible in this environment.");
+
+  expect((await page.goto("/notes/versus"))?.status()).toBe(404);
+  await page.goto("/");
+  await expect(page.locator('a[href="/notes/versus"]')).toHaveCount(0);
+});
+
+test("returns 404 for unknown notes and the notes index", async ({ page }) => {
+  expect((await page.goto("/notes/unknown-note"))?.status()).toBe(404);
+  expect((await page.goto("/notes"))?.status()).toBe(404);
+});
+
+test("opens the Versus reader from one Notebook entry", async ({ page }) => {
+  test.skip(!hasArticle, "The article requires publication or development preview.");
+
+  await page.goto("/");
+  await expect(page.locator("#notebook .notebook-entry")).toHaveCount(1);
+  await expect(page.locator("#notebook details")).toHaveCount(0);
+  const link = page.locator("#notebook-versus-link");
+  await expect(link).toHaveAttribute("href", "/notes/versus");
+  await link.click();
+
+  await expect(page).toHaveURL(/\/notes\/versus$/);
+  await expect(page.locator("article").getByRole("heading", { level: 1 })).toHaveText(versusNote.title);
+  await expect(page).toHaveTitle(`${versusNote.title} — Mirza`);
+  await expect(page.locator(".xray-canvas-layer, .entrance-stage")).toHaveCount(0);
+});
+
+test.describe("reading without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("opens the note from the Notebook and links back to it", async ({ page }) => {
+    test.skip(!hasArticle, "The article requires publication or development preview.");
+
+    await page.goto("/#notebook");
+    await page.locator("#notebook-versus-link").click();
+    await expect(page.getByRole("heading", { level: 1, name: versusNote.title })).toBeVisible();
+    await expect(page.locator(".article-prose p").first()).toBeVisible();
+
+    const back = page.getByRole("link", { name: "Back to Notebook", exact: true });
+    await expect(back).toHaveCount(2);
+    await back.first().click();
+    await expect(page).toHaveURL(/\/#notebook$/);
+  });
+});

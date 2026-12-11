@@ -11,7 +11,9 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { fragments, photos, tableUpdated, type Project, type TableItem } from "@/content/workshop";
+import type { NoteSummary } from "@/content/note-types";
+import { fragments, photos, type Project, type TableItem } from "@/content/workshop";
+import { SiteFooter, SiteHeader } from "@/components/site-frame";
 import { projectTableNumbers } from "@/components/worktable/table-plan";
 import { MOTION_PROFILE } from "@/components/xray/motion-profile";
 import {
@@ -103,11 +105,13 @@ function useHydrated(): boolean {
 export function WorkshopShell({
   projects,
   table,
+  story,
   notebookSlot,
   aboutSlot,
 }: {
   projects: Project[];
   table: TableItem[];
+  story?: NoteSummary;
   notebookSlot: React.ReactNode;
   aboutSlot: React.ReactNode;
 }): React.JSX.Element {
@@ -448,10 +452,9 @@ export function WorkshopShell({
       <div className="workshop-shell" inert={teardownPlaying}>
         <a className="skip-link" href="#main-content">Skip to content</a>
 
-        <header className="masthead">
-          <a className="wordmark" href="#" aria-label="Mirza home">Mirza<span>.</span></a>
-          <nav aria-label="Main"><a href="#table">Table</a><a href="#notebook">Notebook</a><a href="#about">About</a></nav>
-          {mode === "editorial" ? (
+        <SiteHeader
+          home
+          controls={mode === "editorial" ? (
             <div className="masthead-note" onPointerEnter={warmXRayStageChunk}>
               <span className="masthead-note-status">
                 <span className="masthead-note-dot" aria-hidden="true" />
@@ -480,7 +483,7 @@ export function WorkshopShell({
               </button>
             )
           )}
-        </header>
+        />
 
         <main id="main-content" tabIndex={-1}>
           {mode === "editorial" ? (
@@ -497,7 +500,7 @@ export function WorkshopShell({
                   <h2 id="table-heading">On the table.</h2>
                   <span className="heading-rule" />
                 </div>
-                <Worktable projects={projects} table={table} onOpenProject={openProject} />
+                <Worktable projects={projects} table={table} story={story} onOpenProject={openProject} />
               </section>
             </>
           ) : (
@@ -508,55 +511,49 @@ export function WorkshopShell({
           {aboutSlot}
         </main>
 
-        <footer className="site-footer">
-          <div className="footer-meta">
-            <span className="footer-wordmark">Mirza<span>.</span></span>
-            <p>Still rearranging · Last rearranged {tableUpdated}.</p>
-          </div>
-          <div className="footer-end">
-            {hydrated && (
-              mode === "editorial" ? (
-                <div className="footer-actions" onPointerEnter={warmXRayStageChunk}>
-                  <button
-                    type="button"
-                    className="footer-replay-button"
-                    data-entrance-control=""
-                    onClick={handleReplayEntranceFromFooter}
-                  >
-                    Replay entrance <span className="footer-replay-glyph" aria-hidden="true">↺</span>
-                  </button>
-                  <button
-                    ref={footerEnterRef}
-                    type="button"
-                    className="footer-xray-button"
-                    onFocus={warmXRayStageChunk}
-                    onClick={enterXRay}
-                  >
-                    Enter X-Ray
-                  </button>
-                </div>
-              ) : (
-                <div className="footer-actions">
-                  <button
-                    type="button"
-                    className="footer-replay-button"
-                    onClick={handleReplayTeardownFromFooter}
-                  >
-                    Replay X-Ray teardown <span className="footer-replay-glyph" aria-hidden="true">↺</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="footer-xray-button"
-                    onClick={() => exitXRayFrom("footer")}
-                  >
-                    Exit X-Ray <span aria-hidden="true">×</span>
-                  </button>
-                </div>
-              )
-            )}
-            <a className="footer-top-link" href="#main-content">Back to the top <span aria-hidden="true">↑</span></a>
-          </div>
-        </footer>
+        <SiteFooter
+          home
+          controls={hydrated && (
+            mode === "editorial" ? (
+              <div className="footer-actions" onPointerEnter={warmXRayStageChunk}>
+                <button
+                  type="button"
+                  className="footer-replay-button"
+                  data-entrance-control=""
+                  onClick={handleReplayEntranceFromFooter}
+                >
+                  Replay entrance <span className="footer-replay-glyph" aria-hidden="true">↺</span>
+                </button>
+                <button
+                  ref={footerEnterRef}
+                  type="button"
+                  className="footer-xray-button"
+                  onFocus={warmXRayStageChunk}
+                  onClick={enterXRay}
+                >
+                  Enter X-Ray
+                </button>
+              </div>
+            ) : (
+              <div className="footer-actions">
+                <button
+                  type="button"
+                  className="footer-replay-button"
+                  onClick={handleReplayTeardownFromFooter}
+                >
+                  Replay X-Ray teardown <span className="footer-replay-glyph" aria-hidden="true">↺</span>
+                </button>
+                <button
+                  type="button"
+                  className="footer-xray-button"
+                  onClick={() => exitXRayFrom("footer")}
+                >
+                  Exit X-Ray <span aria-hidden="true">×</span>
+                </button>
+              </div>
+            )
+          )}
+        />
       </div>
 
       <Entrance />

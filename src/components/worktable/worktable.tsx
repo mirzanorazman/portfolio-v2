@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState, type ComponentType } from "react";
+import type { NoteSummary } from "@/content/note-types";
 import {
   fragments as defaultFragments,
   photos as defaultPhotos,
@@ -34,6 +35,7 @@ const ARTIFACTS: Record<string, ComponentType<TileProps>> = {
 export type WorktableProps = {
   projects: readonly Project[];
   table: readonly TableItem[];
+  story?: NoteSummary;
   photos?: readonly PhotoStudy[];
   fragments?: readonly TableFragment[];
   onOpenProject?: (project: Project, initialMediaIndex?: number) => void;
@@ -42,6 +44,7 @@ export type WorktableProps = {
 export function Worktable({
   projects,
   table,
+  story,
   photos = defaultPhotos,
   fragments = defaultFragments,
   onOpenProject,
@@ -114,7 +117,16 @@ export function Worktable({
           }
           const project = byId.get(item.id)!;
           const Tile = ARTIFACTS[project.id] ?? DefaultTile;
-          return <Tile key={cell.key} project={project} number={cell.number} span={cell.span} onOpen={handleOpen} />;
+          return (
+            <Tile
+              key={cell.key}
+              project={project}
+              number={cell.number}
+              span={cell.span}
+              onOpen={handleOpen}
+              story={project.storySlug === story?.slug ? story : undefined}
+            />
+          );
         })}
       </div>
 

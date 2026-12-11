@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
+import type { NoteSummary } from "@/content/note-types";
 import { PROJECT_STATE_LABEL, type Project } from "@/content/workshop";
 
 export type TileProps = {
   project: Project;
+  story?: NoteSummary;
   /** Two-digit table number. */
   number: string;
   span: number;
