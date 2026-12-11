@@ -97,6 +97,55 @@ test("opens the Versus reader from one Notebook entry", async ({ page }) => {
   await expect(page.locator(".xray-canvas-layer, .entrance-stage")).toHaveCount(0);
 });
 
+for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+  test(`reserves space for the article figure at ${viewport.width}px`, async ({ page }) => {
+    test.skip(!hasArticle, "The article requires publication or development preview.");
+
+    const figureBlock = versusNote.blocks.find((block) => block.type === "figure");
+    if (!figureBlock) throw new Error("The Versus note needs a figure for this test.");
+
+    const matchesImage = (url: URL) =>
+      url.pathname === figureBlock.src ||
+      (url.pathname === "/_next/image" && url.searchParams.get("url") === figureBlock.src);
+    const loadImage = Promise.withResolvers<void>();
+    await page.setViewportSize(viewport);
+    await page.route(matchesImage, async (route) => {
+      await loadImage.promise;
+      await route.continue();
+    });
+
+    const figure = page.locator(".article-prose figure").first();
+    const image = figure.locator("img");
+    const measure = () => figure.evaluate((element) => {
+      const img = element.querySelector("img")!;
+      const heading = element.parentElement!.querySelector("figure ~ h2")!;
+      return {
+        imageWidth: img.getBoundingClientRect().width,
+        imageHeight: img.getBoundingClientRect().height,
+        figureHeight: element.getBoundingClientRect().height,
+        headingTop: heading.getBoundingClientRect().top + window.scrollY,
+      };
+    });
+    const imageRequested = page.waitForRequest((request) => matchesImage(new URL(request.url())));
+
+    let before;
+    try {
+      await page.goto("/notes/versus", { waitUntil: "domcontentloaded" });
+      await figure.scrollIntoViewIfNeeded();
+      await imageRequested;
+      await page.evaluate(() => document.fonts.ready);
+      before = await measure();
+    } finally {
+      loadImage.resolve();
+    }
+
+    await image.evaluate((img) => (img as HTMLImageElement).decode());
+    expect(before).toEqual(await measure());
+    expect(before.imageWidth).toBeGreaterThan(0);
+    expect(before.imageHeight).toBeGreaterThan(0);
+  });
+}
+
 test.describe("reading without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 

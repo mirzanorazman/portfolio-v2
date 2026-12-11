@@ -493,8 +493,8 @@ h1, h2, h3, p, figure { margin: 0; }
 .article-prose p { max-width: 65ch; margin-bottom: 1.25em; font: inherit; }
 .article-prose h2 { margin: 2em 0 .75em; font: 600 24px/1.25 var(--display); letter-spacing: -.025em; }
 .article-prose figure { margin: 32px 0; }
-.article-prose figure a { display: block; width: fit-content; max-width: 100%; margin-inline: auto; }
-.article-prose figure img { display: block; width: auto; max-width: 100%; height: auto; max-height: 640px; margin-inline: auto; object-fit: contain; }
+.article-prose figure a { display: block; max-width: 100%; margin-inline: auto; }
+.article-prose figure img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .article-prose figcaption { margin-top: 10px; color: var(--muted); font: 400 13px/1.6 var(--sans); text-align: center; }
 .article-prose pre { max-width: 100%; overflow-x: auto; padding: 16px; background: var(--paper); font: 400 14px/1.6 var(--mono); }
 .article-prose pre code { font: inherit; }

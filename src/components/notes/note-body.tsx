@@ -1,6 +1,8 @@
 import Image from "next/image";
 import type { NoteBlock } from "@/content/note-types";
 
+const MAX_FIGURE_HEIGHT = 640;
+
 export function NoteBody({ blocks }: { blocks: readonly NoteBlock[] }) {
   return (
     <div className="article-prose">
@@ -15,6 +17,10 @@ export function NoteBody({ blocks }: { blocks: readonly NoteBlock[] }) {
               <figure key={index}>
                 <a
                   href={block.src}
+                  style={{
+                    width: Math.min(block.width, MAX_FIGURE_HEIGHT * (block.width / block.height)),
+                    aspectRatio: `${block.width} / ${block.height}`,
+                  }}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`View full-size image: ${block.alt}`}
