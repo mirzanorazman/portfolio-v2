@@ -45,10 +45,9 @@ export function MakingOf({
         <button
           type="button"
           className="xray-notes-trigger"
-          aria-label={`Notes on ${project.title}`}
           onClick={() => onOpenNotes(project)}
         >
-          Notes <span aria-hidden="true">+</span>
+          About {project.title}
         </button>
         {project.liveUrl && (
           <a

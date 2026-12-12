@@ -39,7 +39,7 @@ test.describe("on a phone", () => {
   test("X-Ray is a walk: one section per project, no tabs, no cycle", async ({ page }) => {
     await enterXRayOnPhone(page);
     await expect(page.getByRole("tab")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /Start cycle|Pause cycle/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Auto-cycle|Start cycle|Pause cycle/ })).toHaveCount(0);
     await expect(page.getByRole("navigation", { name: "Where you are underneath" })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Where you are on the table" })).toHaveCount(0);
   });
@@ -97,7 +97,7 @@ test.describe("on a phone", () => {
     await enterXRayOnPhone(page);
     await page.getByRole("button", { name: "Jump to KL Metro Typing" }).tap();
     await expect(page.locator(".xray-stage-section")).toHaveAttribute("data-active-project", "metro");
-    await page.getByRole("button", { name: "Notes on KL Metro Typing" }).tap();
+    await page.getByRole("button", { name: "About KL Metro Typing" }).tap();
     await page.getByRole("button", { name: "Close" }).tap();
     await expect(page.locator(".xray-stage-section")).toHaveAttribute("data-active-project", "metro");
     await expect(page.locator('[data-walk="metro"]')).toBeInViewport();
@@ -139,7 +139,7 @@ test.describe("on a phone", () => {
     const sections = page.locator("[data-walk]");
     const third = sections.nth(2);
     await third.scrollIntoViewIfNeeded();
-    await third.getByRole("button", { name: /^Notes on / }).focus();
+    await third.getByRole("button", { name: /^About / }).focus();
     await page.keyboard.press("Shift+Tab");
     await expect
       .poll(() =>

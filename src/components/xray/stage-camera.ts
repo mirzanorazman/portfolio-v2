@@ -15,7 +15,7 @@ export function stageCamera(
   width: number,
   height: number,
   narrow: boolean,
-): { distance: number; targetY: number } {
+): { distance: number; targetY: number; offsetX: number } {
   const aspect = width / height;
   if (narrow || height < 420) {
     const distance =
@@ -24,10 +24,13 @@ export function stageCamera(
         : height < 320
           ? 4.88
           : 4.55;
-    return { distance, targetY: 0.05 };
+    return { distance, targetY: 0.05, offsetX: 0 };
   }
-  const distance = aspect < 1.5 ? clamp(4.78 * (1.5 / Math.max(1.15, aspect)), 4.78, 5.45) : 4.78;
-  return { distance, targetY: -0.26 };
+  const distance = aspect < 1.5 ? clamp(4.92 * (1.5 / Math.max(1.15, aspect)), 4.92, 5.55) : 4.92;
+  // Optical horizontal offset shifts the specimen into the open upper-right-center space
+  // beside the bottom-left Making-Of panel while orbiting around its own center.
+  const offsetX = width >= 960 ? 0.08 : width >= 801 ? 0.05 : 0;
+  return { distance, targetY: -0.28, offsetX };
 }
 
 export function stageCameraPosition(

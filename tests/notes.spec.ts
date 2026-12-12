@@ -504,7 +504,7 @@ test("X-Ray Notebook reading restores its mode and selected specimen", async ({ 
   await expect(page.locator("html")).toHaveAttribute("data-mode", "xray");
   await expect(page.getByRole("tab", { name: /Salaread/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("#notebook-versus-link")).toBeFocused();
-  await expect(page.locator(".xray-cycle-toggle")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".xray-cycle-toggle")).toHaveAttribute("aria-pressed", "false");
 });
 
 test("reader code blocks use a distinct surface from the page ground", async ({ page }) => {

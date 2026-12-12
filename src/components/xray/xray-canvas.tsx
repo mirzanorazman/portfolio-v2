@@ -26,11 +26,19 @@ import { XRayEmblem } from "./xray-emblem";
 
 export type XRayCanvasProps = {
   activeProjectId: string;
+  projectTitle?: string;
+  shapeLabel?: string;
   reducedMotion: boolean;
   paused: boolean;
   holdCondense?: boolean;
   /** Set while the first entry's teardown plays. */
   teardown?: TeardownDrive | null;
+  /** External z-index: 3 stage overlay for reveal notes so they are never buried under HUD panels. */
+  notesContainerRef?: React.RefObject<HTMLUListElement | null>;
+  /** Stage frame root used to measure HUD obstacles (`.xray-making-of`, `.xray-stage-controls`). */
+  hudBoundsRootRef?: React.RefObject<HTMLElement | null>;
+  onDragChange?: (dragging: boolean) => void;
+  onInspectNoteChange?: (noteName: string | null) => void;
   onTeardownLabels?: (labels: TeardownLabel[]) => void;
   onReady?: (kind: "canvas" | "fallback") => void;
 };
@@ -167,7 +175,7 @@ function getSharedScatterBuffers(): SharedScatterBuffers {
 }
 
 function computeWindowSizePx(width: number): number {
-  return Math.round(clamp(width * 0.16, 108, 152));
+  return Math.round(clamp(width * 0.12, 96, 128));
 }
 
 function mapAmbientCycleToPhase(cycleMs: number): number {
@@ -183,16 +191,22 @@ function mapAmbientCycleToPhase(cycleMs: number): number {
  */
 export default function XRayCanvas({
   activeProjectId,
+  projectTitle,
+  shapeLabel,
   reducedMotion,
   paused,
   holdCondense = false,
   teardown = null,
+  notesContainerRef,
+  hudBoundsRootRef,
+  onDragChange,
+  onInspectNoteChange,
   onTeardownLabels,
   onReady,
 }: XRayCanvasProps): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null);
   const cursorBoxRef = useRef<HTMLDivElement>(null);
-  const notesRef = useRef<HTMLUListElement>(null);
+  const internalNotesRef = useRef<HTMLUListElement>(null);
   const controllerRef = useRef<CanvasController | null>(null);
 
   const activeProjectIdRef = useRef(activeProjectId);
@@ -200,12 +214,18 @@ export default function XRayCanvas({
   const pausedRef = useRef(paused);
   const holdCondenseRef = useRef(holdCondense);
   const teardownRef = useRef(teardown);
+  const notesContainerPropRef = useRef(notesContainerRef);
+  const hudBoundsRootPropRef = useRef(hudBoundsRootRef);
+  const onDragChangeRef = useRef(onDragChange);
+  const onInspectNoteChangeRef = useRef(onInspectNoteChange);
   const onTeardownLabelsRef = useRef(onTeardownLabels);
   const onReadyRef = useRef(onReady);
 
   const [webglFallback, setWebglFallback] = useState(false);
 
-  const accentHex = getSpecimenAccent(activeProjectId).hex;
+  const accent = getSpecimenAccent(activeProjectId);
+  const accentHex = accent.hex;
+  const accessibleStageLabel = `${projectTitle ?? activeProjectId} 3D specimen: ${shapeLabel ?? accent.shapeLabel}. Drag or use arrow keys to orbit, press I to inspect parts, press R to reset view.`;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -216,7 +236,7 @@ export default function XRayCanvas({
       renderer = new THREE.WebGLRenderer({
         alpha: true,
         antialias: true,
-        powerPreference: "high-performance",
+        powerPreference: "default",
       });
       const gl = renderer.getContext();
       if (!gl || gl.isContextLost()) {
@@ -376,20 +396,24 @@ export default function XRayCanvas({
 
     let viewportWidth = 1;
     let viewportHeight = 1;
-    let windowSizePx = 136;
-    let cameraDistance = 4.78;
-    let cameraTargetY = -0.26;
+    let windowSizePx = 118;
+    let cameraDistance = 4.92;
+    let cameraTargetY = -0.28;
+    let cameraOffsetX = 0;
+    let currentOffsetX = 0;
 
     let yaw = STAGE_YAW;
     let pitch = STAGE_PITCH;
     let velYaw = reducedState ? 0 : MOTION_PROFILE.idleOrbitRadPerSec;
     let velPitch = 0;
+    let resettingView = false;
 
     let activePointerId: number | null = null;
     let activePointerType = "";
     let lastPointerX = 0;
     let lastPointerY = 0;
     let lastPointerTimeMs = 0;
+    let pointerTravel = 0;
     let dragVelYaw = 0;
     let dragVelPitch = 0;
 
@@ -412,11 +436,18 @@ export default function XRayCanvas({
     let targetCursorY = 0;
     let cursorMix = 0;
     let targetCursorMix = 0;
+    let pinnedNoteIndex = -1;
 
     const updateCameraTransform = (): void => {
       const morphBreath = morphActive ? 1 + 0.06 * Math.sin(Math.PI * morphProgress) : 1;
       // Further back while the specimen is apart, so every piece stays in frame.
       const apartScale = drive ? 1 + (TEARDOWN_APART_CAMERA_SCALE - 1) * uniforms.uApart.value : 1;
+      const offsetPx = drive ? 0 : currentOffsetX * viewportWidth;
+      if (Math.abs(offsetPx) > 0.25 && viewportWidth > 0 && viewportHeight > 0) {
+        camera.setViewOffset(viewportWidth, viewportHeight, -offsetPx, 0, viewportWidth, viewportHeight);
+      } else {
+        camera.clearViewOffset();
+      }
       camera.position.set(
         ...stageCameraPosition(cameraDistance * morphBreath * apartScale, cameraTargetY, yaw, pitch),
       );
@@ -477,6 +508,7 @@ export default function XRayCanvas({
       const rect = container.getBoundingClientRect();
       if (!pieces) return;
       const apartCamera = camera.clone();
+      apartCamera.clearViewOffset();
       apartCamera.position.set(
         ...stageCameraPosition(
           cameraDistance * TEARDOWN_APART_CAMERA_SCALE,
@@ -501,14 +533,59 @@ export default function XRayCanvas({
       );
     };
 
-    // The parts a specimen names: each note shows while the reveal window covers its
-    // anchor, or, for a moment worth naming, while that moment plays.
+    // The parts a specimen names: at most one note shows at a time (timed moment > pinned
+    // keyboard/touch inspect > closest anchor to cursor), oriented outward from the specimen's
+    // projected center and flipped clear of HUD panels and frame edges.
     const noteAnchor = new THREE.Vector3();
+    const originAnchor = new THREE.Vector3();
     let noteEls: HTMLLIElement[] = [];
+    let noteLabelWidths: number[] = [];
     let noteShown: boolean[] = [];
+    let hostOffsetX = 0;
+    let hostOffsetY = 0;
+    let hostWidth = 1;
+    let hostHeight = 1;
+    let hudObstacles: Array<{ left: number; top: number; right: number; bottom: number }> = [];
+
+    const getNotesList = (): HTMLUListElement | null =>
+      notesContainerPropRef.current?.current ?? internalNotesRef.current;
+
+    const measureHudObstacles = (): void => {
+      const list = getNotesList();
+      const canvasRect = container.getBoundingClientRect();
+      const hostRect = list ? list.getBoundingClientRect() : canvasRect;
+      hostOffsetX = canvasRect.left - hostRect.left;
+      hostOffsetY = canvasRect.top - hostRect.top;
+      hostWidth = Math.max(1, hostRect.width || viewportWidth);
+      hostHeight = Math.max(1, hostRect.height || viewportHeight);
+
+      const nextObstacles: Array<{ left: number; top: number; right: number; bottom: number }> = [];
+      const hudRoot = hudBoundsRootPropRef.current?.current;
+      if (hudRoot) {
+        for (const selector of [".xray-making-of", ".xray-stage-controls"]) {
+          const el = hudRoot.querySelector<HTMLElement>(selector);
+          if (!el) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width <= 0 || r.height <= 0) continue;
+          nextObstacles.push({
+            left: r.left - hostRect.left,
+            top: r.top - hostRect.top,
+            right: r.right - hostRect.left,
+            bottom: r.bottom - hostRect.top,
+          });
+        }
+      }
+      hudObstacles = nextObstacles;
+
+      for (let i = 0; i < noteEls.length; i++) {
+        const span = noteEls[i].firstElementChild as HTMLElement | null;
+        const measured = span?.offsetWidth ?? 0;
+        if (measured > 0) noteLabelWidths[i] = measured;
+      }
+    };
 
     const buildNotes = (): void => {
-      const list = notesRef.current;
+      const list = getNotesList();
       if (!list) return;
       list.replaceChildren();
       noteEls = (currentSpecimen.data.notes ?? []).map((note) => {
@@ -522,43 +599,121 @@ export default function XRayCanvas({
         list.appendChild(item);
         return item;
       });
+      noteLabelWidths = (currentSpecimen.data.notes ?? []).map((note, i) => {
+        const span = noteEls[i]?.firstElementChild as HTMLElement | null;
+        return span?.offsetWidth || Math.round(note.name.length * 7.6 + 14);
+      });
       noteShown = noteEls.map(() => false);
     };
     buildNotes();
 
     const noteX: number[] = [];
     const noteY: number[] = [];
-    const noteWants: boolean[] = [];
+    let hudMeasureRaf: number | null = null;
 
-    // Two notes may not share a line: a timed moment wins, then the note listed first.
-    const collides = (a: number, b: number): boolean =>
-      Math.abs(noteY[a] - noteY[b]) < 20 && Math.abs(noteX[a] - noteX[b]) < 240;
+    const scheduleHudMeasure = (): void => {
+      if (hudMeasureRaf !== null) window.cancelAnimationFrame(hudMeasureRaf);
+      hudMeasureRaf = window.requestAnimationFrame(() => {
+        hudMeasureRaf = null;
+        if (!disposed) measureHudObstacles();
+      });
+    };
+
+    const noteSideBlocked = (hx: number, hy: number, widthPx: number, side: "left" | "right"): boolean => {
+      const total = 48 + widthPx;
+      const left = side === "left" ? hx - total : hx;
+      const right = side === "left" ? hx : hx + total;
+      const top = hy - 12;
+      const bottom = hy + 12;
+      if (left < 12 || right > hostWidth - 12) return true;
+      for (let i = 0; i < hudObstacles.length; i++) {
+        const obs = hudObstacles[i];
+        if (right > obs.left - 8 && left < obs.right + 8 && bottom > obs.top - 8 && top < obs.bottom + 8) {
+          return true;
+        }
+      }
+      return false;
+    };
 
     const updateNotes = (): void => {
       const notes = currentSpecimen.data.notes;
       if (!notes || noteEls.length !== notes.length) return;
       const reach = windowSizePx * 0.55;
       const quiet = drive !== null || morphActive;
+
+      originAnchor.set(0, 0, 0).project(camera);
+      const specimenCenterX = ((originAnchor.x + 1) / 2) * viewportWidth + hostOffsetX;
+
+      let timedWinner = -1;
+      let cursorWinner = -1;
+      let cursorBestDist = Infinity;
+
       for (let i = 0; i < notes.length; i++) {
         const note = notes[i];
         noteAnchor.set(note.anchor[0], note.anchor[1], note.anchor[2]).project(camera);
         noteX[i] = ((noteAnchor.x + 1) / 2) * viewportWidth;
         noteY[i] = ((1 - noteAnchor.y) / 2) * viewportHeight;
-        noteWants[i] =
-          !quiet &&
-          (note.showsAt
-            ? note.showsAt(motionTimeSec) > 0.5
-            : cursorMix > 0.5 && Math.abs(noteX[i] - cursorX) <= reach && Math.abs(noteY[i] - cursorY) <= reach);
-      }
-      for (let i = 0; i < notes.length; i++) {
-        let show = noteWants[i];
-        for (let j = 0; show && j < notes.length; j++) {
-          if (j === i || !noteWants[j] || notes[j].side !== notes[i].side) continue;
-          const jFirst = notes[j].showsAt ? !notes[i].showsAt || j < i : !notes[i].showsAt && j < i;
-          if (jFirst && collides(j, i)) show = false;
+
+        if (quiet) continue;
+        if (note.showsAt) {
+          if (timedWinner === -1 && note.showsAt(motionTimeSec) > 0.5) {
+            timedWinner = i;
+          }
+        } else if (cursorMix > 0.5 && pinnedNoteIndex === -1) {
+          const dx = noteX[i] - cursorX;
+          const dy = noteY[i] - cursorY;
+          if (Math.abs(dx) <= reach && Math.abs(dy) <= reach) {
+            const dist = Math.hypot(dx, dy);
+            if (dist < cursorBestDist) {
+              cursorBestDist = dist;
+              cursorWinner = i;
+            }
+          }
         }
+      }
+
+      if (!quiet && pinnedNoteIndex >= 0 && pinnedNoteIndex < notes.length && !cursorInside) {
+        targetCursorX = clamp(noteX[pinnedNoteIndex], 0, Math.max(1, viewportWidth));
+        targetCursorY = clamp(noteY[pinnedNoteIndex], 0, Math.max(1, viewportHeight));
+        targetCursorMix = 1;
+      }
+
+      const winner = quiet
+        ? -1
+        : timedWinner !== -1
+          ? timedWinner
+          : pinnedNoteIndex >= 0 && pinnedNoteIndex < notes.length
+            ? pinnedNoteIndex
+            : cursorWinner;
+
+      for (let i = 0; i < notes.length; i++) {
+        const show = i === winner;
         const item = noteEls[i];
-        if (show) item.style.transform = `translate3d(${noteX[i].toFixed(1)}px, ${noteY[i].toFixed(1)}px, 0)`;
+        if (show) {
+          const hx = noteX[i] + hostOffsetX;
+          const hy = clamp(noteY[i] + hostOffsetY, 44, Math.max(44, hostHeight - 16));
+          const outward: "left" | "right" =
+            Math.abs(hx - specimenCenterX) < 6
+              ? notes[i].side
+              : hx >= specimenCenterX
+                ? "right"
+                : "left";
+          const alt: "left" | "right" = outward === "left" ? "right" : "left";
+          const widthPx = noteLabelWidths[i] || Math.round(notes[i].name.length * 7.6 + 14);
+          const outwardBlocked = noteSideBlocked(hx, hy, widthPx, outward);
+          const altBlocked = noteSideBlocked(hx, hy, widthPx, alt);
+          if (outwardBlocked && altBlocked) {
+            item.dataset.layout = "dock";
+            item.style.transform = "";
+          } else {
+            delete item.dataset.layout;
+            const resolvedSide = outwardBlocked ? alt : outward;
+            if (item.dataset.side !== resolvedSide) {
+              item.dataset.side = resolvedSide;
+            }
+            item.style.transform = `translate3d(${hx.toFixed(1)}px, ${hy.toFixed(1)}px, 0)`;
+          }
+        }
         if (show !== noteShown[i]) {
           item.dataset.visible = String(show);
           noteShown[i] = show;
@@ -591,8 +746,17 @@ export default function XRayCanvas({
         Math.abs(cursorMix - targetCursorMix) > 0.002 ||
         (cursorMix > 0.002 &&
           (Math.abs(cursorX - targetCursorX) > 0.35 || Math.abs(cursorY - targetCursorY) > 0.35));
+      const hasOffsetMotion = Math.abs(currentOffsetX - (drive ? 0 : cameraOffsetX)) > 0.0005;
       const hasInertia = Math.abs(velYaw) > 0.002 || Math.abs(velPitch) > 0.002;
-      return morphActive || condenseActive || activePointerId !== null || hasInertia || hasCursorMotion;
+      return (
+        morphActive ||
+        condenseActive ||
+        activePointerId !== null ||
+        hasInertia ||
+        hasCursorMotion ||
+        hasOffsetMotion ||
+        resettingView
+      );
     };
 
     const updateAnimatedSpecimenParts = (): void => {
@@ -681,8 +845,29 @@ export default function XRayCanvas({
         updateAnimatedSpecimenParts();
       }
 
-      // Orbit inertia: coast gently back to idle rotation when active, or decay to rest when paused.
-      if (activePointerId === null) {
+      // Smoothly ease horizontal frustum offset when arriving out of teardown.
+      const targetOffsetX = drive ? 0 : cameraOffsetX;
+      if (Math.abs(currentOffsetX - targetOffsetX) > 0.0005) {
+        currentOffsetX += (targetOffsetX - currentOffsetX) * (1 - Math.exp(-6.5 * dtSec));
+      } else {
+        currentOffsetX = targetOffsetX;
+      }
+
+      // Orbit inertia: coast gently back to idle rotation when active, or ease to reset pose.
+      if (resettingView && activePointerId === null) {
+        const resetDamp = 1 - Math.exp(-8 * dtSec);
+        const yawDiff = Math.atan2(Math.sin(STAGE_YAW - yaw), Math.cos(STAGE_YAW - yaw));
+        const pitchDiff = STAGE_PITCH - pitch;
+        yaw += yawDiff * resetDamp;
+        pitch += pitchDiff * resetDamp;
+        velYaw = 0;
+        velPitch = 0;
+        if (Math.abs(yawDiff) < 0.002 && Math.abs(pitchDiff) < 0.002) {
+          yaw = STAGE_YAW;
+          pitch = STAGE_PITCH;
+          resettingView = false;
+        }
+      } else if (activePointerId === null) {
         const targetIdleVel = pausedState ? 0 : MOTION_PROFILE.idleOrbitRadPerSec;
         const damp = 1 - Math.exp(-3.4 * dtSec);
         velYaw += (targetIdleVel - velYaw) * damp;
@@ -734,6 +919,8 @@ export default function XRayCanvas({
       const framing = stageCamera(width, height, window.matchMedia("(max-width: 800px)").matches);
       cameraDistance = framing.distance;
       cameraTargetY = framing.targetY;
+      cameraOffsetX = framing.offsetX;
+      currentOffsetX = drive ? 0 : cameraOffsetX;
 
       windowSizePx = computeWindowSizePx(width);
       uniforms.uWindowHalfSize.value.set(windowSizePx / width, windowSizePx / height);
@@ -743,6 +930,7 @@ export default function XRayCanvas({
         box.style.height = `${windowSizePx}px`;
       }
 
+      measureHudObstacles();
       syncCursorOverlayAndUniforms();
       updateTeardownOrigin();
       applyTeardownPose();
@@ -754,6 +942,14 @@ export default function XRayCanvas({
     // Observers & visibility lifecycle
     const resizeObserver = new ResizeObserver(() => resize());
     resizeObserver.observe(container);
+    const hudRootForObserver = hudBoundsRootPropRef.current?.current;
+    const hudResizeObserver = hudRootForObserver ? new ResizeObserver(() => measureHudObstacles()) : null;
+    if (hudRootForObserver && hudResizeObserver) {
+      for (const selector of [".xray-making-of", ".xray-stage-controls"]) {
+        const el = hudRootForObserver.querySelector(selector);
+        if (el) hudResizeObserver.observe(el);
+      }
+    }
 
     const intersectionObserver = new IntersectionObserver(
       (entries) => {
@@ -788,8 +984,86 @@ export default function XRayCanvas({
       event.pointerType !== "touch" &&
       (event.pointerType === "mouse" || window.matchMedia("(hover: hover) and (pointer: fine)").matches);
 
+    const clearPinnedNote = (): void => {
+      if (pinnedNoteIndex === -1) return;
+      pinnedNoteIndex = -1;
+      onInspectNoteChangeRef.current?.(null);
+      if (!cursorInside) {
+        targetCursorMix = 0;
+        if (reducedState) {
+          cursorMix = 0;
+          syncCursorOverlayAndUniforms();
+          renderFrame();
+        } else {
+          ensureRunning();
+        }
+      }
+    };
+
+    const stepPinnedNote = (): void => {
+      const notes = currentSpecimen.data.notes;
+      if (!notes || notes.length === 0 || drive !== null) return;
+      const inspectable: number[] = [];
+      for (let i = 0; i < notes.length; i++) {
+        if (!notes[i].showsAt) inspectable.push(i);
+      }
+      if (inspectable.length === 0) return;
+
+      const currentPos = inspectable.indexOf(pinnedNoteIndex);
+      if (currentPos === inspectable.length - 1) {
+        clearPinnedNote();
+        return;
+      }
+
+      const nextIdx = inspectable[currentPos + 1];
+      pinnedNoteIndex = nextIdx;
+      const chosen = notes[nextIdx];
+      onInspectNoteChangeRef.current?.(chosen.name);
+
+      updateCameraTransform();
+      noteAnchor.set(chosen.anchor[0], chosen.anchor[1], chosen.anchor[2]).project(camera);
+      const px = clamp(((noteAnchor.x + 1) / 2) * viewportWidth, 0, Math.max(1, viewportWidth));
+      const py = clamp(((1 - noteAnchor.y) / 2) * viewportHeight, 0, Math.max(1, viewportHeight));
+
+      if (cursorMix <= 0.01) {
+        cursorX = px;
+        cursorY = py;
+      }
+      targetCursorX = px;
+      targetCursorY = py;
+      targetCursorMix = 1;
+
+      if (reducedState) {
+        cursorX = px;
+        cursorY = py;
+        cursorMix = 1;
+        syncCursorOverlayAndUniforms();
+        renderFrame();
+      } else {
+        ensureRunning();
+      }
+    };
+
+    const resetView = (): void => {
+      clearPinnedNote();
+      velYaw = 0;
+      velPitch = 0;
+      if (reducedState) {
+        yaw = STAGE_YAW;
+        pitch = STAGE_PITCH;
+        renderFrame();
+      } else {
+        resettingView = true;
+        ensureRunning();
+      }
+    };
+
     const updateCursorFromPointer = (event: PointerEvent): void => {
       if (!isFinePointer(event)) return;
+      if (pinnedNoteIndex !== -1) {
+        pinnedNoteIndex = -1;
+        onInspectNoteChangeRef.current?.(null);
+      }
       const rect = container.getBoundingClientRect();
       const px = clamp(event.clientX - rect.left, 0, Math.max(1, rect.width));
       const py = clamp(event.clientY - rect.top, 0, Math.max(1, rect.height));
@@ -828,9 +1102,12 @@ export default function XRayCanvas({
       lastPointerX = event.clientX;
       lastPointerY = event.clientY;
       lastPointerTimeMs = performance.now();
+      pointerTravel = 0;
       dragVelYaw = 0;
       dragVelPitch = 0;
+      resettingView = false;
       canvas.style.cursor = "grabbing";
+      onDragChangeRef.current?.(true);
 
       try {
         canvas.setPointerCapture(event.pointerId);
@@ -854,6 +1131,11 @@ export default function XRayCanvas({
       lastPointerX = event.clientX;
       lastPointerY = event.clientY;
       lastPointerTimeMs = now;
+      pointerTravel += Math.hypot(dx, dy);
+
+      if (pointerTravel > 8 && pinnedNoteIndex !== -1) {
+        clearPinnedNote();
+      }
 
       const yawDelta = -dx * 0.0065;
       yaw += yawDelta;
@@ -875,9 +1157,12 @@ export default function XRayCanvas({
 
     const releasePointer = (event: PointerEvent, isCancel: boolean): void => {
       if (activePointerId !== event.pointerId) return;
+      const wasTouch = activePointerType === "touch";
+      const wasTap = !isCancel && pointerTravel < 8;
       activePointerId = null;
       activePointerType = "";
       canvas.style.cursor = "grab";
+      onDragChangeRef.current?.(false);
 
       try {
         if (canvas.hasPointerCapture(event.pointerId)) {
@@ -885,6 +1170,13 @@ export default function XRayCanvas({
         }
       } catch {
         // Ignore if capture was already released by the browser.
+      }
+
+      if (wasTouch && wasTap) {
+        velYaw = 0;
+        velPitch = 0;
+        stepPinnedNote();
+        return;
       }
 
       if (reducedState) {
@@ -906,6 +1198,7 @@ export default function XRayCanvas({
     const onPointerLeave = (event: PointerEvent): void => {
       if (event.pointerType === "touch") return;
       cursorInside = false;
+      if (pinnedNoteIndex !== -1) return;
       targetCursorMix = 0;
 
       if (reducedState) {
@@ -917,12 +1210,60 @@ export default function XRayCanvas({
       }
     };
 
+    const onDoubleClick = (): void => {
+      if (drive === null) resetView();
+    };
+
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (drive !== null) return;
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        resettingView = false;
+        yaw -= 0.22;
+        velYaw = 0;
+        if (reducedState) renderFrame();
+        else ensureRunning();
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        resettingView = false;
+        yaw += 0.22;
+        velYaw = 0;
+        if (reducedState) renderFrame();
+        else ensureRunning();
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        resettingView = false;
+        pitch = clamp(pitch - 0.16, MIN_PITCH, MAX_PITCH);
+        velPitch = 0;
+        if (reducedState) renderFrame();
+        else ensureRunning();
+      } else if (event.key === "ArrowDown") {
+        event.preventDefault();
+        resettingView = false;
+        pitch = clamp(pitch + 0.16, MIN_PITCH, MAX_PITCH);
+        velPitch = 0;
+        if (reducedState) renderFrame();
+        else ensureRunning();
+      } else if (event.key === "r" || event.key === "R") {
+        event.preventDefault();
+        resetView();
+      } else if (event.key === "i" || event.key === "I" || event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        stepPinnedNote();
+      } else if (event.key === "Escape" && pinnedNoteIndex !== -1) {
+        event.preventDefault();
+        clearPinnedNote();
+      }
+    };
+
     canvas.addEventListener("pointerenter", onPointerEnter);
     canvas.addEventListener("pointerdown", onPointerDown);
     canvas.addEventListener("pointermove", onPointerMove);
     canvas.addEventListener("pointerup", onPointerUp);
     canvas.addEventListener("pointercancel", onPointerCancel);
     canvas.addEventListener("pointerleave", onPointerLeave);
+    canvas.addEventListener("dblclick", onDoubleClick);
+    container.addEventListener("keydown", onKeyDown);
 
     // WebGL context loss & restore handling
     const onContextLost = (event: Event): void => {
@@ -976,7 +1317,9 @@ export default function XRayCanvas({
         currentProjectId = nextProjectId;
         currentSpecimen = nextSpecimen;
         motionTimeSec = 0;
+        clearPinnedNote();
         buildNotes();
+        scheduleHudMeasure();
 
         const rgb = nextSpecimen.data.accent.rgb;
         fromAccent.copy(currentAccent);
@@ -1133,10 +1476,14 @@ export default function XRayCanvas({
     return () => {
       disposed = true;
       window.cancelAnimationFrame(readyRaf);
+      if (hudMeasureRaf !== null) window.cancelAnimationFrame(hudMeasureRaf);
       controllerRef.current = null;
       stopLoop();
+      onDragChangeRef.current?.(false);
+      getNotesList()?.replaceChildren();
 
       resizeObserver.disconnect();
+      hudResizeObserver?.disconnect();
       intersectionObserver.disconnect();
       document.removeEventListener("visibilitychange", onVisibilityChange);
 
@@ -1146,6 +1493,8 @@ export default function XRayCanvas({
       canvas.removeEventListener("pointerup", onPointerUp);
       canvas.removeEventListener("pointercancel", onPointerCancel);
       canvas.removeEventListener("pointerleave", onPointerLeave);
+      canvas.removeEventListener("dblclick", onDoubleClick);
+      container.removeEventListener("keydown", onKeyDown);
 
       // Remove context-loss listeners first so forceContextLoss() releases immediately without triggering fallback state.
       canvas.removeEventListener("webglcontextlost", onContextLost);
@@ -1183,6 +1532,22 @@ export default function XRayCanvas({
   }, [holdCondense]);
 
   useEffect(() => {
+    notesContainerPropRef.current = notesContainerRef;
+  }, [notesContainerRef]);
+
+  useEffect(() => {
+    hudBoundsRootPropRef.current = hudBoundsRootRef;
+  }, [hudBoundsRootRef]);
+
+  useEffect(() => {
+    onDragChangeRef.current = onDragChange;
+  }, [onDragChange]);
+
+  useEffect(() => {
+    onInspectNoteChangeRef.current = onInspectNoteChange;
+  }, [onInspectNoteChange]);
+
+  useEffect(() => {
     onTeardownLabelsRef.current = onTeardownLabels;
   }, [onTeardownLabels]);
 
@@ -1199,6 +1564,9 @@ export default function XRayCanvas({
     <div
       ref={containerRef}
       className="xray-canvas-shell"
+      role={!webglFallback ? "region" : undefined}
+      tabIndex={!webglFallback ? 0 : undefined}
+      aria-label={!webglFallback ? accessibleStageLabel : undefined}
       style={{
         position: "relative",
         width: "100%",
@@ -1221,7 +1589,7 @@ export default function XRayCanvas({
           <XRayEmblem projectId={activeProjectId} />
         </div>
       )}
-      <ul ref={notesRef} className="xray-reveal-notes" aria-hidden="true" />
+      {!notesContainerRef && <ul ref={internalNotesRef} className="xray-reveal-notes" aria-hidden="true" />}
       <div
         ref={cursorBoxRef}
         className="xray-cursor-window"
@@ -1230,8 +1598,8 @@ export default function XRayCanvas({
           position: "absolute",
           top: 0,
           left: 0,
-          width: "136px",
-          height: "136px",
+          width: "118px",
+          height: "118px",
           pointerEvents: "none",
           opacity: 0,
           border: "1px solid rgba(236, 236, 230, 0.28)",

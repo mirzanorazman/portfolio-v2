@@ -26,12 +26,12 @@ test("X-Ray holds its first specimen until cycling is requested", async ({ page 
   await page.goto("/");
   await page.getByRole("contentinfo").getByRole("button", { name: "Enter X-Ray", exact: true }).click();
   const cycle = page.locator(".xray-cycle-toggle");
-  await expect(cycle).toHaveAttribute("aria-pressed", "true");
+  await expect(cycle).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByTestId("xray-making-of").getByRole("heading", { name: "Versus", exact: true })).toBeVisible();
   await page.waitForTimeout(MOTION_PROFILE.cycleDurationMs + 100);
   await expect(page.getByTestId("xray-making-of").getByRole("heading", { name: "Versus", exact: true })).toBeVisible();
   await cycle.click();
-  await expect(cycle).toHaveAttribute("aria-pressed", "false");
+  await expect(cycle).toHaveAttribute("aria-pressed", "true");
 });
 
 test("Metro rejects errors, skips explicitly, completes, and restarts", async ({ page }) => {
