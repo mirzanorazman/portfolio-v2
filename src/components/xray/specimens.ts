@@ -2062,6 +2062,47 @@ function buildFallbackPrism(count: number, rng: () => number): SpecimenGeometryD
 }
 
 /**
+ * Lightweight list of annotated part names for a specimen, used for accessible descriptions
+ * without allocating a 3,200-particle buffer or importing Three.js.
+ */
+export function getSpecimenPartNames(projectId: string): string[] {
+  switch (projectId) {
+    case "versus":
+      return [
+        "a clear, high to the back line",
+        "a drive back, flat over the tape",
+        "the net, 1.55 m at the posts",
+        "the short service line",
+        "a doubles court, 13.4 × 6.1 m",
+        "each hit turns it cork-first",
+      ];
+    case "salaread":
+      return [
+        "future: left to spend",
+        "the cash floor",
+        "present: safe to spend today",
+        "past: spent",
+        "payday",
+      ];
+    case "metro":
+      return [
+        "an eight-point star plan",
+        "the skybridge, floors 41–42",
+        "KLCC station, KJ10",
+        "the line, under the plaza",
+        "and up onto its viaduct",
+      ];
+    case "website":
+      return [
+        ...tablePlacement.map((entry) => tableItemName(entry)),
+        "a trestle table, twelve columns wide",
+      ];
+    default:
+      return [];
+  }
+}
+
+/**
  * Deterministically builds a `count`-particle 3D procedural sculpture for `projectId`.
  * Unknown project IDs return a valid stepped wireframe prism and datum grid fallback.
  */

@@ -251,7 +251,7 @@ test.describe("the first entry", () => {
     await expect(page.locator(".xray-cycle-bar")).toHaveCSS("animation-play-state", "paused");
     await ended(page);
     await expect(page.locator(".workshop-shell")).not.toHaveAttribute("inert", "");
-    await expect(page.locator(".xray-cycle-toggle")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".xray-cycle-toggle")).toHaveAttribute("aria-pressed", "false");
     await expect(page.locator(".xray-cycle-bar")).toHaveCSS("animation-play-state", "paused");
     await page.locator(".xray-cycle-toggle").click();
     await page.mouse.move(10, 10);
@@ -322,7 +322,7 @@ test.describe("ways out", () => {
     const toggle = (await page.locator(".xray-cycle-toggle").boundingBox())!;
     await page.mouse.click(toggle.x + toggle.width / 2, toggle.y + toggle.height / 2);
     await expectSkipped(page);
-    await expect(page.locator(".xray-cycle-toggle")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".xray-cycle-toggle")).toHaveAttribute("aria-pressed", "false");
   });
 
   for (const selector of [".xray-cycle-toggle", ".masthead-xray-exit", "[role='tab']:nth-child(2)"]) {
@@ -333,7 +333,7 @@ test.describe("ways out", () => {
       await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
 
       await expectSkipped(page);
-      await expect(page.locator(".xray-cycle-toggle")).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator(".xray-cycle-toggle")).toHaveAttribute("aria-pressed", "false");
       await expect(page.getByRole("tab", { selected: true })).toHaveAccessibleName("Versus");
     });
   }
@@ -344,7 +344,7 @@ test.describe("ways out", () => {
     await page.mouse.click(200, 400);
     await expectSkipped(page);
     await page.locator(".xray-cycle-toggle").click();
-    await expect(page.locator(".xray-cycle-toggle")).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator(".xray-cycle-toggle")).toHaveAttribute("aria-pressed", "true");
   });
 
   test("rapid repeated clicks still skip once the entry double-click is over", async ({ page }) => {

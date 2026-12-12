@@ -15,7 +15,7 @@ import { TableStrip, type StripItem } from "@/components/worktable/table-strip";
 import type { Project } from "@/content/workshop";
 import { MakingOf } from "./making-of";
 import { MOTION_PROFILE } from "./motion-profile";
-import { getSpecimenAccent } from "./specimens";
+import { getSpecimenAccent, getSpecimenPartNames } from "./specimens";
 import { usePhone } from "./use-phone";
 import { useWorkshopMode } from "./workshop-mode";
 import { XRayEmblem } from "./xray-emblem";
@@ -90,6 +90,7 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
   const { home, patchHome } = useWorkshopSession();
   const stageRef = useRef<HTMLElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
+  const revealNotesRef = useRef<HTMLUListElement>(null);
   const phone = usePhone();
   const jumpRef = useRef<WalkJump | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -120,6 +121,8 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
   const paused = phone || pausedOverride;
   const [panelHovered, setPanelHovered] = useState(false);
   const [controlsFocused, setControlsFocused] = useState(false);
+  const [canvasDragging, setCanvasDragging] = useState(false);
+  const [inspectedNote, setInspectedNote] = useState<string | null>(null);
   const [inView, setInView] = useState(true);
   const [cycleEpoch, setCycleEpoch] = useState(0);
   const [canvasReady, setCanvasReady] = useState<"pending" | "canvas" | "fallback">("pending");
@@ -160,15 +163,16 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
   const lastTargetRef = useRef(targetKicker);
 
   const readingHold = panelHovered || controlsFocused;
+  const cycling = !paused && !reducedMotion;
   // The cycle starts counting when the stage arrives, not under the teardown.
   const underTeardown = teardown !== null && teardown.phase !== "arrive";
   const cycleRunning =
     projects.length > 1 &&
-    !paused &&
-    !reducedMotion &&
+    cycling &&
     !docHidden &&
     inView &&
     !readingHold &&
+    !canvasDragging &&
     !underTeardown;
   // The canvas holds the teardown's pose, so no orbit, until the stage has arrived.
   const teardownPlaying = teardown !== null;
@@ -329,6 +333,7 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
   }
 
   const accent = getSpecimenAccent(activeProject.id);
+  const specimenParts = getSpecimenPartNames(activeProject.id);
   // The Notes dialog already shows summary and making note; X-Ray shows the log instead.
   const kickerText = reducedMotion
     ? targetKicker
@@ -336,13 +341,13 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
       ? kickerState.text
       : scrambleKickerText(targetKicker, 0);
 
-  // Any hand on the stage (orbiting, a tap to read, a tab) stops the cycle, so the
-  // note never rotates away mid-read. Mouse and touch starts rather than pointerdown:
-  // the teardown swallows the rest of a skipping double-click at mousedown, and the
-  // press that skips it changes nothing. The cycle toggle keeps its own say.
+  // Interacting with the Making-Of panel or tabs stops the cycle so the note never rotates
+  // away mid-read; orbiting the canvas holds cycling only while actively dragging.
   const holdCycleOnPress = (event: React.SyntheticEvent) => {
     if (teardownPlaying) return;
-    if ((event.target as Element).closest(".xray-cycle-toggle")) return;
+    const target = event.target as Element;
+    if (target.closest(".xray-cycle-toggle")) return;
+    if (target.closest(".xray-canvas-layer")) return;
     setPausedOverride(true);
   };
 
@@ -397,18 +402,25 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
           <span className="xray-corner xray-corner-br" />
         </div>
 
-        <div className="xray-stage-topline" aria-hidden="true">
+        <div className="xray-stage-topline">
           <span className="xray-stage-specimen-tag">
-            <span className="xray-stage-dot" />
+            <span className="xray-stage-dot" aria-hidden="true" />
             {accent.shapeLabel}
           </span>
-          <span className="xray-stage-hint xray-stage-hint-desktop">
-            Drag to orbit · Cursor reveals warm ink
+          <span className="xray-stage-hint xray-stage-hint-desktop" aria-hidden="true">
+            Drag to orbit · Hover to inspect parts
           </span>
-          <span className="xray-stage-hint xray-stage-hint-touch">
-            Drag horizontally to orbit
+          <span className="xray-stage-hint xray-stage-hint-touch" aria-hidden="true">
+            Drag · Tap parts
           </span>
         </div>
+
+        <p className="visually-hidden">
+          {`${activeProject.title} specimen: ${accent.shapeLabel}.${specimenParts.length > 0 ? ` Annotated parts: ${specimenParts.join(", ")}.` : ""}`}
+        </p>
+        <p className="visually-hidden" aria-live="polite" aria-atomic="true">
+          {inspectedNote ? `Inspecting ${inspectedNote}` : ""}
+        </p>
 
         <div className="xray-canvas-layer">
           {canvasReady !== "fallback" && (
@@ -423,10 +435,16 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
           {(teardown === null || teardown.mountCanvas || teardown.phase === "cover") && (
             <DynamicXRayCanvas
               activeProjectId={activeProject.id}
+              projectTitle={activeProject.title}
+              shapeLabel={accent.shapeLabel}
               reducedMotion={reducedMotion}
               paused={paused}
               holdCondense={veilPhase === "covering"}
               teardown={teardownDrive}
+              notesContainerRef={revealNotesRef}
+              hudBoundsRootRef={frameRef}
+              onDragChange={setCanvasDragging}
+              onInspectNoteChange={setInspectedNote}
               onTeardownLabels={reportStageLabels}
               onReady={handleCanvasReady}
             />
@@ -488,10 +506,12 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
               <button
                 type="button"
                 className="xray-cycle-toggle"
-                aria-pressed={paused}
+                aria-pressed={cycling}
+                disabled={reducedMotion}
+                title={reducedMotion ? "Auto-cycle is off when reduced motion is enabled" : undefined}
                 onClick={() => setPausedOverride((previous) => !previous)}
               >
-                {paused ? (
+                {!cycling ? (
                   <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
                     <path
                       d="M2.5 1.75L8.25 5L2.5 8.25V1.75Z"
@@ -510,11 +530,11 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
                     />
                   </svg>
                 )}
-                <span>{paused ? "Start cycle" : "Pause cycle"}</span>
+                <span>Auto-cycle</span>
               </button>
             </div>
 
-            <div className="xray-cycle-track" aria-hidden="true">
+            <div className="xray-cycle-track" aria-hidden="true" hidden={reducedMotion}>
               <div
                 key={cycleEpoch}
                 className="xray-cycle-bar"
@@ -552,6 +572,8 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
           </div>
         </div>
         )}
+
+        <ul ref={revealNotesRef} className="xray-reveal-notes" aria-hidden="true" />
       </div>
 
       {phone && (

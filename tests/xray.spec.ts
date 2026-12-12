@@ -96,7 +96,7 @@ test("footer teaser enters X-Ray via darkroom veil and lands cleanly at the top 
   expect(await page.evaluate(() => window.scrollY)).toBeLessThan(10);
   await expect(replayEntrance(page)).toBeHidden();
   await page.getByRole("tab", { name: "This website", exact: true }).click();
-  await page.getByTestId("xray-making-of").getByRole("button", { name: "Notes on This website", exact: true }).click();
+  await page.getByTestId("xray-making-of").getByRole("button", { name: "About This website", exact: true }).click();
   const websiteDialog = page.getByRole("dialog", { name: "This website", exact: true });
   await expect(websiteDialog).toBeVisible();
   await expect(websiteDialog.getByRole("button", { name: "Replay entrance", exact: true })).toHaveCount(0);
@@ -369,13 +369,12 @@ test("auto-cycle pauses while the Making-Of panel is hovered or focused", async 
   const tabVersus = page.getByRole("tab", { name: "Versus", exact: true });
   const tabSalaread = page.getByRole("tab", { name: "Salaread", exact: true });
   const tabMetro = page.getByRole("tab", { name: "KL Metro Typing", exact: true });
-  const startBtn = page.getByRole("button", { name: "Start cycle", exact: true });
-  const pauseBtn = page.getByRole("button", { name: "Pause cycle", exact: true });
+  const cycleBtn = page.getByRole("button", { name: "Auto-cycle", exact: true });
 
   await expect(tabVersus).toHaveAttribute("aria-selected", "true");
-  await expect(startBtn).toHaveAttribute("aria-pressed", "true");
-  await startBtn.click();
-  await expect(pauseBtn).toBeVisible();
+  await expect(cycleBtn).toHaveAttribute("aria-pressed", "false");
+  await cycleBtn.click();
+  await expect(cycleBtn).toHaveAttribute("aria-pressed", "true");
   await page.locator("#xray-stage-heading").focus();
   await page.mouse.move(10, 10);
 
@@ -387,7 +386,7 @@ test("auto-cycle pauses while the Making-Of panel is hovered or focused", async 
   await page.clock.fastForward(MOTION_PROFILE.cycleDurationMs + 250);
   await expect(tabSalaread).toHaveAttribute("aria-selected", "true");
 
-  await pauseBtn.focus();
+  await cycleBtn.focus();
   await page.clock.fastForward(MOTION_PROFILE.cycleDurationMs * 2);
   await expect(tabSalaread).toHaveAttribute("aria-selected", "true");
 
@@ -395,13 +394,13 @@ test("auto-cycle pauses while the Making-Of panel is hovered or focused", async 
   await page.clock.fastForward(MOTION_PROFILE.cycleDurationMs + 250);
   await expect(tabMetro).toHaveAttribute("aria-selected", "true");
 
-  await pauseBtn.click();
-  await expect(startBtn).toBeVisible();
+  await cycleBtn.click();
+  await expect(cycleBtn).toHaveAttribute("aria-pressed", "false");
   await page.clock.fastForward(MOTION_PROFILE.cycleDurationMs * 2);
   await expect(tabMetro).toHaveAttribute("aria-selected", "true");
 
-  await startBtn.click();
-  await expect(pauseBtn).toBeVisible();
+  await cycleBtn.click();
+  await expect(cycleBtn).toHaveAttribute("aria-pressed", "true");
   await page.mouse.move(10, 10);
   await page.clock.fastForward(MOTION_PROFILE.cycleDurationMs + 250);
   await expect(page.getByRole("tab", { name: "This website", exact: true })).toHaveAttribute("aria-selected", "true");
@@ -523,16 +522,15 @@ test("displays each project's making-of log on the unified X-Ray stage without d
   await expectMakingOfLog(page, "website");
 
   // Cycle stays paused until explicitly started.
-  const startBtn = stage.getByRole("button", { name: "Start cycle", exact: true });
-  await expect(startBtn).toHaveAttribute("aria-pressed", "true");
-  await startBtn.click();
-  const pauseBtn = stage.getByRole("button", { name: "Pause cycle", exact: true });
-  await expect(pauseBtn).toBeVisible();
-  await pauseBtn.click();
-  await expect(startBtn).toBeVisible();
+  const cycleBtn = stage.getByRole("button", { name: "Auto-cycle", exact: true });
+  await expect(cycleBtn).toHaveAttribute("aria-pressed", "false");
+  await cycleBtn.click();
+  await expect(cycleBtn).toHaveAttribute("aria-pressed", "true");
+  await cycleBtn.click();
+  await expect(cycleBtn).toHaveAttribute("aria-pressed", "false");
 });
 
-test("any touch on the stage stops the cycle so the note never rotates mid-read", async ({ page }) => {
+test("pressing the Making-Of panel stops auto-cycle, while dragging the canvas only holds it mid-drag", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.clock.install();
   await page.goto("/");
@@ -544,22 +542,32 @@ test("any touch on the stage stops the cycle so the note never rotates mid-read"
   await expect(veil(page)).toHaveAttribute("data-active", "false");
 
   const tabVersus = page.getByRole("tab", { name: "Versus", exact: true });
+  const tabSalaread = page.getByRole("tab", { name: "Salaread", exact: true });
   const toggle = page.locator(".xray-cycle-toggle");
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
-  await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
 
-  // A press on the canvas (the start of an orbit) holds the current specimen.
+  // Orbiting the canvas holds auto-cycle while pressed, then resumes once released.
   const canvas = (await page.locator(".xray-canvas-layer").boundingBox())!;
-  await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 3);
+  await page.mouse.move(canvas.x + canvas.width * 0.6, canvas.y + canvas.height / 3);
   await page.mouse.down();
+  await page.clock.fastForward(MOTION_PROFILE.cycleDurationMs * 2);
+  await expect(tabVersus).toHaveAttribute("aria-selected", "true");
   await page.mouse.up();
   await page.mouse.move(10, 10);
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
-  await expect(toggle).toHaveAccessibleName("Start cycle");
 
+  await page.clock.fastForward(MOTION_PROFILE.cycleDurationMs + 250);
+  await expect(tabSalaread).toHaveAttribute("aria-selected", "true");
+
+  // Pressing the Making-Of panel stops auto-cycle so the note never rotates mid-read.
+  const panelBox = (await page.getByTestId("xray-making-of").boundingBox())!;
+  await page.mouse.click(panelBox.x + 20, panelBox.y + 20);
+  await page.mouse.move(10, 10);
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
   await page.clock.fastForward(MOTION_PROFILE.cycleDurationMs * 2);
-  await expect(tabVersus).toHaveAttribute("aria-selected", "true");
+  await expect(tabSalaread).toHaveAttribute("aria-selected", "true");
 });
 
 test("falls back gracefully when WebGL is unavailable", async ({ page }) => {
@@ -611,8 +619,10 @@ test("keeps tweaked Notebook and About accessible in X-Ray mode and respects red
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(11, 12, 14)");
   await expect(page.locator("#table").getByRole("tablist")).toBeVisible();
   await expect(replayEntrance(page)).toBeHidden();
+  await expect(page.locator(".xray-cycle-toggle")).toBeDisabled();
+  await expect(page.locator(".xray-cycle-toggle")).toHaveAttribute("aria-pressed", "false");
   await page.getByRole("tab", { name: "This website", exact: true }).click();
-  await page.getByTestId("xray-making-of").getByRole("button", { name: "Notes on This website", exact: true }).click();
+  await page.getByTestId("xray-making-of").getByRole("button", { name: "About This website", exact: true }).click();
   const websiteDialog = page.getByRole("dialog", { name: "This website", exact: true });
   await expect(websiteDialog).toBeVisible();
   await expect(websiteDialog.getByRole("button", { name: "Replay entrance", exact: true })).toHaveCount(0);
@@ -823,7 +833,7 @@ test("X-Ray making-of panel opens the shared project Notes dialog and renders th
   await expect(veil(page)).toHaveAttribute("data-active", "false");
 
   const panel = page.getByTestId("xray-making-of");
-  await panel.getByRole("button", { name: "Notes on Versus", exact: true }).click();
+  await panel.getByRole("button", { name: "About Versus", exact: true }).click();
   const versusDialog = page.getByRole("dialog", { name: "Versus", exact: true });
   await expect(versusDialog).toBeVisible();
   await versusDialog.getByRole("button", { name: "Close details", exact: true }).click();
@@ -837,7 +847,7 @@ test("X-Ray making-of panel opens the shared project Notes dialog and renders th
   await expect(liveLink).toHaveAttribute("rel", /noopener/);
   await expect(liveLink).toContainText("↗");
 
-  await panel.getByRole("button", { name: "Notes on KL Metro Typing", exact: true }).click();
+  await panel.getByRole("button", { name: "About KL Metro Typing", exact: true }).click();
   const metroDialog = page.getByRole("dialog", { name: "KL Metro Typing", exact: true });
   await expect(metroDialog).toBeVisible();
   await metroDialog.getByRole("button", { name: "Close details", exact: true }).click();
@@ -866,12 +876,58 @@ test("phones have no cycle, so the specimen never swaps mid-read", async ({ brow
     await expect(veil(page)).toHaveAttribute("data-active", "false");
 
     // Phones have no cycle at all: no toggle, no tabs, and the specimen stays on Versus.
-    await expect(page.getByRole("button", { name: /Start cycle|Pause cycle/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Auto-cycle|Start cycle|Pause cycle/ })).toHaveCount(0);
     await expect(page.getByRole("tab")).toHaveCount(0);
 
     await page.clock.fastForward(MOTION_PROFILE.cycleDurationMs * 2);
     await expect(page.locator(".xray-stage-section")).toHaveAttribute("data-active-project", "versus");
   } finally {
     await context.close();
+  }
+});
+
+test("reveal notes stay above and clear of Making-Of at 1440px and 1280px, and support keyboard part inspection", async ({ page }) => {
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 1280, height: 800 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    await settleInitialEntrance(page);
+    await page.locator(".masthead-note").hover();
+    await enterMasthead(page).click();
+    await expect(veil(page)).toHaveAttribute("data-active", "false");
+    await page.getByRole("tab", { name: "Salaread", exact: true }).click();
+
+    // Verify z-index layer and readable cycle toggle size.
+    await expect(page.locator(".xray-reveal-notes")).toHaveCSS("z-index", "3");
+    expect(
+      await page.locator(".xray-cycle-toggle").evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
+    ).toBeGreaterThanOrEqual(12);
+
+    // Step through every non-timed Salaread part via keyboard and verify single-note, zero-HUD-overlap framing.
+    const stageRegion = page.locator(".xray-canvas-shell");
+    await stageRegion.focus();
+    for (let step = 0; step < 4; step++) {
+      await page.keyboard.press("i");
+      await expect(page.locator('.xray-reveal-note[data-visible="true"]')).toHaveCount(1);
+      const overlap = await page.evaluate(() => {
+        const note = document.querySelector('.xray-reveal-note[data-visible="true"] span');
+        const making = document.querySelector(".xray-making-of");
+        const controls = document.querySelector(".xray-stage-controls");
+        if (!note || !making) return { makingOverlap: 0, controlsOverlap: 0 };
+        const nr = note.getBoundingClientRect();
+        const area = (a: DOMRect, b: DOMRect) =>
+          Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) *
+          Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+        return {
+          makingOverlap: area(nr, making.getBoundingClientRect()),
+          controlsOverlap: controls ? area(nr, controls.getBoundingClientRect()) : 0,
+        };
+      });
+      expect(overlap.makingOverlap, `${viewport.width}px step ${step} making overlap`).toBe(0);
+      expect(overlap.controlsOverlap, `${viewport.width}px step ${step} controls overlap`).toBe(0);
+    }
+    await page.keyboard.press("r");
   }
 });
