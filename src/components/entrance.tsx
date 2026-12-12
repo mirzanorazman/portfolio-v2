@@ -4,8 +4,9 @@ import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { useWorkshopSession } from "@/components/workshop-session";
 import { useWorkshopMode } from "@/components/xray/workshop-mode";
-import { tablePlan } from "@/components/worktable/table-layout";
-import { planBoxPath, type PlanTone } from "@/components/worktable/table-plan";
+import { armPhoneReveal, PHONE_QUERY } from "@/components/phone-reveal";
+import { tablePlacement, tablePlan } from "@/components/worktable/table-layout";
+import { phonePlanSlots, planBoxPath, type PlanTone } from "@/components/worktable/table-plan";
 
 const PLAN_TONE_CLASS: Record<PlanTone, string | undefined> = {
   accent: "entrance-vermilion-line",
@@ -37,6 +38,11 @@ function rememberEntrance() {
   }
 }
 
+/** The phone drawing: the same plan as the table's phone lay, stacked in a portrait frame. */
+const PHONE_PLAN_OFFSET = { x: 30, y: 60 } as const;
+const phonePlan = phonePlanSlots(tablePlacement, { width: 180, rowHeight: 48, gap: 10 });
+const phoneTableBottom = PHONE_PLAN_OFFSET.y + phonePlan.height + 24;
+
 export function Entrance() {
   const { mode, isTransitioning, registerReplayEntrance } = useWorkshopMode();
   const { origin } = useWorkshopSession();
@@ -44,6 +50,7 @@ export function Entrance() {
   const transitioningRef = useRef(isTransitioning);
   const stageRef = useRef<HTMLDivElement>(null);
   const drawingRef = useRef<SVGSVGElement>(null);
+  const phoneDrawingRef = useRef<SVGSVGElement>(null);
   const skipRef = useRef<HTMLButtonElement>(null);
   const finishRef = useRef<() => void>(() => {});
 
@@ -57,12 +64,12 @@ export function Entrance() {
 
   useEffect(() => {
     const stage = stageRef.current;
-    const drawing = drawingRef.current;
     const main = document.getElementById("main-content");
-    if (!stage || !drawing || !main) return;
+    if (!stage || !drawingRef.current || !phoneDrawingRef.current || !main) return;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const strokes = Array.from(drawing.querySelectorAll<SVGPathElement>("[data-draw]"));
+    let cancelReveal: (() => void) | undefined;
+    let rememberTimer: number | undefined;
     let context: gsap.Context | undefined;
     let timeline: gsap.core.Timeline | undefined;
     let active = false;
@@ -77,44 +84,79 @@ export function Entrance() {
       context = undefined;
     }
 
+    function disarmReveal() {
+      cancelReveal?.();
+      cancelReveal = undefined;
+    }
+
+    function armReveal() {
+      const table = document.getElementById("table");
+      if (table) cancelReveal = armPhoneReveal(table);
+    }
+
     function finish(moveSkipFocus = false) {
       if (!active) return;
       const skipHadFocus = moveSkipFocus && document.activeElement === skipRef.current;
       restore();
       rememberEntrance();
+      disarmReveal();
       if (skipHadFocus) main!.focus({ preventScroll: true });
     }
 
     function start() {
       restore();
+      disarmReveal();
       if (modeRef.current === "xray" || transitioningRef.current) return;
       if (reducedMotion.matches) {
-        rememberEntrance();
+        // Remembered a tick later, so StrictMode's rehearsal (which cleans up at once) doesn't consume the visit.
+        window.clearTimeout(rememberTimer);
+        rememberTimer = window.setTimeout(rememberEntrance, 0);
+        // The page is already composed; a phone still lets below-the-fold objects fade in as they arrive.
+        armReveal();
         return;
       }
 
       const table = document.getElementById("table");
       if (!table) return;
-      const objects = Array.from(table.querySelectorAll<HTMLElement>("[data-assemble]"));
-      if (objects.length === 0) return;
+      const allObjects = Array.from(table.querySelectorAll<HTMLElement>("[data-assemble]"));
+      if (allObjects.length === 0) return;
 
-      const versus = table.querySelector<HTMLElement>('[data-assemble="versus"]');
-      const courtLines = Array.from(table.querySelectorAll<SVGPathElement>("[data-court-line]"));
-      const shuttle = table.querySelector<SVGGElement>(".badminton-shuttle");
-      const photoPrints = Array.from(table.querySelectorAll<HTMLElement>('[data-assemble-kind="photo"] .photo-print'));
-      const salareadFrame = table.querySelector<HTMLElement>("[data-salaread-frame]");
-      const salareadCallout = table.querySelector<HTMLElement>("[data-salaread-callout]");
-      const metro = table.querySelector<HTMLElement>('[data-assemble="metro"]');
-      const metroRail = table.querySelector<SVGPathElement>("[data-metro-rail]");
-      const fragments = Array.from(table.querySelectorAll<HTMLElement>('[data-assemble-kind="note"]'));
+      // On a phone the plan is the narrow one, and objects below the first screen leave the
+      // settle: they arrive on their own as they scroll in (armed once this timeline completes).
+      const phone = window.matchMedia(PHONE_QUERY).matches;
+      const drawing = phone ? phoneDrawingRef.current! : drawingRef.current!;
+      const strokes = Array.from(drawing.querySelectorAll<SVGPathElement>("[data-draw]"));
+      const deferred = new Set(phone ? allObjects.filter((object) => object.getBoundingClientRect().top > window.innerHeight) : []);
+      const settles = <T extends Element>(element: T | null): T | null => {
+        const owner = element?.closest<HTMLElement>("[data-assemble]");
+        return element && !(owner && deferred.has(owner)) ? element : null;
+      };
+      const objects = allObjects.filter((object) => !deferred.has(object));
+
+      const versus = settles(table.querySelector<HTMLElement>('[data-assemble="versus"]'));
+      const courtLines = Array.from(table.querySelectorAll<SVGPathElement>("[data-court-line]")).filter((element) => settles(element));
+      const shuttle = settles(table.querySelector<SVGGElement>(".badminton-shuttle"));
+      const photoPrints = Array.from(table.querySelectorAll<HTMLElement>('[data-assemble-kind="photo"] .photo-print')).filter((element) => settles(element));
+      const salareadFrame = settles(table.querySelector<HTMLElement>("[data-salaread-frame]"));
+      const salareadCallout = settles(table.querySelector<HTMLElement>("[data-salaread-callout]"));
+      const metro = settles(table.querySelector<HTMLElement>('[data-assemble="metro"]'));
+      const metroRail = settles(table.querySelector<SVGPathElement>("[data-metro-rail]"));
+      const fragments = Array.from(table.querySelectorAll<HTMLElement>('[data-assemble-kind="note"]')).filter((element) => settles(element));
       const pencilMarks = Array.from(document.querySelectorAll<SVGPathElement>("[data-pencil-mark]"));
 
       try {
         // Keep setup paused and the default-hidden stage out of the way until
         // the complete timeline has been constructed successfully.
-        context = gsap.context(() => {}, drawing!);
+        context = gsap.context(() => {}, drawing);
         context.add(() => {
-          timeline = gsap.timeline({ paused: true, onComplete: () => finish() });
+          timeline = gsap.timeline({
+            paused: true,
+            onComplete: () => {
+              const completed = active;
+              finish();
+              if (completed) armReveal();
+            },
+          });
           timeline
             .fromTo(
               strokes,
@@ -241,7 +283,10 @@ export function Entrance() {
     }
 
     registerReplayEntrance(start);
-    finishRef.current = () => finish(true);
+    finishRef.current = () => {
+      finish(true);
+      disarmReveal();
+    };
     document.addEventListener("pointerdown", interrupt, true);
     document.addEventListener("click", interrupt, true);
     document.addEventListener("keydown", interrupt, true);
@@ -251,6 +296,8 @@ export function Entrance() {
     return () => {
       // StrictMode's rehearsal must not consume the first real entrance.
       restore();
+      disarmReveal();
+      window.clearTimeout(rememberTimer);
       registerReplayEntrance(() => {});
       finishRef.current = () => {};
       document.removeEventListener("pointerdown", interrupt, true);
@@ -265,7 +312,7 @@ export function Entrance() {
       <div className="entrance-study" aria-hidden="true">
         <p className="entrance-overline">Mirza <span>/</span> Workbench</p>
         <div className="entrance-drafting">
-          <svg ref={drawingRef} className="entrance-drawing" viewBox="0 0 560 360" fill="none" aria-hidden="true">
+          <svg ref={drawingRef} className="entrance-drawing entrance-drawing--table" viewBox="0 0 560 360" fill="none" aria-hidden="true">
             <g className="entrance-registration" stroke="currentColor" strokeWidth="1">
               <path data-draw="" pathLength="1" strokeDasharray="1" d="M58 58H78M68 48V68M474 288H494M484 278V298" />
               <path data-draw="" pathLength="1" strokeDasharray="1" d="M92 310H448M92 306V314M448 306V314" />
@@ -291,6 +338,32 @@ export function Entrance() {
                 <text key={slot.key} x={Math.round(slot.x + 10)} y={Math.round(slot.y + 17)}>{slot.number}</text>
               ))}
               <text x="272" y="330" textAnchor="middle">room to keep rearranging</text>
+            </g>
+          </svg>
+          <svg ref={phoneDrawingRef} className="entrance-drawing entrance-drawing--phone" viewBox="0 0 240 400" fill="none" aria-hidden="true">
+            <g className="entrance-registration" stroke="currentColor" strokeWidth="1">
+              <path data-draw="" pathLength="1" strokeDasharray="1" d="M12 12H28M20 4V20M212 388H228M220 380V396" />
+              <path data-draw="" pathLength="1" strokeDasharray="1" d="M30 388H210M30 384V392M210 384V392" />
+            </g>
+            <g stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round">
+              <path className="entrance-offset" data-draw="" pathLength="1" strokeDasharray="1" d={`M26 ${PHONE_PLAN_OFFSET.y - 24}H226V${phoneTableBottom + 8}H26Z`} />
+              <path data-draw="" pathLength="1" strokeDasharray="1" d={`M14 ${PHONE_PLAN_OFFSET.y - 32}H214V${phoneTableBottom}H14ZM14 ${PHONE_PLAN_OFFSET.y - 14}H214`} />
+              {phonePlan.slots.map((slot, index) => (
+                <path
+                  key={slot.key}
+                  className={index === 0 ? "entrance-vermilion-line" : index % 2 === 0 ? "entrance-muted-line" : undefined}
+                  data-draw=""
+                  pathLength="1"
+                  strokeDasharray="1"
+                  d={planBoxPath({ ...slot, x: slot.x + PHONE_PLAN_OFFSET.x, y: slot.y + PHONE_PLAN_OFFSET.y })}
+                />
+              ))}
+            </g>
+            <g className="entrance-drawing-notes" fill="currentColor">
+              {phonePlan.slots.map((slot) => (
+                <text key={slot.key} x={Math.round(slot.x + PHONE_PLAN_OFFSET.x + 8)} y={Math.round(slot.y + PHONE_PLAN_OFFSET.y + 14)}>{slot.number}</text>
+              ))}
+              <text x="120" y="370" textAnchor="middle">room to keep rearranging</text>
             </g>
           </svg>
         </div>

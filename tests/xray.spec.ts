@@ -1,23 +1,17 @@
 import { expect, test, type Page } from "@playwright/test";
 import { MOTION_PROFILE } from "../src/components/xray/motion-profile";
 import { projectById, projects, type ProjectId } from "../src/content/workshop";
-import { TEARDOWN_SESSION_KEY } from "../src/components/xray/teardown";
+import { enterFooter, markTeardownSeen, settleInitialEntrance, skipEntrance, veil } from "./helpers";
 
 const enterMasthead = (page: Page) => page.getByRole("banner").getByRole("button", { name: "Enter X-Ray", exact: true });
 const exitMasthead = (page: Page) => page.getByRole("banner").getByRole("button", { name: "Exit X-Ray", exact: true });
-const enterFooter = (page: Page) => page.getByRole("contentinfo").getByRole("button", { name: "Enter X-Ray", exact: true });
 const exitFooter = (page: Page) => page.getByRole("contentinfo").getByRole("button", { name: "Exit X-Ray", exact: true });
-const skipEntrance = (page: Page) => page.getByRole("button", { name: "Skip entrance", exact: true });
 const replayEntrance = (page: Page) => page.getByRole("button", { name: "Replay entrance", exact: true });
-const veil = (page: Page) => page.getByTestId("xray-veil");
 
 async function triggerReplayEntrance(page: Page) {
   await page.getByRole("contentinfo").getByRole("button", { name: "Replay entrance", exact: true }).click();
 }
 
-// These tests cover the quick veil, so the first entry's teardown counts as seen.
-const markTeardownSeen = (page: Page) =>
-  page.addInitScript((key) => window.sessionStorage.setItem(key, "true"), TEARDOWN_SESSION_KEY);
 
 test.beforeEach(async ({ page }) => {
   await markTeardownSeen(page);
@@ -45,12 +39,6 @@ test("every project has a short making-of log that doesn't repeat the Notes dial
   }
 });
 
-async function settleInitialEntrance(page: Page) {
-  if (await skipEntrance(page).isVisible()) {
-    await skipEntrance(page).click();
-  }
-  await expect(skipEntrance(page)).toBeHidden();
-}
 
 test("opens in editorial mode even when prefers-color-scheme is dark", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
@@ -657,14 +645,16 @@ test("mobile X-Ray mode (390x844 and 320x740) has zero horizontal overflow and v
       await expect(veil(page)).toHaveAttribute("data-active", "false");
 
       await expect(exitMasthead(page)).toBeVisible();
-      await expect(page.getByTestId("xray-making-of")).toBeVisible();
-      await expectMakingOfLog(page, projects[0].id);
+      // On a phone X-Ray is a walk: the first project's section sits under the stage.
+      const first = page.locator(`[data-walk="${projects[0].id}"]`);
+      await expect(first.getByRole("heading", { name: projects[0].title, exact: true })).toBeVisible();
+      await expect(first.getByTestId("xray-making-log").getByRole("listitem")).toHaveText(projects[0].makingOf ?? []);
 
       const canvasBox = await page.locator(".xray-canvas-layer").boundingBox();
-      const panelBox = await page.getByTestId("xray-making-of").boundingBox();
+      const sectionBox = await first.boundingBox();
       expect(canvasBox).not.toBeNull();
-      expect(panelBox).not.toBeNull();
-      expect(panelBox!.y).toBeGreaterThanOrEqual(canvasBox!.y + canvasBox!.height - 2);
+      expect(sectionBox).not.toBeNull();
+      expect(sectionBox!.y).toBeGreaterThanOrEqual(canvasBox!.y + canvasBox!.height - 2);
 
       const noOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -854,7 +844,7 @@ test("X-Ray making-of panel opens the shared project Notes dialog and renders th
   await expect(metroDialog).toBeHidden();
 });
 
-test("touch devices start X-Ray with the cycle paused so panels never swap mid-read", async ({ browser, baseURL }) => {
+test("phones have no cycle, so the specimen never swaps mid-read", async ({ browser, baseURL }) => {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     isMobile: true,
@@ -875,13 +865,12 @@ test("touch devices start X-Ray with the cycle paused so panels never swap mid-r
     await expect(page.locator("html")).toHaveAttribute("data-mode", "xray");
     await expect(veil(page)).toHaveAttribute("data-active", "false");
 
-    const startBtn = page.getByRole("button", { name: "Start cycle", exact: true });
-    await expect(startBtn).toBeVisible();
-    await expect(startBtn).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(".xray-cycle-bar")).toHaveCSS("animation-play-state", "paused");
+    // Phones have no cycle at all: no toggle, no tabs, and the specimen stays on Versus.
+    await expect(page.getByRole("button", { name: /Start cycle|Pause cycle/ })).toHaveCount(0);
+    await expect(page.getByRole("tab")).toHaveCount(0);
 
     await page.clock.fastForward(MOTION_PROFILE.cycleDurationMs * 2);
-    await expect(page.getByRole("tab", { name: "Versus", exact: true })).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator(".xray-stage-section")).toHaveAttribute("data-active-project", "versus");
   } finally {
     await context.close();
   }

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { NoteSummary } from "@/content/note-types";
 import type { Project } from "@/content/workshop";
+import { usePhoneAttributes } from "./table-context";
 
 export type TileProps = {
   project: Project;
@@ -33,6 +34,7 @@ export function ProjectObject({
   actions,
   children,
 }: ProjectObjectProps) {
+  const phone = usePhoneAttributes(project.id);
   return (
     <article
       id={project.id}
@@ -41,6 +43,7 @@ export function ProjectObject({
       data-span={span}
       data-sheet={project.sheet ?? "paper"}
       data-state={project.state}
+      {...phone}
     >
       {backdrop}
       {metadata}

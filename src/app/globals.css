@@ -1022,12 +1022,12 @@ html[data-teardown] .xray-emblem-underlay { opacity: 0; }
   .versus-body { grid-template-columns: 1fr; gap: 14px; margin: 14px 0 12px; }
   .versus-copy h3 { font-size: 46px; }
   .versus-copy p { font-size: var(--text-body-compact); max-width: 30ch; margin-top: 6px; }
-  /* F23: cleaner court lines on phones — hide the clipped shuttlecock and trail. */
-  .badminton-shuttle, .badminton-trail { display: none; }
+  /* The court is a corner of the sheet: a trail would read as a stray line, the shuttle stays. */
+  .badminton-trail { display: none; }
   .badminton-court { opacity: 0.65; }
   .photo-object { padding: 4px 4px 0; margin: 0 0 8px; }
-  .photo-print { padding: 8px 8px 7px; transform: rotate(1.2deg); }
-  .photo-print img, .photo-fallback { height: 210px; }
+  .photo-print { padding: 8px 8px 7px; }
+  .photo-print img, .photo-fallback { height: auto; aspect-ratio: 4 / 3; }
   .photo-object figcaption { margin: 18px 2px 0; }
   .photo-object h3 { font-size: 21px; }
   .metro-object { padding: 18px 18px 14px; }
@@ -1063,6 +1063,47 @@ html[data-teardown] .xray-emblem-underlay { opacity: 0; }
   .xray-making-of { padding: 16px; }
   .xray-making-title { font-size: 26px; }
   .xray-stage-controls { padding: 14px; }
+
+  /* The map draws the phone bench: the same stack, side and tilt as the real table. */
+  .wire-grid { display: block; position: relative; aspect-ratio: var(--phone-map-ratio); padding: 0; margin: 4px 6px 0; }
+  .wire-cell { position: absolute; left: var(--phone-x); top: var(--phone-y); width: var(--phone-w); height: var(--phone-h); rotate: var(--phone-tilt, 0deg); }
+  .wire-cell[data-wire-tone="print"] { transform: none; }
+
+  /* The phone bench: each object takes its own width and side from the table's phone lay (data-phone-* and
+     --phone-* on the object), the next one laid over the corner the last one keeps clear. */
+  .worktable-grid { --bench-gap: 20px; gap: var(--bench-gap); }
+  .worktable-grid > [data-assemble] { position: relative; width: var(--phone-width, 100%); margin-inline: 0; margin-top: calc(-1 * var(--phone-overlap, 0px)); scroll-margin-top: 52px; }
+  /* A laid object also gives back the gap above it, so the overlap is measured from the last one's edge. */
+  .worktable-grid > [data-assemble][data-phone-raised] { z-index: 1; margin-top: calc(-1 * var(--phone-overlap, 0px) - var(--bench-gap)); }
+  .worktable-grid > [data-phone-side="full"] { align-self: stretch; }
+  .worktable-grid > [data-phone-side="left"] { align-self: flex-start; }
+  .worktable-grid > [data-phone-side="right"] { align-self: flex-end; }
+  [data-phone-side="right"] :is(.versus-actions, .metro-actions, .salaread-actions) { justify-content: flex-end; }
+  /* The narrower print: the frame and camera read on one line, the caption cue sits under them, nothing wraps mid-label. */
+  .photo-print-label { flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; }
+  .photo-print-label span { white-space: nowrap; }
+  .photo-print-meta { display: contents; }
+  .photo-caption-cue { flex-basis: 100%; text-align: right; }
+  .photo-print, .website-object { transform: none; rotate: var(--phone-tilt, 0deg); }
+  .photo-print:hover, .photo-print:active { transform: none; }
+  .versus-object, .metro-object { padding-bottom: calc(14px + var(--phone-reserve, 0px)); }
+
+  /* Versus: the court is a corner of the sheet, and the scorecard is laid on it hanging past the left edge. */
+  .versus-object { overflow: visible; }
+  .badminton-art { left: auto; right: 0; width: 100%; height: auto; aspect-ratio: 2 / 1; }
+  /* Percentages here are of the 680-wide drawing, which scales with the sheet, so the corner is the same at any phone width. */
+  .badminton-court { translate: 28% 0; }
+  .badminton-shuttle { translate: 46% 0; }
+  .versus-body { display: contents; }
+  .versus-copy { margin: 14px 0 0; }
+  .versus-actions { order: 1; margin-top: 14px; }
+  .versus-scorecard { order: 2; position: relative; z-index: 2; align-self: flex-start; width: min(268px, calc(100% - 12px)); margin: 22px 0 0 -26px; rotate: -1.5deg; }
+
+  /* Salaread: a narrower mat, the hand of phones breaking out above it and past its right edge. */
+  .worktable-grid > .salaread-object { margin-top: 92px; min-height: 0; padding-bottom: 12px; }
+  .salaread-object { padding-inline: 16px; }
+  .salaread-deck { left: 54px; height: 234px; margin-top: -92px; }
+  .salaread-card { width: 108px; height: 233px; margin-left: -54px; border-width: 4px; border-radius: 18px; transform: translate(calc(var(--deck-offset) * 42px), calc(var(--deck-depth) * 8px)) rotate(calc(var(--deck-offset) * 8deg)) scale(calc(1 - var(--deck-depth) * 0.08)); }
 }
 @media (max-width: 640px) {
   html[data-mode="xray"] .masthead { flex-wrap: wrap; row-gap: 4px; padding: 12px 0 6px; justify-content: space-between; }
@@ -1213,6 +1254,15 @@ html[data-teardown] .xray-emblem-underlay { opacity: 0; }
   }
 }
 
+/* The phone entrance draws the portrait plan; the table's drawing stays for everything wider. */
+.entrance-drawing--phone { display: none; }
+@media (max-width: 540px) {
+  .entrance-drawing--table { display: none; }
+  .entrance-drawing--phone { display: block; max-height: 62svh; }
+  .entrance-drawing--phone .entrance-drawing-notes { font-size: 9px; }
+  .entrance-drawing--phone .entrance-drawing-notes text:last-child { font-size: 8.5px; }
+}
+
 /* The entrance plan scales with the viewport, so its notes are set larger as it shrinks. */
 @media (max-width: 640px) { .entrance-drawing-notes { font-size: 12px; } }
 @media (max-width: 540px) {
@@ -1242,4 +1292,84 @@ html[data-teardown] .xray-emblem-underlay { opacity: 0; }
   .website-title { position: relative; }
   .website-title::after { content: ""; position: absolute; inset: -15px -6px; }
   .website-caption h3 { position: relative; z-index: 1; }
+}
+
+/* The table strip: under 540px a thin bar of the table's pieces, ringing the one in view. Desktop never shows it. */
+.table-strip { display: none; }
+@media (max-width: 540px) {
+  /* Clear of the fixed 40px strip plus 12px (the walk sets its own, scoped to its controls). */
+  html:not([data-mode="xray"]) { scroll-padding-top: 52px; }
+  .table-strip { --strip-ink: var(--ink); --strip-edge: var(--sheet-lavender-rule); position: fixed; inset: 0 0 auto; z-index: 20; height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 18px; background: color-mix(in srgb, var(--paper) 96%, transparent); border-bottom: 1px solid var(--line); opacity: 0; translate: 0 -4px; visibility: hidden; pointer-events: none; transition: opacity 200ms var(--ease-out), translate 200ms var(--ease-out), visibility 0s linear 200ms; }
+  .table-strip[data-visible] { opacity: 1; translate: 0 0; visibility: visible; pointer-events: auto; transition-delay: 0s; }
+  .table-strip-cells { flex: 1; min-width: 0; display: flex; gap: 3px; align-items: center; }
+  .table-strip-button { flex: 1 1 0; min-width: 0; height: 44px; margin: -2px 0; padding: 0; border: 0; background: transparent; display: flex; align-items: center; cursor: pointer; }
+  .table-strip-button:focus-visible { outline-offset: -2px; }
+  .table-strip-cell { display: block; width: 100%; height: 14px; border: 1px solid var(--strip-edge); background: var(--sheet-lavender-cell); outline: 1.5px solid transparent; outline-offset: 2px; transition: outline-color 140ms var(--ease-out); }
+  .table-strip-button[aria-current] .table-strip-cell { outline-color: var(--accent); }
+  .table-strip-cell[data-tone="brick"] { background: #e8cbc2; }
+  .table-strip-cell[data-tone="print"], .table-strip-cell[data-tone="paper"] { background: var(--sheet-paper); }
+  .table-strip-cell[data-tone="sage"] { background: var(--sheet-sage); }
+  .table-strip-cell[data-tone="blue"] { background: var(--sheet-blue); }
+  .table-strip-cell[data-tone="lavender"] { background: var(--sheet-lavender-self); }
+  .table-strip-title { flex: none; display: grid; white-space: nowrap; font: italic 400 10.5px/1.4 var(--mono); color: var(--muted); }
+  .table-strip-title > span { grid-area: 1 / 1; visibility: hidden; }
+  .table-strip-title > span[data-on] { visibility: visible; }
+  .table-strip-title > span[data-on]::before { content: ""; display: inline-block; width: 12px; height: 1.5px; margin-right: 6px; vertical-align: middle; border-radius: 2px; background: var(--accent); rotate: -24deg; }
+  .table-strip-title > span:not([data-on])::before { content: ""; display: inline-block; width: 12px; margin-right: 6px; }
+  /* Steel: X-Ray's tokens, nothing else changes. */
+  .table-strip[data-variant="steel"] { --strip-edge: var(--xray-hairline-strong, rgba(208, 218, 232, 0.4)); background: color-mix(in srgb, var(--paper) 94%, transparent); }
+  .table-strip[data-variant="steel"] .table-strip-cell { background: rgba(208, 218, 232, 0.12); }
+}
+/* X-Ray on a phone is a walk: a steel strip, the sticky specimen stage, then one section per project scrolling underneath.
+   The HUD is hidden here too, so the frame between the desktop markup and the walk's never shows tabs. */
+@media (max-width: 540px) {
+  .xray-stage-hud { display: none; }
+  .table-strip[data-variant="steel"] { position: sticky; inset: 0 0 auto; z-index: 3; margin-inline: calc(50% - 50vw); padding-inline: calc(50vw - 50%); background: var(--xray-ground); border-bottom-color: var(--xray-hairline-strong); opacity: 1; translate: 0 0; visibility: visible; pointer-events: auto; transition: none; }
+  .table-strip[data-variant="steel"] .table-strip-cell { background: transparent; border-color: var(--xray-hairline-strong); outline-color: transparent; transition: border-color 140ms var(--ease-out), outline-color 140ms var(--ease-out), background-color 140ms var(--ease-out); }
+  .table-strip[data-variant="steel"] .table-strip-button[aria-current] .table-strip-cell { border-color: var(--stage-accent); outline-color: var(--stage-accent); background: color-mix(in srgb, var(--stage-accent) 22%, transparent); }
+  .xray-stage-section[data-walking] { --stage-height: clamp(300px, 42svh, 360px); }
+  .xray-stage-section[data-walking] .xray-stage-frame { position: sticky; top: 40px; z-index: 2; height: var(--stage-height); background: var(--xray-ground); border-radius: 0; }
+  .xray-stage-section[data-walking] .xray-canvas-layer { position: absolute; inset: 0; height: auto; border-bottom: 0; }
+  .xray-walk-section { min-height: 70svh; padding: 26px 0 40px; border-top: 1px solid var(--line); scroll-margin-top: calc(40px + var(--stage-height, 340px)); }
+  .xray-walk-section:first-child { border-top: 0; }
+  .xray-walk .xray-making-title { margin-top: 10px; }
+  /* A focused control scrolls clear of the strip and the stage plus 16px: html's 28px padding and this margin add up
+     to 40px strip + stage + 16px. */
+  .xray-walk :is(.xray-notes-trigger, .xray-live-link) { scroll-margin-top: calc(var(--stage-height, 340px) + 28px); }
+}
+@media (max-width: 540px) and (prefers-reduced-motion: reduce) {
+  .table-strip { translate: 0 0; transition: opacity 200ms var(--ease-out), visibility 0s linear 200ms; }
+  .table-strip[data-visible] { transition-delay: 0s; }
+  .table-strip-cell, .table-strip[data-variant="steel"] .table-strip-cell { transition: none; }
+}
+
+/* The phone bench arrives as it is scrolled to, once per visit. JS sets data-phone-reveal on objects below the
+   first screen; without it nothing here applies and every object is simply there. Transform and opacity only. */
+@media (max-width: 540px) {
+  [data-assemble][data-phone-reveal="pending"] { opacity: 0; translate: 0 14px; }
+  .website-object[data-phone-reveal="pending"], [data-phone-reveal="pending"] .photo-print { rotate: calc(var(--phone-tilt, 0deg) + 2deg); }
+  [data-assemble][data-phone-reveal="visible"] { transition: opacity 460ms var(--ease-out), translate 460ms var(--ease-out), rotate 460ms var(--ease-out); }
+  [data-phone-reveal="visible"] .photo-print { transition: rotate 460ms var(--ease-out); }
+  /* Parts settle onto their sheet a beat later: travel and a degree of tilt, no opacity (the sheet carries the fade). */
+  [data-phone-reveal="pending"] :is(.metro-stage) { translate: 0 10px; rotate: 1deg; }
+  /* The scorecard already lies at -1.5deg, so its start is a degree past that. */
+  [data-phone-reveal="pending"] .versus-scorecard { translate: 0 10px; rotate: -0.5deg; }
+  [data-phone-reveal="pending"] [data-salaread-frame] { translate: 0 12px; rotate: 1deg; }
+  [data-phone-reveal="visible"] :is(.versus-scorecard, .metro-stage, [data-salaread-frame]) { transition: translate 320ms var(--ease-out) 80ms, rotate 320ms var(--ease-out) 80ms; }
+  /* The website's pencil tick is drawn last, after its sheet has landed. */
+  [data-phone-reveal] .website-here::before { transform-origin: left center; }
+  [data-phone-reveal="pending"] .website-here::before { scale: 0 1; }
+  [data-phone-reveal="visible"] .website-here::before { transition: scale 320ms var(--ease-out) 460ms; }
+}
+@media (max-width: 540px) and (prefers-reduced-motion: reduce) {
+  /* Fade only: no travel, no tilt, no parts. */
+  [data-assemble][data-phone-reveal="pending"] { translate: none; }
+  .website-object[data-phone-reveal="pending"], [data-phone-reveal="pending"] .photo-print { rotate: var(--phone-tilt, 0deg); }
+  [data-assemble][data-phone-reveal="visible"] { transition: opacity 200ms var(--ease-out); }
+  [data-phone-reveal="visible"] .photo-print { transition: none; }
+  [data-phone-reveal="pending"] :is(.metro-stage, [data-salaread-frame]) { translate: none; rotate: none; }
+  [data-phone-reveal="pending"] .versus-scorecard { translate: none; rotate: -1.5deg; }
+  [data-phone-reveal="visible"] :is(.versus-scorecard, .metro-stage, [data-salaread-frame]) { transition: none; }
+  [data-phone-reveal="pending"] .website-here::before { scale: none; }
+  [data-phone-reveal="visible"] .website-here::before { transition: none; }
 }

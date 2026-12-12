@@ -4,22 +4,29 @@ import dynamic from "next/dynamic";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
 import { useWorkshopSession } from "@/components/workshop-session";
+import { TableStrip, type StripItem } from "@/components/worktable/table-strip";
 import type { Project } from "@/content/workshop";
+import { MakingOf } from "./making-of";
 import { MOTION_PROFILE } from "./motion-profile";
 import { getSpecimenAccent } from "./specimens";
+import { usePhone } from "./use-phone";
 import { useWorkshopMode } from "./workshop-mode";
 import { XRayEmblem } from "./xray-emblem";
+import { JUMP_HOLD_MS, XRayWalk, type WalkJump } from "./xray-walk";
 
 export type XRayStageProps = {
   projects: Project[];
   tableNumbers?: ReadonlyMap<string, string>;
 };
+
+const statusKicker = (project: Project) => project.status;
 
 const SCRAMBLE_GLYPHS = "0123456789abcdef.:-+";
 
@@ -82,6 +89,9 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
   const { veilPhase, teardown, reportStageCanvas, reportStageLabels, openProject } = useWorkshopMode();
   const { home, patchHome } = useWorkshopSession();
   const stageRef = useRef<HTMLElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const phone = usePhone();
+  const jumpRef = useRef<WalkJump | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const cycleElapsedMsRef = useRef(0);
   const cycleStartedAtRef = useRef<number | null>(null);
@@ -103,7 +113,11 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
     const index = projects.findIndex((project) => project.id === home.xrayProjectId);
     return index >= 0 ? index : 0;
   });
-  const [paused, setPausedOverride] = useState(true);
+  const [currentIndex, setCurrentIndex] = useState(activeIndex);
+  const [stageHeight, setStageHeight] = useState(0);
+  // Phones have no cycle: the specimen changes only because the visitor scrolled or tapped the strip.
+  const [pausedOverride, setPausedOverride] = useState(true);
+  const paused = phone || pausedOverride;
   const [panelHovered, setPanelHovered] = useState(false);
   const [controlsFocused, setControlsFocused] = useState(false);
   const [inView, setInView] = useState(true);
@@ -111,6 +125,26 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
   const [canvasReady, setCanvasReady] = useState<"pending" | "canvas" | "fallback">("pending");
 
   const safeIndex = projects.length > 0 ? activeIndex % projects.length : 0;
+  const safeCurrent = projects.length > 0 ? currentIndex % projects.length : 0;
+  const stripItems = useMemo<StripItem[]>(
+    () =>
+      projects.map((project) => ({
+        key: project.id,
+        title: project.title,
+        weight: 1,
+        tone: project.sheet ?? "print",
+        target: `[data-walk="${project.id}"]`,
+      })),
+    [projects],
+  );
+  const holdForJump = useCallback(
+    (key: string) => {
+      const index = projects.findIndex((project) => project.id === key);
+      jumpRef.current = index >= 0 ? { index, until: Date.now() + JUMP_HOLD_MS } : null;
+    },
+    [projects],
+  );
+  const selectWalkIndex = useCallback((index: number) => setActiveIndex(index), []);
   const activeProject = projects[safeIndex];
   const activeProjectId = activeProject?.id;
   useEffect(() => {
@@ -144,6 +178,17 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
     () => (teardownPlaying ? { openedAt, origin } : null),
     [teardownPlaying, openedAt, origin],
   );
+
+  // The sticky stage's rendered height, which the strip's jump clears.
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    if (!phone || !frame) return;
+    const measure = () => setStageHeight(Math.round(frame.getBoundingClientRect().height));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, [phone]);
 
   useEffect(() => {
     const el = stageRef.current;
@@ -285,7 +330,6 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
 
   const accent = getSpecimenAccent(activeProject.id);
   // The Notes dialog already shows summary and making note; X-Ray shows the log instead.
-  const makingOf = activeProject.makingOf ?? [];
   const kickerText = reducedMotion
     ? targetKicker
     : kickerState.target === targetKicker
@@ -319,13 +363,32 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
       className="xray-stage-section"
       aria-labelledby="xray-stage-heading"
       data-reduced-motion={reducedMotion ? "true" : "false"}
-      style={{ "--stage-accent": accent.hex } as React.CSSProperties}
+      data-active-project={activeProject.id}
+      data-walking={phone ? "true" : undefined}
+      style={
+        {
+          "--stage-accent": accent.hex,
+          // The measured sticky stage, so the walk's scroll margins clear exactly what is on screen.
+          ...(phone && stageHeight > 0 ? { "--stage-height": `${stageHeight}px` } : null),
+        } as React.CSSProperties
+      }
     >
       <h1 id="xray-stage-heading" className="visually-hidden" tabIndex={-1}>
         Mirza, underneath.
       </h1>
 
-      <div className="xray-stage-frame" onMouseDownCapture={holdCycleOnPress} onTouchStartCapture={holdCycleOnPress}>
+      {phone && (
+        <TableStrip
+          items={stripItems}
+          label="Where you are underneath"
+          variant="steel"
+          current={projects[safeCurrent]?.id ?? null}
+          offsetTop={stageHeight}
+          onJump={holdForJump}
+        />
+      )}
+
+      <div ref={frameRef} className="xray-stage-frame" onMouseDownCapture={holdCycleOnPress} onTouchStartCapture={holdCycleOnPress}>
         <div className="xray-stage-backdrop" aria-hidden="true">
           <div className="xray-stage-grid" />
           <span className="xray-corner xray-corner-tl" />
@@ -370,6 +433,7 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
           )}
         </div>
 
+        {!phone && (
         <div
           className="xray-stage-hud"
           onPointerDownCapture={() => {
@@ -409,46 +473,12 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
             }}
           >
             <div key={activeProject.id} className="xray-making-body">
-              <p className="xray-making-kicker">
-                <span className="xray-stage-dot" aria-hidden="true" />
-                <span>{kickerText}</span>
-              </p>
-              <h2 className="xray-making-title">{activeProject.title}</h2>
-              <p className="xray-making-summary">{activeProject.label}</p>
-              <div className="xray-making-note">
-                <p className="xray-making-note-label">Making of</p>
-                {makingOf.length > 0 ? (
-                  <ul data-testid="xray-making-log">
-                    {makingOf.map((line) => (
-                      <li key={line} className="xray-making-summary">
-                        {line}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p>{activeProject.makingNote}</p>
-                )}
-              </div>
-              <div className="xray-making-actions">
-                <button
-                  type="button"
-                  className="xray-notes-trigger"
-                  aria-label={`Notes on ${activeProject.title}`}
-                  onClick={() => openProject(activeProject)}
-                >
-                  Notes <span aria-hidden="true">+</span>
-                </button>
-                {activeProject.liveUrl && (
-                  <a
-                    className="xray-live-link"
-                    href={activeProject.liveUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {activeProject.liveLabel ?? activeProject.liveUrl} <span aria-hidden="true">↗</span>
-                  </a>
-                )}
-              </div>
+              <MakingOf
+                project={activeProject}
+                kicker={kickerText}
+                headingId={`xray-making-${activeProject.id}`}
+                onOpenNotes={openProject}
+              />
             </div>
           </div>
 
@@ -521,7 +551,21 @@ export function XRayStage({ projects }: XRayStageProps): React.JSX.Element {
             </div>
           </div>
         </div>
+        )}
       </div>
+
+      {phone && (
+        <XRayWalk
+          projects={projects}
+          activeIndex={safeIndex}
+          onCurrent={setCurrentIndex}
+          onSettle={selectWalkIndex}
+          stageRef={frameRef}
+          jumpRef={jumpRef}
+          kickerFor={statusKicker}
+          onOpenNotes={openProject}
+        />
+      )}
     </section>
   );
 }

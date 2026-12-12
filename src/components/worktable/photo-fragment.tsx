@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { useId, useState } from "react";
 import type { PhotoStudy } from "@/content/workshop";
+import { usePhoneAttributes } from "./table-context";
 
 type PhotoFragmentProps = {
   photo: PhotoStudy;
@@ -15,10 +16,11 @@ export function PhotoFragment({ photo, assembleKey, span }: PhotoFragmentProps) 
   const [keyboardFocused, setKeyboardFocused] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   const captionId = useId();
+  const phone = usePhoneAttributes(assembleKey);
   const expanded = pinned || hovered || keyboardFocused;
 
   return (
-    <figure className="photo-object" data-assemble={assembleKey} data-assemble-kind="photo" data-span={span}>
+    <figure className="photo-object" data-assemble={assembleKey} data-assemble-kind="photo" data-span={span} {...phone}>
       <button
         type="button"
         className="photo-print"

@@ -219,3 +219,127 @@ export function planBoxPath(slot: Pick<PlanSlot, "x" | "y" | "width" | "height" 
   });
   return `M${points.map(([px, py]) => `${px} ${py}`).join("L")}Z`;
 }
+
+// --- The phone bench ---------------------------------------------------------
+
+export type PhoneSide = "full" | "left" | "right";
+
+export type PhoneLay = {
+  /** The item's `data-assemble` key. */
+  key: string;
+  side: PhoneSide;
+  /** Fraction of the table's width, 0–1. */
+  width: number;
+  /** Degrees. */
+  tilt: number;
+  /** Pixels pulled up over the previous object. */
+  overlap: number;
+  /** Pixels of bottom padding kept clear for the next object to overlap. */
+  reserveBelow: number;
+  /** Sits above the previous object. */
+  raised: boolean;
+};
+
+/** How much of the table's width a project of each span takes on a phone. */
+const PHONE_WIDTH_BY_SPAN: ReadonlyArray<readonly [span: number, width: number]> = [
+  [12, 1],
+  [7, 1],
+  [5, 0.88],
+  [4, 0.65],
+  [3, 0.59],
+];
+const PHONE_PHOTO_WIDTH = 0.74;
+const PHONE_TILT = 2.4;
+const PHONE_PHOTO_OVERLAP = 16;
+const PHONE_LAST_SHEET_OVERLAP = 58;
+const PHONE_OVERLAP_MARGIN = 6;
+
+function phoneWidth(entry: PlacedItem): number {
+  if (entry.item.kind === "photo") return PHONE_PHOTO_WIDTH;
+  // A span missing from the table takes the nearest listed one.
+  let best = PHONE_WIDTH_BY_SPAN[0];
+  for (const candidate of PHONE_WIDTH_BY_SPAN) {
+    if (Math.abs(candidate[0] - entry.span) < Math.abs(best[0] - entry.span)) best = candidate;
+  }
+  return best[1];
+}
+
+/**
+ * How each object sits on a phone, where the bench is one column: the first
+ * drawn object runs full width, the rest alternate right and left, the photo
+ * lies over the sheet above it and the last project sheet is laid over the one
+ * before. Notes are full width and don't take a turn. One entry per placed item.
+ */
+export function phoneLay(placed: readonly PlacedItem[]): PhoneLay[] {
+  const drawn = planItems(placed);
+  const last = drawn.at(-1);
+  const lay = new Map<string, Omit<PhoneLay, "reserveBelow">>();
+  let turn = 0;
+  for (const entry of drawn) {
+    const first = entry === drawn[0];
+    const width = phoneWidth(entry);
+    const isLastProject = entry === last && entry.item.kind === "project";
+    const overlap = entry.item.kind === "photo" ? PHONE_PHOTO_OVERLAP : isLastProject ? PHONE_LAST_SHEET_OVERLAP : 0;
+    let side: PhoneSide = "full";
+    if (!first) {
+      // A full-width object still takes its turn, it just fills the row.
+      side = width === 1 ? "full" : turn % 2 === 0 ? "right" : "left";
+      turn += 1;
+    }
+    lay.set(entry.key, {
+      key: entry.key,
+      side,
+      width,
+      tilt: entry.item.kind === "photo" ? PHONE_TILT : isLastProject ? -PHONE_TILT : 0,
+      overlap,
+      raised: overlap > 0,
+    });
+  }
+  return placed.map((entry) => {
+    const own = lay.get(entry.key) ?? { key: entry.key, side: "full" as const, width: 1, tilt: 0, overlap: 0, raised: false };
+    const position = drawn.indexOf(entry);
+    const next = position >= 0 ? drawn[position + 1] : undefined;
+    const nextOverlap = next ? lay.get(next.key)!.overlap : 0;
+    return { ...own, reserveBelow: nextOverlap > 0 ? nextOverlap + PHONE_OVERLAP_MARGIN : 0 };
+  });
+}
+
+export type PhoneSlot = {
+  key: string;
+  number: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  tilt: number;
+};
+
+export type PhonePlanArea = { width: number; rowHeight: number; gap: number };
+
+const round1 = (value: number) => Math.round(value * 10) / 10;
+
+/** Boxes for the phone plan: drawn objects stacked, overlapping ones tucked up. */
+export function phonePlanSlots(
+  placed: readonly PlacedItem[],
+  area: PhonePlanArea,
+): { slots: PhoneSlot[]; height: number } {
+  const drawn = planItems(placed);
+  const lays = new Map(phoneLay(placed).map((entry) => [entry.key, entry]));
+  let y = 0;
+  const slots = drawn.map((entry, index) => {
+    const lay = lays.get(entry.key)!;
+    if (index > 0) y += area.rowHeight + area.gap - (lay.overlap > 0 ? area.rowHeight * 0.3 : 0);
+    const width = area.width * lay.width;
+    return {
+      key: entry.key,
+      number: entry.number,
+      x: round1(lay.side === "right" ? area.width * (1 - lay.width) : 0),
+      y: round1(y),
+      width: round1(width),
+      height: round1(area.rowHeight),
+      tilt: lay.tilt,
+    };
+  });
+  const lastSlot = slots.at(-1);
+  return { slots, height: lastSlot ? round1(lastSlot.y + lastSlot.height) : 0 };
+}

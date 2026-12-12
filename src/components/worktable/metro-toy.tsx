@@ -186,7 +186,7 @@ export function MetroToy(props: TileProps) {
         <p>Type the active station name to dispatch the train.</p>
       </div>
 
-      <div className="typing-stage">
+      <div className="typing-stage metro-stage">
         <div className="typing-prompt-row">
           <span>
             {activeStation.code} · Stop {stopIndex + 1}/{metroStations.length}

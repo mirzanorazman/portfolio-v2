@@ -18,8 +18,8 @@ import { WebsiteTile } from "./website-tile";
 import { DefaultTile, ShelfTile } from "./default-tile";
 import { ProjectDialog } from "./project-dialog";
 import type { TileProps } from "./project-object";
-import { TableContext, type TableCell } from "./table-context";
-import { placeTable, shelfProjects, tableNumber } from "./table-plan";
+import { TableContext, phoneAttributes, type TableCell } from "./table-context";
+import { phoneLay, placeTable, shelfProjects, tableNumber } from "./table-plan";
 
 /**
  * Projects with a hand-made artifact of their own. Any other project gets the
@@ -66,12 +66,15 @@ export function Worktable({
     const byId = new Map(projects.map((project) => [project.id, project]));
     const photoMap = new Map(photos.map((photo) => [photo.id, photo]));
     const fragmentMap = new Map(fragments.map((fragment) => [fragment.id, fragment]));
-    const cells: TableCell[] = placeTable(table, {
+    const placedItems = placeTable(table, {
       projects: new Set(byId.keys()),
       photos: new Set(photoMap.keys()),
       fragments: new Set(fragmentMap.keys()),
-    }).map((placed) => ({
+    });
+    const lay = phoneLay(placedItems);
+    const cells: TableCell[] = placedItems.map((placed, index) => ({
       ...placed,
+      phone: lay[index],
       tone: placed.item.kind === "project" ? (byId.get(placed.item.id)?.sheet ?? "paper") : "print",
     }));
     return { cells, shelf: shelfProjects(projects, table), byId, photoMap, fragmentMap };
@@ -103,6 +106,7 @@ export function Worktable({
                 data-assemble={cell.key}
                 data-assemble-kind="note"
                 data-span={cell.span}
+                {...phoneAttributes(cell.phone)}
               >
                 <span className="fragment-mark" aria-hidden="true">↳</span>
                 <p>{fragment.quote}</p>

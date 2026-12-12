@@ -30,10 +30,15 @@ import { useTeardown, type TeardownState } from "@/components/xray/use-teardown"
 import { XRayStage } from "@/components/xray/xray-stage";
 import { ProjectDialog } from "@/components/worktable/project-dialog";
 import { Worktable } from "@/components/worktable/worktable";
+import { TableStrip, editorialStripItems } from "@/components/worktable/table-strip";
 import { Entrance } from "@/components/entrance";
 import { IntroHeadline } from "@/components/intro-headline";
 
 let stageChunk: Promise<unknown> | null = null;
+
+/** Fixed for the page, so the strip's scroll effect is not rebuilt on every render. */
+const stripItems = editorialStripItems();
+const stripVisibleWhen = { after: "#table-heading", until: "#table" };
 
 function loadXRayStageChunk(): Promise<unknown> {
   stageChunk ??= import("./xray-canvas").catch((error: unknown) => {
@@ -569,6 +574,13 @@ function WorkshopShellContent({
                 </div>
                 <Worktable projects={projects} table={table} story={story} onOpenProject={openProject} />
               </section>
+              <TableStrip
+                items={stripItems}
+                label="Where you are on the table"
+                variant="paper"
+                publish
+                visibleWhen={stripVisibleWhen}
+              />
             </>
           ) : (
             <XRayStage key={xrayStageKey} projects={projects} tableNumbers={tableNumbers} />

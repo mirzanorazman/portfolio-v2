@@ -12,6 +12,8 @@ import {
   type TableItem,
 } from "../src/content/workshop";
 import {
+  phoneLay,
+  phonePlanSlots,
   placeTable,
   planSlots,
   projectTableNumbers,
@@ -183,4 +185,47 @@ test("projectTableNumbers aligns table numbers and assigns subsequent numbers to
   expect(numbers.get("metro")).toBe("04");
   expect(numbers.get("website")).toBe("05");
   expect(numbers.get(shelved.id)).toBe("07");
+});
+
+test("phone lay alternates the bench and lays the photo and the last sheet over their neighbours", () => {
+  const lay = phoneLay(placeTable(table));
+  expect(lay.map(({ key, side, width, tilt, overlap, reserveBelow, raised }) => [key, side, width, tilt, overlap, reserveBelow, raised])).toEqual([
+    ["versus", "full", 1, 0, 0, 22, false],
+    ["photo:annapurna", "right", 0.74, 2.4, 16, 0, true],
+    ["salaread", "left", 0.65, 0, 0, 0, false],
+    ["metro", "right", 0.88, 0, 0, 64, false],
+    ["website", "left", 0.59, -2.4, 58, 0, true],
+    ["note:table-rule", "full", 1, 0, 0, 0, false],
+  ]);
+});
+
+test("a new full-width project takes its turn on the phone bench and the last sheet is still laid last", () => {
+  const lay = phoneLay(placeTable(withLego, new Set(bench.map((p) => p.id))));
+  const byKey = Object.fromEntries(lay.map((entry) => [entry.key, entry]));
+  expect(byKey["lego-station"]).toMatchObject({ side: "full", width: 1, tilt: -2.4, overlap: 58, raised: true });
+  expect(byKey.website).toMatchObject({ tilt: 0, overlap: 0, reserveBelow: 64 });
+});
+
+test("a new object lays itself on the phone bench and the website map with no layout code", () => {
+  const html = render(withLego, bench);
+  const tile = html.match(/<[^>]*data-assemble="lego-station"[^>]*>/)?.[0] ?? "";
+  expect(tile).toContain('data-phone-side="full"');
+  expect(tile).toContain("--phone-overlap:58px");
+  expect(tile).toContain("--phone-tilt:-2.4deg");
+  expect(tile).toContain("data-phone-raised");
+  const cell = html.match(/<[^>]*data-wire-key="lego-station"[^>]*>/)?.[0] ?? "";
+  expect(cell).toMatch(/--phone-y:[\d.]+%/);
+  expect(cell).toMatch(/--phone-x:[\d.]+%/);
+});
+
+test("the phone plan stacks drawn objects and tucks overlapping ones", () => {
+  const { slots, height } = phonePlanSlots(placeTable(table), { width: 100, rowHeight: 20, gap: 4 });
+  expect(slots.map(({ key, x, y, width, height: h, tilt }) => [key, x, y, width, h, tilt])).toEqual([
+    ["versus", 0, 0, 100, 20, 0],
+    ["photo:annapurna", 26, 18, 74, 20, 2.4],
+    ["salaread", 0, 42, 65, 20, 0],
+    ["metro", 12, 66, 88, 20, 0],
+    ["website", 0, 84, 59, 20, -2.4],
+  ]);
+  expect(height).toBe(104);
 });
